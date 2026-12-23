@@ -710,7 +710,7 @@ function renderMap(){
  if(map==='channel'){let lanes=[]; if(S.support.usLane)lanes.push([54,44,54,72]); if(S.support.eastLane)lanes.push([65,42,65,72]);
   lanes.forEach(L0=>{for(let i=0;i<=7;i++){let q=P([L0[0]+(L0[2]-L0[0])*i/7,L0[1]+(L0[3]-L0[1])*i/7]),d=el('div','buoy');d.style.cssText=`left:${q[0]}px;top:${q[1]}px`;w.appendChild(d)}})}
  units.forEach(u=>w.appendChild(unitEl(u)));
- dests.forEach(d=>w.appendChild(destEl(d)));
+ {let lay=destLayout(dests); dests.forEach((d,i)=>w.appendChild(destEl(d,lay[i])));} /* v3y: one full tap ring per destination */
  if($('#top').style.display==='flex')$('#pad').style.display='grid'; /* pad stays: destinations may be off-screen */
  if($('#top').style.display==='flex')$('#chapBtn').style.display=(TEACHER&&!dests.length)?'block':'none'; /* never cover a glowing destination */
  applyCam();
@@ -730,7 +730,23 @@ function unitEl(u){
  b.onclick=e=>{if($('#mapWrap').dataset.drag)return; e.stopPropagation(); openUnit(u)};
  u._el=b; return b;
 }
-function destEl(d){let q=P(d.at),b=el('button','dest'+(d.danger?' danger':''),`<span>${esc(L(d.label))}</span>`);
+/* v3y (census 12.2): two hourly-command destinations on the same node used to
+   render concentrically (gold ring under a red one) -- the gold order was
+   untappable. Crowded rings are now pushed SIDE BY SIDE just far enough that
+   each keeps a full 68px tap circle (pulse scale included); a legal (gold)
+   ring stays on its node and the red one steps aside; each label points away
+   from its neighbour. Prelude destinations are untouched. */
+function destLayout(list){let out=list.map(()=>null); if(list.length<2||!list.some(d=>d.hyAction))return out;
+ let p=list.map(d=>{let q=P(d.at);return {x:q[0],y:q[1],ox:q[0],oy:q[1],r:d.danger?37:44,w:d.danger?3:(d.hyAction&&d.hyAction.kind==='blocked'?3:.001),sx:0}});
+ for(let it=0;it<80;it++){let moved=false;
+  for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){let a=p[i],c=p[j],need=34+1.13*Math.max(a.r,c.r)+16; /* 34 = half the 68px tap circle; 1.13 = the pulse peak; +16 = the pulse's own drift */
+   let dx=c.x-a.x,dy=c.y-a.y,dist=Math.hypot(dx,dy); if(dist>=need)continue;
+   if(dist<.5||Math.abs(dx)<1){dx=1;dy=0} /* same node: side by side, never stacked */
+   let ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy),gap=need-Math.hypot(c.x-a.x,c.y-a.y),sa=a.w/(a.w+c.w),sc=c.w/(a.w+c.w);
+   a.x-=ux*gap*sa;a.y-=uy*gap*sa;c.x+=ux*gap*sc;c.y+=uy*gap*sc;a.sx-=ux;c.sx+=ux;moved=true}
+  if(!moved)break}
+ return p.map(o=>(Math.abs(o.x-o.ox)>.5||Math.abs(o.y-o.oy)>.5||Math.abs(o.sx)>.01)?{dx:o.x-o.ox,dy:o.y-o.oy,side:o.sx<-.01?'L':o.sx>.01?'R':''}:null)}
+function destEl(d,o){let q=P(d.at),b=el('button','dest'+(d.danger?' danger':''),`<span>${esc(L(d.label))}</span>`); if(o){q=[q[0]+o.dx,q[1]+o.dy]; let s=b.firstChild; if(o.side==='L')s.style.cssText='left:auto;right:50%;transform:none'; else if(o.side==='R')s.style.cssText='left:50%;transform:none'}
  b.style.cssText=`left:${q[0]}px;top:${q[1]}px`+(d.hyAction?`;z-index:${d.hyAction.kind==='advance'||d.hyAction.kind==='secure'?49:d.hyAction.kind==='hold'?44:47}`:''); b.dataset.dest=d.id; b.onclick=e=>{if($('#mapWrap').dataset.drag)return;e.stopPropagation();chooseDest(d)}; return b}
 function moveUnit(u,at,rot){
  let from=P(u.at),to=P(at),r0=u.rot||0; u.at=at; if(rot!=null)u.rot=rot;
@@ -1278,7 +1294,7 @@ function startStage(intro,keepEntry){
  if(!keepEntry||_entryIx!==stageIx||!_entryS){_entryS=JSON.stringify(S);_entryIx=stageIx}
  closeSheet(); $('#toast').style.display='none'; dests=[]; taskIx=0;
  let s=currentStage(); if(!s)return TEACHER?finishScreen():closingScreen();
- if(s.screen)return s.screen();
+ if(s.screen){save(); return s.screen()} /* v3y (census 12.1): screen stages persist, so CONTINUE lands on them */
  map=s.map||'normandy'; units=[]; s.setup&&s.setup();
  $('#screen').innerHTML=''; $('#top').style.display='flex'; $('#pad').style.display='grid'; $('#chapBtn').style.display=TEACHER?'block':'none';
  /* v3p (Owen 16:24): the field radio exists only in the PLANNING stages
@@ -1293,6 +1309,7 @@ function startStage(intro,keepEntry){
  renderMap(); centerOn(s.focus||[55,52],s.zoom||1.0);
  if(s.music)music(s.music); if(s.amb)sfx(s.amb,.28,true); else if(_amb){try{_amb.pause()}catch(e){} _amb=null} /* v3u: no ambience named = no ambience left running */ if(s.voice)setTimeout(()=>sfx(s.voice,.32),1400); /* troops' voices hook: real PD shouts/orders/radio only, no pain/gore; clips pending voices lane */
  let sc=scriptById(s.script||s.id);
+ if(s.id==='hybrid'&&HY&&HY.done){hySync(); return advance()} /* v3y (census 12.1): the day is over -- CONTINUE goes on to the verdict, never a dead END HOUR */
  if(s.id==='hybrid'){hyMusic();hySync();hyBuildUnits();renderMap();centerOn([60,48],.95);
   if(!S.hyTut)hyTutorial(); else hyBar(HY.hour===0?T('<b>06:30. The boats are going in.</b> Any unit, any order — support first, then advance.','<b>06:30. Las lanchas entran.</b> Cualquier unidad, cualquier orden: apoyo primero, luego avanza.'):T(`<b>Welcome back, Commander. ${HY_HOURS[Math.min(HY.hour,7)].t}.</b> Your map was saved exactly here.`,'<b>Bienvenido de vuelta, comandante.</b> Tu mapa se guardó exactamente aquí.'));
   save(); return}
