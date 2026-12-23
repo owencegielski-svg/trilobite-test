@@ -885,7 +885,7 @@ const ERA_PACK = {
   sfx:PD.sfx,
   unlock:{ // Doc's Unlock — same gated hash as the 1940s Animator, carried verbatim. Cold War loop art does not exist yet, so no loop button is offered.
     codeSalt:'mca-unlock-v1', codeHash:'eba29db9be80fe10ed560ffb5fc04f3ac6670811c895dc0f420394e0b4773418',
-    loops:{"af-pilot": [["walk", "Walk"], ["run", "Run"], ["idle", "Breathe"], ["talk", "Talk"], ["wave", "Wave"], ["work", "Work"], ["cheer", "Cheer"], ["sad", "Sad"]], "cosmonaut": [["walk", "Walk"], ["run", "Run"], ["idle", "Breathe"], ["talk", "Talk"], ["wave", "Wave"], ["work", "Work"], ["cheer", "Cheer"], ["sad", "Sad"]], "flight-nurse": [["walk", "Walk"], ["run", "Run"], ["idle", "Breathe"], ["talk", "Talk"], ["wave", "Wave"], ["work", "Work"], ["cheer", "Cheer"], ["sad", "Sad"]], "kid": [["walk", "Walk"], ["run", "Run"], ["idle", "Breathe"], ["talk", "Talk"], ["wave", "Wave"], ["work", "Work"], ["cheer", "Cheer"], ["sad", "Sad"]]}
+    loops:{"june": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"marisol": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"devon": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"priya": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"tomas": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"elena": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"nico": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"sam": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"vic": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"sawyer": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"molly": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"penny": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"anchor": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"flint": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"carmen": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"deshawn": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"faith": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]],"hank": [["walk","Walk"],["run","Run"],["idle","Breathe"],["wave","Wave"]]}
   }
 };
 const CAST = Object.fromEntries(ERA_PACK.cast.map(c=>[c.id,c]));
@@ -3392,7 +3392,14 @@ function localVoices(){try{const all=(speechSynthesis.getVoices()||[]).filter(v=
   return _langES()?all.filter(v=>/^es\b|^es[-_]/i.test(v.lang||'')):all.filter(v=>/^en/i.test(v.lang||'en'))}catch(e){return []}}
 const _ES_NAMES={f:['female','mujer','femenina','paulina','monica','m\u00f3nica','sabina','helena','lucia','luc\u00eda','camila','valeria','isabela','fernanda','maria','mar\u00eda','dalia','sofia','sof\u00eda','paloma','carmen','elena','laura','ximena'],
   m:['male','hombre','masculina','jorge','diego','raul','ra\u00fal','carlos','juan','enrique','pablo','tomas','tom\u00e1s','andres','andr\u00e9s','alonso','gerardo','miguel','alejandro','fernando','santiago']};
-function pickVoice(castId){const vs=localVoices();if(!vs.length)return null;const vc=CAST[castId]?.voice;
+
+/* VOICE-TYPE PROFILE 2026-12-22: the modern cast table stores voice as a TYPE
+   string ('teen-f','adult-m2',...); the era table stores an object. Derive the
+   object speak()/pickVoice() need from the type: gender for voice picking,
+   pitch/rate in the type's direction (PROPOSED values, Owen's ear pending).
+   Object voices pass through, completed with safe defaults. */
+function _voiceProfile(cid){const v=(typeof CAST!=='undefined'&&CAST&&CAST[cid])?CAST[cid].voice:null;if(v&&typeof v==='object')return{gender:v.gender,prefer:v.prefer,pitch:isFinite(v.pitch)?v.pitch:1,rate:isFinite(v.rate)?v.rate:1};if(typeof v!=='string')return null;const m=/^(teen|adult)-(f|m)(\d?)$/.exec(v);if(!m)return null;const teen=m[1]==='teen',fem=m[2]==='f',n=m[3]?parseInt(m[3],10):1;const base=teen?(fem?1.30:1.06):(fem?1.12:0.88);const pitch=base+(n-1)*(fem?0.04:-0.03);return{gender:fem?'female':'male',pitch:+pitch.toFixed(2),rate:teen?1.04:0.98}}
+function pickVoice(castId){const vs=localVoices();if(!vs.length)return null;const vc=_voiceProfile(castId);
   if(_langES()){const g=vc&&vc.gender;
     const loc=v=>/^es[-_](mx|us)\b/i.test(v.lang||'')?0:(/^es[-_](419|co|ar|cl|pe|ve|gt|ec|bo|do|hn|py|sv|ni|cr|pa|uy|pr)\b/i.test(v.lang||'')?1:2);
     const named=v=>{if(!g)return false;const n=(v.name||'').toLowerCase();
@@ -3403,7 +3410,7 @@ function pickVoice(castId){const vs=localVoices();if(!vs.length)return null;cons
   for(const k of pref){const v=vs.find(v=>{const n=v.name.toLowerCase();return k==='male'?(n.includes('male')&&!n.includes('female')):n.includes(k)});if(v)return v}return vs[0]}
 function speak(l,pieces){if(!window._hfaSoundOn)return true;if(!lineVoiced(l))return false;if(!('speechSynthesis' in window))return false;const vs=localVoices();if(!vs.length)return false;
   const sp=pieces&&pieces.find(q=>q.pid===l.pid);const cid=sp&&sp.asset;const u=new SpeechSynthesisUtterance(l.text||'');
-  const vc=CAST[cid]?.voice;u.voice=pickVoice(cid);u.lang=(u.voice&&u.voice.lang)||(_langES()?'es-MX':'en-US');
+  const vc=_voiceProfile(cid);u.voice=pickVoice(cid);u.lang=(u.voice&&u.voice.lang)||(_langES()?'es-MX':'en-US');
   u.pitch=vc?vc.pitch:1;u.rate=vc?vc.rate:1;try{speechSynthesis.speak(u);return true}catch(e){return false}}
 function hasDeviceVoice(){return 'speechSynthesis' in window&&localVoices().length>0}
 /* ===== VOICE-FIX 2026-12-20 END ===== */
@@ -4978,39 +4985,81 @@ Object.assign(ES,{"The Berlin Airlift, 1948 — they talk: voices, moving lips a
 /*VOICED-EXAMPLES-END*/
 function buildExample(){
   const p=newProject(60,'The $1,000 Phone','The Broken Bike — example');
-  p.music={id:'none',vol:0.6};p.opening='title-card';p.closing='the-end';p.cardStar='june';
+  p.music={id:'ledger-lines',vol:0.5};p.opening='title-card';p.closing='the-end';p.cardStar='june';
   const C=(pid,asset,x,y,o)=>({pid,kind:'cast',asset,variant:defaultVariant(asset),x,y,scale:1,flip:false,z:2,...(o||{})});
   const PR=(pid,asset,x,y,z,sc,o)=>({pid,kind:'prop',asset,variant:null,x,y,scale:sc||1,flip:false,z,...(o||{})});
   const _tx=(en,es)=>(typeof LANG!=='undefined'&&LANG==='es')?es:en;
-  const L=(pid,en,es)=>({id:uid('l'),kind:'speech',pid,text:_tx(en,es),mode:'tts',recId:null,signature:false,impact:false});
+  const L=(pid,en,es,bo)=>({id:uid('l'),kind:'speech',pid,text:_tx(en,es),mode:'tts',recId:null,signature:false,impact:false,...(bo?{bubOff:bo}:{})});
   const CAP=(en,es)=>({id:uid('l'),kind:'caption',pid:null,text:_tx(en,es),mode:'tts',recId:null,signature:false,impact:false,quiet:true});
-  const TH=(pid,en,es)=>({id:uid('l'),kind:'thought',pid,text:_tx(en,es),mode:'tts',recId:null,signature:false,impact:false});
-  const FR=(bg,join,dur,pieces,lines,sfx)=>({id:uid('f'),bg:{type:'setting',id:bg},pieces,lines:lines||[],sfx:sfx||[],join,dur});
+  const TH=(pid,en,es,bo)=>({id:uid('l'),kind:'thought',pid,text:_tx(en,es),mode:'tts',recId:null,signature:false,impact:false,...(bo?{bubOff:bo}:{})});
+  const FR=(bg,join,dur,pieces,lines,sfx,mood)=>({id:uid('f'),bg:{type:'setting',id:bg,...(mood?{mood}:{})},pieces,lines:lines||[],sfx:sfx||[],join,dur});
+  const STW={id:'sfx-03',at:0.05,surface:'wood'};
+  const STS={id:'sfx-03',at:0.05,surface:'soft'};
   p.frames=[
+    /* 1 — June WALKS in through the rainy morning; the caption sets the stakes. */
+    FR('md-family-kitchen','cut',3.2,[
+      C('j','june',0.10,0.92,{loop:'walk',move:{dx:0.30,dy:0},scale:1.05,z:3})],
+      [CAP('June’s bike broke the week rent was due.','La bici de June se rompió la semana de pagar la renta.')],
+      [STW],{t:'day',w:'rain'}),
+    /* 2 — June stops, sad; Penny WALKS in with the mail. June thinks it through. */
     FR('md-family-kitchen','cut',3.4,[
-      C('j','june',0.40,0.92,{loop:'idle',emotion:'sad',scale:1.05,z:3})],
-      [CAP('June’s bike broke the week rent was due. The wheel is bent.','La bici de June se rompió la semana de pagar la renta. La rueda está doblada.')]),
-    FR('md-layaway-counter','cut',4.6,[
-      C('j','june',0.34,0.92,{loop:'talk',scale:1.08,z:3}),
-      C('f','flint',0.74,0.92,{loop:'talk',scale:1.05,flip:true}),
-      PR('tb','toolbox',0.55,0.95,2,0.8)],
-      [L('j','I need this bike for work, Flint. What will the repair cost?','Necesito esta bici para trabajar, Flint. ¿Cuánto costará la reparación?'),
-       L('f','New wheel and labor: $120. Honest work, honest price.','Rueda nueva y mano de obra: $120. Trabajo honesto, precio honesto.')]),
-    FR('md-family-kitchen','wipe',5.6,[
-      C('j','june',0.36,0.92,{loop:'idle',emotion:'thinking',scale:1.08,z:3}),
-      C('p','penny',0.74,0.92,{loop:'talk',scale:1.05,flip:true}),
-      PR('jr','savejar',0.55,0.95,3,0.8)],
-      [L('p','Three ways to pay, June: the card, the bus pass for a month, or your emergency jar.','Tres formas de pagar, June: la tarjeta, el pase de autobús por un mes, o tu frasco de emergencias.'),
-       TH('j','The card’s minimum payment would keep this $120 hanging over me for months…','El pago mínimo de la tarjeta dejaría estos $120 sobre mí por meses…')]),
-    FR('md-family-kitchen','cut',4.4,[
-      C('j','june',0.40,0.92,{loop:'talk',scale:1.1,z:3}),
-      PR('jr','savejar',0.66,0.95,2,0.85)],
-      [CAP('June used the jar, then refilled it — $10 a week, before anything else.','June usó el frasco y luego lo volvió a llenar: $10 por semana, antes que nada.'),
-       L('j','The jar was there for exactly this. Now I build it back up.','El frasco estaba para esto exactamente. Ahora lo vuelvo a llenar.')]),
-    FR('md-family-kitchen','fade',4.0,[
-      C('j','june',0.42,0.92,{loop:'talk',emotion:'proud',scale:1.18,z:3,closeup:true})],
-      [L('j','The trap was the minimum, not me. I did the math before I signed anything.','La trampa era el pago mínimo, no yo. Hice las cuentas antes de firmar nada.')],
-      [{id:'applause',at:0.62}])
+      C('j','june',0.40,0.92,{emotion:'sad',scale:1.05,z:3}),
+      C('p','penny',0.94,0.92,{loop:'walk',move:{dx:-0.20,dy:0},flip:true,scale:0.85,z:3})],
+      [TH('j','A broken wheel, no bus money — and my shift starts at nine.','Una rueda rota, sin dinero para el autobús… y mi turno empieza a las nueve.',{dx:0.14,dy:0.20})],
+      [STS],{t:'day',w:'none'}),
+    /* 3 — Penny WAVES and delivers the offer; June does the trap math in thought. */
+    FR('md-family-kitchen','cut',5.6,[
+      C('j','june',0.36,0.92,{emotion:'thinking',scale:1.08,z:3}),
+      C('p','penny',0.74,0.92,{loop:'wave',actionAt:0.3,flip:true,scale:0.85,z:3}),
+      PR('env','envelopes',0.66,0.96,2,0.8),
+      PR('bc','bankcard',0.52,0.96,2,0.8)],
+      [L('p','Special delivery, June! A brand-new card — zero interest… for now!','¡Entrega especial, June! Una tarjeta nueva: cero interés… ¡por ahora!',{dx:-0.16,dy:-0.36}),
+       TH('j','Zero for six months… then 26.99%.','Cero por seis meses… luego 26.99%.',{dx:0.10,dy:0.19}),
+       TH('j','Interest on top of interest. No thank you.','Interés sobre interés. No, gracias.',{dx:0.15,dy:0.21})],
+      [],{t:'day',w:'none'}),
+    /* 4 — June WALKS to the counter; Flint WAVES her in. */
+    FR('md-layaway-counter','wipe',3.6,[
+      C('j','june',0.08,0.92,{loop:'walk',move:{dx:0.36,dy:0},scale:1.05,z:3}),
+      C('f','flint',0.80,0.92,{loop:'wave',actionAt:0.6,flip:true,scale:1.05,z:3}),
+      PR('tb','toolbox',0.62,0.95,2,0.8)],
+      [CAP('So June took the bike to Flint’s counter.','Así que June llevó la bici al mostrador de Flint.')],
+      [STW],{t:'day',w:'none'}),
+    /* 5 — The honest quote, face to face. */
+    FR('md-layaway-counter','cut',5.0,[
+      C('j','june',0.44,0.92,{scale:1.08,z:3}),
+      C('f','flint',0.80,0.92,{flip:true,scale:1.05,z:3}),
+      PR('tb','toolbox',0.62,0.95,2,0.8)],
+      [L('j','I need this bike for work, Flint. What will the repair cost?','Necesito esta bici para trabajar, Flint. ¿Cuánto costará la reparación?',{dx:0.22,dy:-0.26}),
+       L('f','New wheel and labor: $120. Honest work, honest price.','Rueda nueva y mano de obra: $120. Trabajo honesto, precio honesto.',{dx:-0.10,dy:-0.37})],
+      [],{t:'day',w:'none'}),
+    /* 6 — June steps closer (Glide) and asks the dangerous question;
+       her face changes mid-frame when Flint's warning lands. */
+    FR('md-layaway-counter','glide',5.0,[
+      C('j','june',0.47,0.92,{emotion2:'surprised',emotionAt:0.52,scale:1.08,z:3}),
+      C('f','flint',0.80,0.92,{flip:true,scale:1.05,z:3}),
+      PR('tb','toolbox',0.62,0.95,2,0.8)],
+      [L('j','And if I paid with that new card?','¿Y si pagara con esa tarjeta nueva?',{dx:0.22,dy:-0.26}),
+       L('f','Then the card company thanks you — every month, for years.','Entonces la compañía de la tarjeta te lo agradece… cada mes, por años.',{dx:-0.12,dy:-0.38})],
+      [],{t:'day',w:'none'}),
+    /* 7 — Sunset: June WALKS to the savings jar and pays cash. The offer card stays on the floor, unused. */
+    FR('md-kitchen-jar','fade',4.4,[
+      C('j','june',0.14,0.92,{loop:'walk',move:{dx:0.30,dy:0},scale:1.05,z:3}),
+      PR('jr','savejar',0.58,0.95,3,0.85),
+      PR('cc','cutcard',0.28,0.97,2,0.7)],
+      [CAP('June paid cash from her emergency jar — the whole $120, done.','June pagó en efectivo de su frasco de emergencias: los $120 completos, y listo.')],
+      [STW],{t:'sunset',w:'none'}),
+    /* 8 — Night, lamps on: June refills the jar — and her face lifts to proud as she says it. */
+    FR('md-kitchen-jar','cut',5.2,[
+      C('j','june',0.50,0.92,{emotion2:'proud',emotionAt:0.68,scale:1.08,z:3}),
+      PR('jr','savejar',0.64,0.95,3,0.85),
+      PR('calc','calculator',0.34,0.96,2,0.8)],
+      [L('j','The jar was there for exactly this. Now I build it back up, $10 a week.','El frasco estaba para esto exactamente. Ahora lo vuelvo a llenar: $10 por semana.',{dx:0.26,dy:-0.28})],
+      [],{t:'night',w:'none',lights:{}}),
+    /* 9 — The proud close-up: the point of the whole story, said to camera. */
+    FR('md-family-kitchen','fade',4.4,[
+      C('j','june',0.44,0.92,{loop:'idle',emotion:'proud',scale:1.18,z:3,closeup:true})],
+      [{id:uid('l'),kind:'speech',pid:'j',text:_tx('The trap was the minimum, not me. I did the math before I signed anything.','La trampa era el pago mínimo, no yo. Hice las cuentas antes de firmar nada.'),mode:'tts',recId:null,signature:false,impact:true,bubOff:{dx:0.28,dy:-0.07}}],
+      [{id:'applause',at:0.55}],{t:'sunset',w:'none'})
   ];
   return p;
 }
@@ -7174,7 +7223,7 @@ function openCharCard(id,back){const es=ES_(),c=CHAR_CARDS[id]; if(!c)return;
  $('#ccBack').onclick=()=>{if(back)back();else closeModal()};
  $('#ccHear').onclick=()=>{ /* explicit tap plays; sound default untouched */
   try{if(!('speechSynthesis' in window))return;
-   const u=new SpeechSynthesisUtterance(c[9+L]),vc=(CAST[id]||{}).voice;
+   const u=new SpeechSynthesisUtterance(c[9+L]),vc=_voiceProfile(id);
    u.voice=pickVoice(id); u.lang=(u.voice&&u.voice.lang)||(es?'es-MX':'en-US');
    u.pitch=vc?vc.pitch:1; u.rate=vc?vc.rate:1; speechSynthesis.speak(u)}catch(e){}};
  const a=$('#ccAdd'); if(a)a.onclick=()=>{if(back){_pickerKind='cast';addPiece('cast',id);back()}
@@ -9616,70 +9665,26 @@ document.addEventListener('click',e=>{
 
 <script>
 /* ======================================================================
-   THE BROKEN BIKE — model-example staging pass (Owen 2026-12-22).
-   The example is the model students copy, so its bubbles are placed by
-   hand (bubOff = the engine's own stored offset from the speaker's
-   mouth): no bubble covers a head or a face, every tail lands beside
-   the speaker's mouth, long lines split into beats so the words sit
-   inside the bubble with room to spare. Opening/closing use the
-   series signatures by name: 'star' in, 'star-end' out.
+   THE BROKEN BIKE — model-example pass (rebuilt 2026-12-22, Owen's
+   D-grade ruling). The staging now lives IN buildExample itself: the
+   characters walk to their marks (stride-matched locomotion + real
+   footsteps), Penny and Flint wave on their beats, June's face changes
+   mid-frame (emotion2), every speech/thought bubble carries the
+   engine's own stored offset (bubOff, set the way a student's drag
+   sets it), the mood shifts sunrise -> day -> sunset -> lamplit night,
+   one of Owen's three picked tracks plays under it ('ledger-lines'),
+   and every speech line is a voiced line (mode 'tts' — the device
+   voices students' own movies use, gated by the sound toggle).
+   This wrapper only stamps the series signatures by name:
+   'star' in, 'star-end' out.
    ====================================================================== */
 const _beBase=buildExample;
 buildExample=function(){
   const p=_beBase();
   p.opening='star'; p.closing='star-end';
-  const F=p.frames;
-  const pc=(f,pid)=>f.pieces.find(q=>q.pid===pid);
-  const ln=(f,pid,kind)=>f.lines.find(q=>q.pid===pid&&q.kind===kind);
-  /* Frame 2 — the layaway counter: June left, Flint back-right, smaller
-     with distance; bubbles in the clear band above them. */
-  if(F[1]){
-    const j=pc(F[1],'j'), fl=pc(F[1],'f'), tb=pc(F[1],'tb');
-    if(j){j.x=0.26;j.scale=1.0}
-    if(fl){fl.x=0.80;fl.scale=0.85}
-    if(tb){tb.x=0.56;tb.y=0.94}
-    const jl=ln(F[1],'j','speech'), fll=ln(F[1],'f','speech');
-    if(jl)jl.bubOff={dx:0.291,dy:-0.222};
-    if(fll)fll.bubOff={dx:-0.072,dy:-0.374};
-  }
-  /* Frame 3 — the kitchen: Penny stands on the floor at the right,
-     June thinks at the left. Penny's long line becomes two beats;
-     June's thought becomes two clouds. */
-  if(F[2]){
-    const j=pc(F[2],'j'), pn=pc(F[2],'p');
-    if(j){j.x=0.33}
-    if(pn){pn.x=0.85;pn.scale=0.80;pn.y=0.92;delete pn.sky}
-    const pl=ln(F[2],'p','speech'), jt=ln(F[2],'j','thought');
-    if(pl){
-      pl.text='Three ways to pay, June: the card, the bus pass for a month,';
-      pl.bubOff={dx:-0.102,dy:-0.319};
-      const l2={id:uid('l'),pid:'p',kind:'speech',text:'or your emergency jar.',bubOff:{dx:-0.102,dy:-0.319}};
-      F[2].lines.splice(F[2].lines.indexOf(pl)+1,0,l2);
-    }
-    if(jt){
-      jt.text='The card\u2019s minimum payment would keep this $120\u2026';
-      jt.bubOff={dx:0.10,dy:0.190};
-      const t2={id:uid('l'),pid:'j',kind:'thought',text:'\u2026hanging over me for months.',bubOff:{dx:0.14,dy:0.20}};
-      const t3={id:uid('l'),pid:'j',kind:'thought',text:'Interest on top of interest.',bubOff:{dx:0.15,dy:0.21}};
-      F[2].lines.splice(F[2].lines.indexOf(jt)+1,0,t2,t3);
-    }
-  }
-  /* Frame 4 — June decides: bubble up and to the right, tail beside
-     her mouth, clear of her hair and eyes. */
-  if(F[3]){
-    const jl=ln(F[3],'j','speech');
-    if(jl)jl.bubOff={dx:0.319,dy:-0.174};
-  }
-  /* Frame 5 — the proud close-up: bubble high right, tail stopping at
-     her cheek, never on her mouth. */
-  if(F[4]){
-    const jl=ln(F[4],'j','speech');
-    if(jl)jl.bubOff={dx:0.280,dy:-0.064};
-  }
   return p;
 };
 </script>
-
 <style>
 /* ===== BUTTON LABEL CENTERING (Owen 2026-12-22) =====
    Every button's icon + label group sits centred as ONE unit: no label
