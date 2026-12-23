@@ -21,6 +21,7 @@ button{font-family:Arial,Helvetica,sans-serif;cursor:pointer}
 .unit .info{position:absolute;right:-2px;top:-2px;width:23px;height:23px;border-radius:50%;background:#123a5c;color:#ffe2a0;border:2px solid #ffe2a0;font:900 16px Georgia;display:grid;place-items:center;pointer-events:none}
 .unit.active{z-index:40!important}.unit.active:before{content:"";position:absolute;inset:-8px;border:4px solid #ffd34d;border-radius:50%;animation:pulse 1.1s ease-in-out infinite;box-shadow:0 0 24px #ffd34d,inset 0 0 24px rgba(255,211,77,.5)}
 @keyframes pulse{50%{transform:scale(1.13);opacity:.65}}
+@keyframes destPulse{50%{transform:translate(-50%,-50%) scale(1.13);opacity:.65}} /* v3z: the same beat as pulse, but it KEEPS the ring's centring. The shared keyframe replaced .dest's translate(-50%,-50%), so every destination ring slid down-right each beat and took its tap circle with it. */
 .unit.done{opacity:.96}.unit.lost{opacity:.45;filter:grayscale(.8)}
 .bob{will-change:transform;backface-visibility:hidden}.ship .bob{animation:bob 2.6s cubic-bezier(.37,0,.63,1) infinite;position:relative}
 @keyframes bob{0%,100%{transform:rotate(var(--rot,0deg)) translate3d(0,3px,0) rotate(-2deg)}25%{transform:rotate(var(--rot,0deg)) translate3d(0,-2px,0) rotate(-.6deg)}50%{transform:rotate(var(--rot,0deg)) translate3d(0,-6px,0) rotate(2deg)}75%{transform:rotate(var(--rot,0deg)) translate3d(0,-1px,0) rotate(.6deg)}}
@@ -42,7 +43,7 @@ body.night .lab.sea{color:#e8f4ff}
 .plane img{filter:drop-shadow(26px 34px 5px rgba(0,0,0,.42))}
 .plane .bob{animation:bank 4s cubic-bezier(.37,0,.63,1) infinite}@keyframes bank{0%,100%{transform:rotate(var(--rot,0deg)) rotate(-3deg) translateY(0)}50%{transform:rotate(var(--rot,0deg)) rotate(3deg) translateY(-7px)}}
 .para .bob{animation:sway 2.4s cubic-bezier(.37,0,.63,1) infinite;transform-origin:50% 0}@keyframes sway{0%,100%{transform:rotate(var(--rot,0deg)) rotate(-7deg)}50%{transform:rotate(var(--rot,0deg)) rotate(7deg) translateY(8px)}}
-.dest{position:absolute;z-index:46;transform:translate(-50%,-50%);width:80px;height:80px;border-radius:50%;border:4px solid #ffd34d;background:radial-gradient(circle,rgba(255,211,77,.45),rgba(255,211,77,.12) 65%,transparent 72%);box-shadow:0 0 30px #ffd34d;animation:pulse 1.1s infinite;color:#fff;padding:0}
+.dest{position:absolute;z-index:46;transform:translate(-50%,-50%);width:80px;height:80px;border-radius:50%;border:4px solid #ffd34d;background:radial-gradient(circle,rgba(255,211,77,.45),rgba(255,211,77,.12) 65%,transparent 72%);box-shadow:0 0 30px #ffd34d;animation:destPulse 1.1s infinite;color:#fff;padding:0}
 .dest span{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);font:900 15px Arial;background:#5c3d00;border:2px solid #ffd34d;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .dest.danger{z-index:43;width:66px;height:66px;border-color:#ff8a6b;box-shadow:0 0 30px #ff6b4a}.dest.danger span{background:#5c1400;border-color:#ff8a6b}
 .flag{position:absolute;z-index:9;transform:translate(-8%,-100%);pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
@@ -444,8 +445,29 @@ function addDestChips(bar){ if(!dests.length||!bar)return;
  p.style.cssText='font-size:14px;margin-top:7px;color:#cfe0ee'; bar.appendChild(p);
  let row=el('div','destChips'); row.id='destChips';
  dests.forEach(d=>{let b=el('button',d.danger?'danger':'',esc(L(d.label))); b.dataset.chip=d.id;
-  b.onclick=()=>{centerOn(d.at,1.6,-140) /* zoom in: at cover zoom the clamp cannot lift a beach above the bar */}; row.appendChild(b)});
+  b.onclick=()=>{destFly(d) /* v3z: was centerOn(d.at,1.6,-140) -- see destFly */}; row.appendChild(b)});
  bar.appendChild(row)}
+/* v3z: EVERY glowing place must be reachable. A name chip used to fly at a fixed
+   zoom of 1.6 toward a fixed height. On a portrait phone the edge clamp (zero slack,
+   Doc's ruling -- unchanged) then left the low places (Hillman, Pegasus + the gap,
+   the inland nodes, Caen) UNDER the command bar, and a tall bar hid even more.
+   The chip still makes that same flight whenever it already shows the whole ring
+   and its label between the top bar and the command bar. Only when it would not,
+   it picks the zoom nearest to 1.6 (inside the same zoom limits) that does, and
+   aims at the middle of the clear band. No new control, no slack, no new wording. */
+function destFly(d){let m=MAPS[map],q=P(d.at),o=destLayout(dests)[dests.indexOf(d)]; if(o)q=[q[0]+o.dx,q[1]+o.dy];
+ let W=innerWidth,H=innerHeight,box=e=>{let r=e&&e.getBoundingClientRect();return r&&r.height>0?r:null},
+  bt=box($('#bar')),tp=box($('#top')),pd=box($('#pad')),r=d.danger?33:40,hi=(bt?bt.top:H)-6,lo0=(tp?tp.bottom:0)+6;
+ const at=(z,ty)=>{let lo=(pd&&W/2+r*z>pd.left)?Math.max(lo0,pd.bottom+6):lo0,t=ty==null?(lo+hi)/2:ty,
+   y=q[1]*z+Math.min(0,Math.max(H-m.h*z,t-q[1]*z)); /* where the edge clamp will really leave it */
+   return {z,t,room:Math.min(hi-y,y-lo),tier:(y-r*z>=lo&&y+(r+34)*z<=hi)?3:(y-r*z>=lo&&y+r*z<=hi)?2:(y-34>=lo&&y+34<=hi)?1:0}}; /* 3 ring+label clear, 2 ring clear, 1 a full 68px tap circle clear, 0 not even that: then the most room wins */
+ let z0=clampZoom(1.6),best=at(z0,H/2-140);
+ if(best.tier<3){let zmax=clampZoom(99),c=[]; for(let z=clampZoom(0);z<zmax;z+=.05)c.push(at(z)); c.push(at(zmax));
+  c.sort((a,b)=>b.tier-a.tier||(a.tier?Math.abs(a.z-z0)-Math.abs(b.z-z0):b.room-a.room)); if(c[0].tier>best.tier||(!best.tier&&c[0].room>best.room))best=c[0]}
+ camTo(W/2-q[0]*best.z,best.t-q[1]*best.z,best.z);
+ /* the one case no flight can solve: a tall bar and a red ✕ place near the map's bottom edge (Caen for the Sword squad).
+    Its ring cannot be shown, so its name chip says what tapping the ring would have said. A ✕ place gives no order. */
+ if(!best.tier&&d.hyAction&&d.hyAction.kind==='blocked')chooseDest(d)}
 const unitById=id=>C.units.find(u=>u.id===id), personById=id=>C.people.find(p=>p.id===id), defById=id=>C.defenses.find(d=>d.id===id), scriptById=id=>C.script.find(s=>s.id===id);
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 const SAVEKEY=TEACHER?'june6v3d-teacher':'june6v3d-student';
@@ -766,8 +788,13 @@ function moveUnit(u,at,rot){
   ()=>{let e=u._el; if(!e)return; e.style.left=to[0]+'px'; e.style.top=to[1]+'px'; e.style.transform='';
    let bob=e.querySelector('.bob'); if(bob&&rot!=null)bob.style.setProperty('--rot',rot+'deg')})}
 /* cards */
-let _sheetRender=null;
-function showSheet(html){_sheetRender=null;delete $('#sheetBody').dataset.gate;$('#sheetBody').innerHTML=html;document.querySelectorAll('[data-pp]').forEach(e=>e.src=A['pp_'+e.dataset.pp]);document.querySelectorAll('[data-ph]').forEach(e=>e.src=A[e.dataset.ph]);document.querySelectorAll('[data-sp]').forEach(e=>e.src=A['sp_'+e.dataset.sp]);document.querySelectorAll('#sheetBody .fact').forEach(p=>{let b=p.querySelector(':scope > b');
+let _sheetRender=null,_sheetAt=0; /* v3z: when the sheet now on screen was put there */
+/* v3z: a GATE button cannot be pressed by the same burst of taps that opened its sheet. END HOUR sits bottom-right in
+   the bar; the summary sheet's END button appears under the same finger, so a double tap ended the hour with orders
+   still unspent (and a third tap could press COMMAND on the Germans' answer unread). The three gate buttons
+   (END the hour, the Germans' answer, SEND THEM ANYWAY) ignore a tap in the first 450 ms of their own sheet. */
+const sheetFresh=()=>performance.now()-_sheetAt<450;
+function showSheet(html){_sheetRender=null;_sheetAt=performance.now();delete $('#sheetBody').dataset.gate;$('#sheetBody').innerHTML=html;document.querySelectorAll('[data-pp]').forEach(e=>e.src=A['pp_'+e.dataset.pp]);document.querySelectorAll('[data-ph]').forEach(e=>e.src=A[e.dataset.ph]);document.querySelectorAll('[data-sp]').forEach(e=>e.src=A['sp_'+e.dataset.sp]);document.querySelectorAll('#sheetBody .fact').forEach(p=>{let b=p.querySelector(':scope > b');
   if(b&&p.firstChild===b&&b.textContent.trim().length<=34&&!/[.!?]$/.test(b.textContent.trim()))b.classList.add('flab')});
  $('#sheet').style.display='flex';$('#sheetBody').scrollTop=0}
 function closeSheet(){$('#sheet').style.display='none';$('#sheet').style.maxHeight=''}
@@ -1225,8 +1252,9 @@ function setBar(){ if(currentStage()&&currentStage().id==='hybrid'&&HY)return hy
 }
 function goBack(){let h=history.pop(); if(!h)return; stageIx=h.stageIx; S=JSON.parse(h.S); startStage(false)}
 function chooseDest(d){if(d.hyAction)return hyDo(d.hyAction); let task=currentTask();
- if(d.danger&&!d._warned){d._warned=true;
-  toast(T('Commander — stop and think','Comandante: detente y piensa'),esc(L(d.warn)||L(C.ui.aloneLost)),T('I understand — show me the map','Entiendo: muéstrame el mapa'),()=>{
+ if(d.danger&&!d._warned){ /* v3z: the warning has to be ANSWERED before the red place takes the order. The first tap raised the warning and the very next tap of the same burst counted as "tap the red place again" -- the landing craft went into the unswept lane with the warning unread. While that warning is still on screen, more taps on the red place do nothing. */
+  if(d._asking&&$('#toastBtn')&&$('#toast').style.display==='block')return; d._asking=true;
+  toast(T('Commander — stop and think','Comandante: detente y piensa'),esc(L(d.warn)||L(C.ui.aloneLost)),T('I understand — show me the map','Entiendo: muéstrame el mapa'),()=>{d._warned=true;d._asking=false;
    toast(T('Your call','Tu decisión'),T('Tap the red place again to do it anyway, or tap the gold place to go around.','Toca otra vez el lugar rojo para hacerlo igual, o el dorado para rodear.'))});
   return}
  resolve(task,d)}
@@ -1475,7 +1503,7 @@ function titleScreen(){
  </div></div>`);
  bgSrc('bgT','scene_title');
  titleStorm();
- $('#tLang').onclick=()=>{lang=lang==='es'?'en':'es';hud();titleScreen()};
+ $('#tLang').onclick=()=>{lang=lang==='es'?'en':'es';window._langPick=1;hud();titleScreen()}; /* v3z: Español/English tapped on the title used to be thrown away by CONTINUE MY DAY, which put the saved day's language back. The student's latest choice now wins. */
  $('#tDoc').onclick=manual;
  $('#tSound').onclick=e=>{sound=!sound;hud();e.target.textContent=(sound?'🔊 ':'🔇 ')+T('Sound','Sonido');
   if(sound){music('mars');sfx('rain',.35)}else stopMusic()};
@@ -1492,13 +1520,20 @@ function titleScreen(){
   $('#wipeSave').onclick=()=>{m.style.display='none';_start()}};
  let tc=$('#tChapters'); if(tc)tc.onclick=()=>chapterMenu();
  let cb=$('#contBtn'); if(cb)cb.onclick=()=>{let d=null;
-  try{d=JSON.parse(saved);stageIx=Math.min(d.stageIx,STAGES.length-1);S=d.S;
-   if(d.lang){lang=d.lang;hud()} _entryS=d.entryS||null; _entryIx=(d.entryIx==null?-1:d.entryIx)}catch(e){stageIx=0}
-  let st=currentStage(),tk=(d&&d.taskIx)||0;
+  try{d=JSON.parse(saved);
+   /* v3z: only a real saved day resumes. A save that parsed but was not one ({} , [] , a number, no S)
+      set stageIx=NaN and S=undefined: CONTINUE threw and did nothing. And a stage after the beaches
+      is only reachable with a finished day in the save -- a damaged save can never open the ending.
+      Anything else takes the path a truncated save always took: the day starts at its first stage. */
+   if(!d||typeof d!=='object'||!Number.isInteger(d.stageIx)||d.stageIx<0||!d.S||typeof d.S!=='object'||Array.isArray(d.S))throw 0;
+   if(Math.min(d.stageIx,STAGES.length-1)>STAGES.findIndex(x=>x.id==='hybrid')&&!(d.S.hy&&d.S.hy.done&&d.S.hy.units))throw 0;
+   stageIx=Math.min(d.stageIx,STAGES.length-1);S=Object.assign(freshState(),d.S);
+   if(!window._langPick&&(d.lang==='es'||d.lang==='en')){lang=d.lang;hud()} /* v3z: a language the student just chose on this title screen is kept (see F10) */ _entryS=d.entryS||null; _entryIx=(d.entryIx==null?-1:d.entryIx)}catch(e){d=null;stageIx=0;S=freshState();_entryS=null;_entryIx=-1}
+  let st=currentStage(),tk=(d&&Number.isInteger(d.taskIx)&&d.taskIx>0)?d.taskIx:0;
   /* v3i: prelude Continue resumes the saved ORDER, not the stage start --
      finished tasks are never replayed, so counters cannot double. */
   if(st&&st.tasks&&st.id!=='hybrid'&&tk>0){startStage(false,true);
-   taskIx=Math.min(tk,st.tasks.length-1); activateTask()}
+   taskIx=tk===st.tasks.length?tk:Math.min(tk,st.tasks.length-1); activateTask()} /* v3z: a save taken after the stage's LAST order (language switched while the unit was still moving) holds taskIx = number of orders. The clamp sent CONTINUE back into that finished order and its effect ran twice; activateTask() already moves on when no order is left. */
   else startStage(true,!!(d&&d.entryS))};
 }
 function promiseScreen(){
@@ -1549,7 +1584,7 @@ function predictionStage(){
    iOS image rule: markup never carries src -- data-a hydrated after insert. */
 function endHydrate(){document.querySelectorAll('[data-a]').forEach(e=>{if(A[e.dataset.a])e.src=A[e.dataset.a]})}
 function endLangBtn(){return `<button class="endLang" id="endLang">${lang==='es'?'English':'Español'}</button>`}
-function wireEndLang(rerender){let b=$('#endLang'); if(b)b.onclick=()=>{lang=lang==='es'?'en':'es';hud();rerender()}}
+function wireEndLang(rerender){let b=$('#endLang'); if(b)b.onclick=()=>{lang=lang==='es'?'en':'es';hud();rerender(); if(store(SAVEKEY))save() /* v3z: the ending screens changed language without saving it, so a reload came back in the old language. Only an existing save is updated -- a day already turned in stays cleared. */}}
 function endIcon(sprite){return sprite?`<span class="endIcon"><img data-a="sp_${sprite}" alt=""></span>`:''}
 function heroImg(asset,caption,cls,pos){
  return `<div class="endHero ${cls||''}"><img class="heroImg" data-a="${asset}" alt="" ${pos?`style="object-position:${pos}"`:''}>${caption?`<div class="endCap">${caption}</div>`:''}${endLangBtn()}</div>`}
@@ -2132,6 +2167,11 @@ function hyActionLabel(a){let node=a.caen?'Caen':LX((HY_SEC[a.sector].nodes[a.to
  medics:T('Medics → ','Médicos → ')+a.sector.toUpperCase(),tankland:T('Tanks ashore','Tanques a tierra'),tankmove:node};
  return a.kind==='blocked'?node+' ✕':(K[a.kind]||node)}
 function hySelect(u){hySel=u.id; let acts=hyActions(HY,u.id);
+ /* v3z: ONE red ✕ per place. The Utah squad on the beach got 'too far' AND 'flooded' for the same node:
+    two identical "Sainte-Mère-Église ✕" rings and two identical name chips. The second reason now rides on
+    the first marker; tapping it tells BOTH reasons (the same approved sentences, nothing dropped). */
+ {let seen={}; acts=acts.filter(a=>{if(a.kind!=='blocked'||!a.to||a.caen)return true; let k=a.sector+'|'+a.to;
+   if(seen[k]){if(a.why!==seen[k].why)(seen[k].also=seen[k].also||[]).push(a.why); return false} seen[k]=a; return true})}
  let real=acts.filter(a=>a.kind!=='blocked');
  dests=acts.filter(a=>a.to||a.caen).map((a,i)=>({id:'hy-'+a.kind+'-'+a.sector+'-'+(a.to||0)+(a.caen?'-caen':'')+(a.why?'-'+a.why:''),hyAction:a,danger:a.kind==='blocked'||a.odds==='bad',
   at:a.caen?G.caen:(n=>a.kind==='hold'?[n[0]-3.5,n[1]-3]:n)(HY_SEC[a.sector].nodes[a.to][1]),label:B(hyActionLabel(a),hyActionLabel(a))}));
@@ -2150,7 +2190,7 @@ function hySelect(u){hySel=u.id; let acts=hyActions(HY,u.id);
 function hyCardBtn(u){let bar=$('#bar'),b=el('button','hbtn','ⓘ '+T('Card + people','Tarjeta y gente'));
  b.id='hyCard'; b.style.marginTop='7px'; b.onclick=()=>{let du=units.find(x=>x.key===u.id); if(du)openUnitCard(du)}; bar.appendChild(b)}
 function hyDo(a,confirmed){
- if(a.kind==='blocked'){toast(T('Blocked — here is why','Bloqueado: esta es la razón'),esc(L(HY_WHY[a.why]))); return}
+ if(a.kind==='blocked'){toast(T('Blocked — here is why','Bloqueado: esta es la razón'),esc([a.why].concat(a.also||[]).map(w=>L(HY_WHY[w])).join(' '))); return} /* v3z: a merged marker gives every reason */
  if((a.odds==='bad'||a.odds==='hard')&&!confirmed){ /* v3j: a REAL gamble, odds in words first */
   showSheet(`<div class="kicker">⚠ ${a.odds==='hard'?T('HARD ODDS','PROBABILIDADES DIFÍCILES'):T('BAD ODDS','MALAS PROBABILIDADES')} · ${esc(a.sector.toUpperCase())}</div>
   <h2 style="margin:4px 0;color:#ffc4a3;font-size:24px">${T('Defense','Defensa')} ${a.def}, ${T('your strength','tu fuerza')} ${a.pow}. ${T('Send them anyway?','¿Los envías igual?')}</h2>
@@ -2160,7 +2200,7 @@ function hyDo(a,confirmed){
   <button class="big" id="badGo">${T('SEND THEM ANYWAY','ENVIARLOS IGUAL')}</button>`);
   $('#sheetBody').dataset.gate=1; _sheetRender=()=>hyDo(a);
   $('#badBack').onclick=()=>{closeSheet();hyBar()};
-  $('#badGo').onclick=()=>{closeSheet();hyDo(a,true)};
+  $('#badGo').onclick=()=>{if(sheetFresh())return; closeSheet();hyDo(a,true)};
   return}
  hyUndo.push(JSON.stringify({HY,flags:S.flags,shades:S.shades,lost:S.lost,badOdds:S.badOdds||[],ownIt:S.ownIt||[]}));
  let _rec=null; if(confirmed&&a.gambleN){_rec={hour:HY_HOURS[HY.hour].t,sector:a.sector,def:a.def,pow:a.pow,n:a.gambleN};(S.badOdds=S.badOdds||[]).push(_rec)}
@@ -2238,7 +2278,7 @@ function hyEnd(){if(!HY||HY.done)return;
   document.querySelectorAll('#ownRow button').forEach(x=>x.classList.toggle('on',x===b));
   $('#hyConfirm').disabled=false});
  $('#hyBackMap').onclick=()=>{closeSheet();hyBar()};
- $('#hyConfirm').onclick=()=>{if(warn&&!why)return;
+ $('#hyConfirm').onclick=()=>{if(sheetFresh())return; if(warn&&!why)return;
   if(why)(S.ownIt=S.ownIt||[]).push({hour:h.t,unspent:HY.orders,unheld:unheld.slice(),why});
   closeSheet(); hyEndReal()};
 }
@@ -2258,7 +2298,7 @@ function hyEndReal(){if(!HY||HY.done)return;
   ${split?`<p class="fact" style="color:#9fe8b0"><b>${T('✓ Saved at 10:00. This is a good place to stop for today — CONTINUE MY DAY brings this exact map back.','✓ Guardado a las 10:00. Es un buen lugar para parar hoy: CONTINUAR MI DÍA trae este mapa exacto de vuelta.')}</b></p>`:''}
   <button class="big gold" id="hyNext">${HY.done?T('MIDNIGHT','MEDIANOCHE'):T('COMMAND — ','MANDAR: ')+HY_HOURS[HY.hour].t}</button>`);
  _sheetRender=render;
- $('#hyNext').onclick=()=>{closeSheet(); if(HY.done){hySync();advance()} else {hyBuildUnits();renderMap();hyBar();centerOn([60,50],.95)} }};
+ $('#hyNext').onclick=()=>{if(sheetFresh())return; closeSheet(); if(HY.done){hySync();advance()} else {hyBuildUnits();renderMap();hyBar();centerOn([60,50],.95)} }};
  render(); sfx('map-paper',.3);
  save();
 }
@@ -3026,7 +3066,9 @@ function radioSheet(){audioInit();
 $('#radBtn').onclick=()=>radioSheet();
 /* the scene radio: build the table + set into #sceneRadio (src.html), mirror state */
 document.addEventListener('DOMContentLoaded',()=>{});
-function sceneRadioMount(){let host=$('#sceneRadio'); if(!host||host.dataset.mounted)return;
+function sceneRadioMount(){let host=$('#sceneRadio'); if(!host)return;
+ if(host.dataset.mounted){let l=host.querySelector('.srLabel'),im=host.querySelector('.rxBase'); /* v3z: built once, so its words stayed in the first language after Español/English was tapped -- refresh the words only */
+  if(l)l.textContent='📻 '+T('AFN RADIO — TAP','RADIO AFN: TOCA'); if(im)im.alt=T('Field radio','Radio de campaña'); return}
  host.dataset.mounted='1';
  host.innerHTML=`<div class="srSet">${radioFace('sr',true)}</div>`+
   `<div class="hqTable"><div class="hqTop"></div><div class="hqFront"></div><div class="hqShadow"></div></div>`+
@@ -3076,10 +3118,17 @@ $('#langBtn').onclick=()=>{lang=lang==='es'?'en':'es';hud();
  if($('#screen').innerHTML){titleScreen();return}
  let re=($('#sheet').style.display!=='none')?_sheetRender:null, wasOpen=$('#sheet').style.display!=='none';
  if(typeof HY!=='undefined'&&HY&&currentStage()&&currentStage().id==='hybrid'){
+  /* v3z: Doc's one-minute tutorial owns the bottom bar (NEXT / Skip). The language button redrew the ordinary hour bar
+     over it while the tutorial was still switched on: no NEXT, no Skip, every unit tap answered "tap NEXT, or Skip",
+     and END HOUR asks for an order first -- a dead end. The tutorial now simply starts again in the new language. */
+  if(_tutTap){hySel=null;dests=[]}
   hyBuildUnits();
-  if(hySel&&dests.length&&HY.units[hySel])hySelect(HY.units[hySel]); else {renderMap();hyBar()}}
+  if(_tutTap){renderMap();hyTutorial()}
+  else if(hySel&&dests.length&&HY.units[hySel])hySelect(HY.units[hySel]); else {renderMap();hyBar()}}
+ else if(currentStage()&&currentStage().id==='prediction'){predictionStage()} /* v3z: the prediction map draws its own bar and makes the five beach names tappable. The generic redraw emptied that bar and rebuilt the names WITHOUT their taps -- the student's first map screen went dead the moment Español was tapped. Draw the prediction screen again instead. */
  else {renderMap();setBar()}
  if(re)re(); else if(wasOpen)closeSheet();
+ sceneRadioMount(); /* v3z: the table radio's label follows the language */
  save()};
 $('#docBtn').onclick=manual;
 $('#chapBtn').onclick=()=>{if(TEACHER)chapterMenu()};
