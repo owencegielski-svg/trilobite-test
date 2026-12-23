@@ -325,8 +325,8 @@ const UI_NEW={en:{
  doneT:"Finished.",doneP:"Your interview is saved on this device. You can close this page.",
  again:"Start a new interview",again2:"Yes — erase this interview and start over",again0:"No — keep it",
  score:"Your score",asked:"asked",dgGot:"GOT IT",dgSkip:"Doc, I've got this",
- /* === OWN-QUESTIONS STAGE — Gaia's wording, filings 2026-12-23 06:28 / 06:31 / 06:33 (06:33 supersedes). Do not reword. === */
- ownTop:"Now ask your OWN questions — anything the bank didn't cover. Address each one to Smith, to Marx, or to both. Type it, or use talk-to-type and speak it. Then, using what you learned from his point of view, respond the way you think he would. You need at least 3 questions of your own to unlock the debrief.",
+ /* === OWN-QUESTIONS STAGE — Gaia's wording, filings 2026-12-23 06:28 / 06:31 / 06:33; RESTRUCTURED 10:16 on Owen's order: one instruction block up front (ownTop, tightened), lean cards. === */
+ ownTop:"Now ask your OWN questions — anything the bank didn't cover. Address each one to Smith, to Marx, or to both. Type it, or use talk-to-type and speak it.\n\nThen, using what you learned from his point of view, respond the way you think he would to your question. This part is graded on your thinking, not on matching a hidden answer. You need at least 3 questions of your own to unlock the debrief.",
  ownLine:{"Adam Smith":"Using what you learned from Smith's point of view, respond the way you think he would to your question.","Karl Marx":"Using what you learned from Marx's point of view, respond the way you think he would to your question.",both:"Using what you learned from their points of view, respond the way you think each of them would to your question."},
  ownPerm:"You don't have to guess, and there's no single right answer. Use what he already told you in his answers above — if it sounds like something he would argue, it counts.",
  ownAnsLab:"How you think he'd respond:",
@@ -335,7 +335,7 @@ const UI_NEW={en:{
  stuckBtn:"Stuck? See what he stands for",
  stuckS:["Self-interest guides people.","Competition keeps prices honest.","Government should mostly step back.","Trade makes nations richer."],
  stuckM:["Workers create the value.","Owners profit from other people's labour.","History moves by class struggle.","Capitalism digs its own grave."],
- ownCue:"Question {n} of 3 — the debrief unlocks after 3",
+ ownCue:"Question {n} of 3",
  ownGrade:"This part is graded on your thinking, not on matching a hidden answer."
 },es:{
  dramLabel:"Introducción educativa dramatizada — no es una grabación de archivo ni un discurso literal",
@@ -358,8 +358,8 @@ const UI_NEW={en:{
  doneT:"Terminaste.",doneP:"Tu entrevista está guardada en este dispositivo. Puedes cerrar esta página.",
  again:"Comenzar una entrevista nueva",again2:"Sí: borrar esta entrevista y empezar de nuevo",again0:"No: conservarla",
  score:"Tu puntaje",asked:"preguntas",dgGot:"ENTENDIDO",dgSkip:"Doc, ya entendí",
- /* === ETAPA DE PREGUNTAS PROPIAS — redacción de Gaia, 2026-12-23 06:28 / 06:31 / 06:33. No modificar. === */
- ownTop:"Ahora haz tus PROPIAS preguntas — lo que el banco no cubrió. Dirige cada una a Smith, a Marx o a los dos. Escríbela, o usa el dictado por voz. Luego, usando lo que aprendiste de su punto de vista, responde como crees que él respondería. Necesitas al menos 3 preguntas propias para desbloquear el cierre.",
+ /* === ETAPA DE PREGUNTAS PROPIAS — redacción de Gaia, 2026-12-23 06:28 / 06:31 / 06:33; REESTRUCTURADA 10:16 por orden de Owen: un solo bloque de instrucciones al frente (ownTop, ajustado), tarjetas simples. === */
+ ownTop:"Ahora haz tus PROPIAS preguntas — lo que el banco no cubrió. Dirige cada una a Smith, a Marx o a los dos. Escríbela, o usa el dictado por voz.\n\nLuego, usando lo que aprendiste de su punto de vista, responde como crees que él respondería a tu pregunta. Esta parte se califica por tu forma de pensar, no por coincidir con una respuesta oculta. Necesitas al menos 3 preguntas propias para desbloquear el cierre.",
  ownLine:{"Adam Smith":"Usando lo que aprendiste del punto de vista de Smith, responde como crees que él respondería a tu pregunta.","Karl Marx":"Usando lo que aprendiste del punto de vista de Marx, responde como crees que él respondería a tu pregunta.",both:"Usando lo que aprendiste de sus puntos de vista, responde como crees que respondería cada uno a tu pregunta."},
  ownPerm:"No tienes que adivinar, y no hay una sola respuesta correcta. Usa lo que ya te dijo en sus respuestas anteriores — si suena como algo que él defendería, cuenta.",
  ownAnsLab:"Cómo crees que respondería:",
@@ -368,7 +368,7 @@ const UI_NEW={en:{
  stuckBtn:"¿Atascado? Mira lo que él defiende",
  stuckS:["El interés propio guía a las personas.","La competencia mantiene los precios honestos.","El gobierno debería mantenerse al margen en su mayor parte.","El comercio enriquece a las naciones."],
  stuckM:["Los trabajadores crean el valor.","Los dueños se benefician del trabajo de otros.","La historia avanza por la lucha de clases.","El capitalismo cava su propia tumba."],
- ownCue:"Pregunta {n} de 3 — el cierre se desbloquea después de 3",
+ ownCue:"Pregunta {n} de 3",
  ownGrade:"Esta parte se califica por tu forma de pensar, no por coincidir con una respuesta oculta."
 }};
 const UI={en:Object.assign({},UI_PILOT.en,UI_NEW.en),es:Object.assign({},UI_PILOT.es,UI_NEW.es)};
@@ -541,8 +541,8 @@ function divide(){const i=S.cur.topic,tp=c().topics[i],d=tp.div;let h=qhead(d.se
 /* ---------- writing fields (autosave on every keystroke) ---------- */
 function getK(k){const a=k.split('.');return a[0]=='ev'?S.ev:a[0]=='deb'?S.deb[+a[1]]:S.own[+a[1]][a[2]]}
 function setK(k,v){const a=k.split('.');if(a[0]=='ev')S.ev=v;else if(a[0]=='deb')S.deb[+a[1]]=v;else S.own[+a[1]][a[2]]=v}
-function field(k,label,desc){const miss=S.tried[S.step]&&!okK(k,getK(k));
-  return `<div class="fld${miss?' miss':''}" data-f="${k}"><label class="fl" for="f-${k}">${esc(label)}</label>${desc?`<p class="small">${esc(desc)}</p>`:''}<textarea id="f-${k}" data-k="${k}" rows="3" autocomplete="off">${esc(getK(k))}</textarea><p class="need">${esc(t('need'))}</p></div>`}
+function field(k,label,desc,ph){const miss=S.tried[S.step]&&!okK(k,getK(k));
+  return `<div class="fld${miss?' miss':''}" data-f="${k}"><label class="fl" for="f-${k}">${esc(label)}</label>${desc?`<p class="small">${esc(desc)}</p>`:''}<textarea id="f-${k}" data-k="${k}" rows="3" autocomplete="off"${ph?` placeholder="${esc(ph)}"`:''}>${esc(getK(k))}</textarea><p class="need">${esc(t('need'))}</p></div>`}
 function grow(el){el.style.height='auto';el.style.height=Math.min(Math.max(el.scrollHeight+4,74),230)+'px'}
 document.addEventListener('input',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.k)return;setK(el.dataset.k,el.value);grow(el);
   const f=el.closest('.fld');if(f&&okK(el.dataset.k,el.value))f.classList.remove('miss');
@@ -560,29 +560,39 @@ let _sy=0;window.addEventListener('scroll',()=>{clearTimeout(_sy);_sy=setTimeout
 window.addEventListener('pagehide',()=>{if(S){S.y=window.scrollY;save()}});
 
 /* ---------- ✍️ ASK YOUR OWN QUESTIONS (Form items 142-149: 3 questions + 3 write-ups) ---------- */
-/* OWN-QUESTIONS 2026-12-23 (Gaia 06:28 / 06:31 / 06:33, Doc's phone test): the stage-top paragraph, the per-card
-   instruction line, the permission line, the answer-box label, the starter chips, the "Stuck?" reminders, the progress
-   cue and the grading note all come from UI (Gaia's strings). From the bank this stage still shows: the section title,
-   the three question prompts, the exit question and its two buttons. NO LONGER SHOWN here: ownQuestions.sectionDescription
-   and the three answer prompts (prompts[1], [3], [5]). The bank JSON itself is untouched.
-   FAMILY PATTERN: every interview rebuild's own-questions stage carries these signposts. */
+/* OWN-QUESTIONS 2026-12-23 (Gaia 06:28 / 06:31 / 06:33, Doc's phone test; RESTRUCTURED 10:16 on Owen's order):
+   ONE instruction block at the stage top (ownTop) carries everything once — how to ask, who to address, Owen's
+   perspective wording for the write-up, the grading note, the 3-question unlock. The three cards are lean work
+   cards: progress cue only, the question field (the bank prompt's own head as its label), the addressee buttons
+   with no second label, the answer field with the sentence starter as its placeholder, the bank's extra ask
+   (answer prompts 1 and 2, after their first dash) as a one-line helper under the answer label, and the "Stuck?"
+   reminders below the field. NO LONGER SHOWN here: ownQuestions.sectionDescription and the answer prompts as
+   labels (prompts[1], [3], [5]). The bank JSON itself is untouched.
+   FAMILY PATTERN: every interview rebuild's own-questions stage carries this same layout. */
 let _stuck={};
 /* Gaia pre-gate 2026-12-23 (Q3): the original Form's two extra asks on answer prompts 1 and 2 are Form content and stay.
    They are shown under the answer label in the bank's own words: the part of the bank prompt after its first dash or colon. */
 function ownAsk(p){const m=/^[^—:]*[—:]\s*(.*)$/.exec(String(p||''));return m&&m[1].trim()?m[1].trim():''}
-function ownChips(i){const w=S.own[i].who;return !w?[]:w==='both'?[t('chipS'),t('chipM')]:[t('chip1')]}
-function ownGuide(i){const w=S.own[i].who;if(!w)return '';
+/* The question label is the bank prompt's own head: the " — for Smith, for Marx, or for both" tail comes off
+   prompt 1 (prompts 2 and 3 never carried it). The bank JSON itself is untouched. */
+function ownQLab(p){const s=String(p||'').split(' — ')[0].replace(/:$/,'');return s||String(p||'')}
+/* The bank's extra ask is shown in the bank's own words; only its first letter is capitalised, for presentation. */
+function cap1(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+/* The sentence starter lives in the answer box as its placeholder (the chip strings stay in UI: okAns counts a
+   typed-but-unfinished starter as no answer). For "both", Smith's and Marx's starters stand side by side. */
+function ownStarter(i){const w=S.own[i].who;return w==='both'?t('chipS')+' '+t('chipM'):t('chip1')}
+/* "Stuck?" only — the reminder dropdown, now below the answer field. */
+function ownStuckBox(i){const w=S.own[i].who;if(!w)return '';
   const lists=w==='both'?PEOPLE:PEOPLE.filter(p=>p.k===w),open=!!_stuck[i];
-  return `<div class="ownguide" data-guide="${i}"><p class="ownline">${esc(t('ownLine')[w])}</p><p class="ownperm">${esc(t('ownPerm'))}</p>`+
+  return `<div class="ownstuck" data-stuckbox="${i}">`+
    `<button type="button" class="stuck" data-stuck="${i}" aria-expanded="${open}" aria-controls="stuck-${i}" onclick="ownStuck(${i})">${esc(t('stuckBtn'))}<span class="car" aria-hidden="true"></span></button>`+
-   `<div class="stuckbox" id="stuck-${i}"${open?'':' hidden'}>`+lists.map(p=>(w==='both'?`<p class="sname">${esc(p.k)}</p>`:'')+`<ul>`+t(p.s==='Smith'?'stuckS':'stuckM').map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`).join('')+`</div>`+
-   `<div class="chiprow">`+ownChips(i).map((c,ci)=>`<button type="button" class="chip" data-chip="${ci}" onmousedown="event.preventDefault()" onclick="ownChip(${i},${ci})">${esc(c)}</button>`).join('')+`</div></div>`}
+   `<div class="stuckbox" id="stuck-${i}"${open?'':' hidden'}>`+lists.map(p=>(w==='both'?`<p class="sname">${esc(p.k)}</p>`:'')+`<ul>`+t(p.s==='Smith'?'stuckS':'stuckM').map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`).join('')+`</div></div>`}
 function ownV(){const x=c().own;let h=`<h2 class="sec">${esc(x.title)}</h2><div class="card txt" id="ownTop">${paras(t('ownTop'))}</div>`;
   [0,1,2].forEach(i=>{const o=S.own[i],mw=S.tried.own&&!o.who;
-    h+=`<div class="card" data-own="${i}"><div class="ownprog"><p class="owncue">${esc(t('ownCue').replace('{n}',i+1))}</p><p class="owngrade">${esc(t('ownGrade'))}</p></div>`+field(`own.${i}.q`,x.prompts[i*2])+
-     `<p class="small" style="margin:10px 0 0">${esc(t('whoFor'))}</p><div class="pickrow">`+
+    h+=`<div class="card" data-own="${i}"><div class="ownprog"><p class="owncue">${esc(t('ownCue').replace('{n}',i+1))}</p></div>`+field(`own.${i}.q`,ownQLab(x.prompts[i*2]))+
+     `<div class="pickrow">`+
      [['Adam Smith','Smith'],['Karl Marx','Marx'],['both',t('both')]].map(w=>`<button class="pick${o.who===w[0]?' on':''}" data-who="${w[0]}" onclick="setWho(${i},'${w[0]}')">${esc(w[1])}</button>`).join('')+
-     `</div>${mw?`<p class="small warn">${esc(t('needWho'))}</p>`:''}`+ownGuide(i)+field(`own.${i}.a`,t('ownAnsLab'),ownAsk(x.prompts[i*2+1]))+`</div>`});
+     `</div>${mw?`<p class="small warn">${esc(t('needWho'))}</p>`:''}`+field(`own.${i}.a`,t('ownAnsLab'),cap1(ownAsk(x.prompts[i*2+1])),ownStarter(i))+ownStuckBox(i)+`</div>`});
   const g=gate();
   h+=`<h2 class="sec">${esc(x.exitQ)}</h2><button class="ghost tl" data-nav="back" onclick="go('lobby')">${esc(x.exitBack)}</button><button class="tl" id="ownFinish" onclick="ownFinish()">${esc(x.exitGo)}</button>`;
   if(S.tried.own&&!g.ok)h+=`<div class="card gate" id="ownGate" data-stale="1"><p class="warn">${esc(ownCount()<3?t('ownLeft'):t('gNot'))}</p><p>${g.bank?'✅':'⬜'} ${esc(t('gBank'))} (${totalAsked()})</p><p>${g.own?'✅':'⬜'} ${esc(t('gOwn'))} (${ownCount()}/3)</p><p>${g.both?'✅':'⬜'} ${esc(t('gBoth'))}</p></div>`;
@@ -590,16 +600,8 @@ function ownV(){const x=c().own;let h=`<h2 class="sec">${esc(x.title)}</h2><div 
 /* "Stuck?" — opens/closes the reminder list in place (no re-render: the keyboard and the caret are left alone). Reminders only. */
 function ownStuck(i){_stuck[i]=!_stuck[i];const b=document.querySelector(`[data-stuck="${i}"]`),x=document.getElementById('stuck-'+i);
   if(b)b.setAttribute('aria-expanded',String(!!_stuck[i]));if(x)x.hidden=!_stuck[i]}
-/* Starter chip — puts the starter at the START of the answer box, in front of whatever the student already wrote
-   (nothing is wiped). A starter that is already in the box is never inserted twice: a repeat tap only takes the
-   student back to it. The caret lands ON the starter's first "…" (selected), so the next thing typed replaces it. */
-function ownChip(i,ci){const el=document.getElementById('f-own.'+i+'.a'),txt=ownChips(i)[ci];if(!el||!txt)return;
-  const head=txt.split('…')[0];let v=el.value,at=v.indexOf(head);
-  if(at<0){v=txt+(v.trim()?'\n'+v:'');at=0;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
-  let eol=v.indexOf('\n',at);if(eol<0)eol=v.length;const d=v.indexOf('…',at),a=d>=0&&d<eol?d:eol,b=d>=0&&d<eol?d+1:eol;
-  const sel=()=>{try{el.setSelectionRange(a,b)}catch(e){}};
-  el.focus();sel();setTimeout(sel,0);   /* some browsers move the caret on focus: set it again after */
-}
+/* The starter chips retired in the 10:16 tidy: the starter is the answer box's placeholder now (ownStarter).
+   The chip STRINGS stay in UI — okAns still counts a typed-but-unfinished starter as no answer. */
 function setWho(i,w){S.own[i].who=w;render(true)}
 function ownFinish(){if(gate().ok){delete S.tried.own;go('debrief');return}S.tried.own=1;render(true);const g=document.getElementById('ownGate');if(g)g.scrollIntoView({block:'center'})}
 
