@@ -1645,7 +1645,7 @@ function renderEditor(){
   <button class="btn gold small" id="helpBtn" aria-label="${t("help")}">? DOC</button>
   <button class="btn red small" id="finishBtn">${finTxt().btn}</button>
  </div>
- <div class="pagezone desk"><div class="page" id="pageEl">${pageHTML(page())}</div><button class="btn cream" id="viewBtn">${pageFocus?(LANG==="es"?"✕ Opciones":"✕ Choices"):FT().fs}</button>${pageFocus&&fsTipOn?fsTipHTML():""}</div>
+ <div class="pagezone desk"><div class="page" id="pageEl">${pageHTML(page())}</div><button class="btn cream" id="viewBtn">${pageFocus?(LANG==="es"?"✕ Salir de pantalla completa":"✕ Exit full screen"):FT().fs}</button>${pageFocus&&fsTipOn?fsTipHTML():""}</div>
  <div class="addbar"><div class="addrow"><button class="btn gold" id="addCharBtn">${AT().char}</button><button class="btn" id="addPropBtn">${AT().prop}</button><button class="btn cream" id="undoBtn" ${undoStack.length?"":"disabled"}>↩ ${t("undo")}</button><button class="btn navy" id="langBtn2">${LANG==="es"?"English":"Español"}</button></div><div class="goldhint">✦ ${t("goldhint")}</div></div>
  <div class="tray" id="tray"></div>
  <div class="tabs" role="tablist">${TABS.map(([k,ic])=>`<button class="tab ${tab===k&&!selItem?"on":""}" data-tab="${k}"><span class="ic">${ic}</span>${(TAB_LAB[LANG]||TAB_LAB.en)[k]||t(k)}</button>`).join("")}</div>`;
