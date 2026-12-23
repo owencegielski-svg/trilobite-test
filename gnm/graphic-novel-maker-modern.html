@@ -794,6 +794,7 @@ document.addEventListener("DOMContentLoaded",_hydrateImgs);
 <style id="gnmMoodCss">
 /* GNM-MOOD-SLOTS v1: per-scene painted variant layers (replaces the shared .mood overlay) */
 .panel .gmv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.panel canvas.gmwind{z-index:1}
 .panel svg.gmfx{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;overflow:hidden}
 .panel svg.gmfx rect{pointer-events:all;cursor:pointer;fill:transparent;stroke:var(--goldlt);stroke-width:2.5px;stroke-dasharray:7 5;vector-effect:non-scaling-stroke}
 .card .thumb .gmt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -821,6 +822,10 @@ var gnmMood=(function(){
  var TIMES=["sunrise","day","sunset","night"],WEATHERS=["rain","cloudy","windy","snow","smoke"];
  function M(){var m=window.GNM_MOOD_SLOTS;return m&&typeof m==="object"?m:{}}
  function sdata(s){var m=M().scenes;return (m&&m[s])||{}}
+ /* GNM WIND v1: wind is animated, not painted, so it has no slot; it is offered
+    exactly where the scene's own mood data carries an outdoor region AND a
+    rain/snow painting already hangs (the five outdoor Modern scenes). */
+ function windOK(s){var d=sdata(s);return !!s&&d.outdoor==="all"&&!!(M().slots&&(M().slots[s+"@rain"]||M().slots[s+"@snow"]))}
  function art(slot){var m=M(),k=m.slots&&m.slots[slot],a=k&&m.art&&m.art[k];
   return a&&typeof a.src==="string"&&a.w>0&&a.h>0&&(a.kind==="full"||a.kind==="layer")?a:null}
  function polys(s){var o=sdata(s).outdoor;if(o==="all")return "all";
@@ -858,11 +863,11 @@ var gnmMood=(function(){
   var tries=[];
   if(T){var on=wantedOn(p,T),d=defaultOn(s,T);tries.push([T,W,on],[T,null,on],[T,W,d],[T,null,d])}
   tries.push([null,W,[]],[null,null,[]]);
-  for(var i=0;i<tries.length;i++){var q=tries[i],pl=plan(s,q[0],q[1],q[2]);if(pl)return {T:q[0],W:q[1],on:q[2],plan:pl}}
+  for(var i=0;i<tries.length;i++){var q=tries[i],pl=plan(s,q[0],q[1],q[2]);if(pl){if(W==="windy"&&windOK(s)){pl.wind=1;return {T:q[0],W:"windy",on:q[2],plan:pl}}return {T:q[0],W:q[1],on:q[2],plan:pl}}}
   return none}
  function offered(p){var out={time:[],weather:[]},s=p&&p.scene;if(!s)return out;var e=effective(p);
   TIMES.forEach(function(T){if(plan(s,T,null,defaultOn(s,T)))out.time.push(T)});
-  WEATHERS.forEach(function(W){if(plan(s,e.T,W,e.on))out.weather.push(W)});
+  WEATHERS.forEach(function(W){if(plan(s,e.T,W,e.on)||(W==="windy"&&windOK(s)))out.weather.push(W)});
   return out}
  function toggles(p){var e=effective(p),s=p.scene;if(!e.T)return [];
   return fixtureIds(s,e.T).filter(function(id){var on=e.on.indexOf(id)>=0?e.on.filter(function(x){return x!==id}):e.on.concat([id]).sort();
@@ -892,6 +897,7 @@ var gnmMood=(function(){
   if(!pl){o.back='<img class="scene" alt="" data-isrc="'+ISRC(A.scenes[p.scene])+'">';return o}
   o.back='<img class="scene" alt="" data-isrc="'+ISRC(pl.base)+'">'+pl.under.map(function(l){return '<img class="gmv" alt="" data-isrc="'+ISRC(l.src)+'">'}).join("");
   if(pl.weather){if(pl.weather.clip)o.back+=weatherHTML(pl.weather,"gmv","slice",0);else o.over=weatherHTML(pl.weather,"gmv","slice",6)}
+  if(pl.wind)o.back+='<canvas class="gmv gmwind" data-gmwind="'+p.scene+'" aria-hidden="true"></canvas>';
   if(editable&&pl.dims&&typeof tab!=="undefined"&&tab==="mood"&&selPanel===pi&&!selItem){
    var f=sdata(p.scene).fixtures||{},w=pl.dims.w,h=pl.dims.h,ids=toggles(p);
    if(ids.length)o.taps='<svg class="gmfx" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="xMidYMid slice">'+ids.map(function(id){var r=f[id].rect;
@@ -939,6 +945,113 @@ var gnmMood=(function(){
 </script>
 <!-- GNM-MOOD-SLOTS v1 END -->
 <script>
+/* ===== GNM WIND v1 (2026-12-23, Owen's order) — animated wind, outdoors only.
+   Wind is NOT a painting: gnmMood.html() drops a light <canvas class="gmwind">
+   into the panel's back stack — above the scene painting, below every character
+   and prop (cast sits at z-index 5, this canvas at z-index 1) — and this loop
+   animates it: drifting leaves, dust motes and soft horizontal streaks.
+   It exists only on the five Modern scenes whose mood data carries an outdoor
+   region and a rain/snow painting. Open-sky scenes (Bus Stop, Courtyard,
+   Storefront at Dusk) blow full-frame. Front Porch and ATM Corner are confined
+   to the open-air rects below — the same exterior regions the retired canvas
+   mood engine carried for these two sets (MOOD_SETS out: in the build folder's
+   mood_patch.js): nothing moves under the porch roof or inside the ATM alcove.
+   Gusts swell and ease; direction is fixed per scene. Characters are never
+   touched — the canvas is underneath them and holds no character pixels.
+   Print/PDF export (gnmMood.draw) keeps the still painting only. */
+(function(){
+ "use strict";
+ var REGIONS={
+  "md-bus-stop":[[0,0,1,1]],
+  "md-courtyard":[[0,0,1,1]],
+  "md-storefront-dusk":[[0,0,1,1]],
+  "md-front-porch":[[0.28,0.05,1,0.68]],
+  "md-atm-corner":[[0.52,0.02,1,0.82]]
+ };
+ var IW=960,IH=540;
+ var LEAF=["#7fae4c","#a8b545","#c2a13d","#8a9a3b","#b5762e"];
+ var REDUCED=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+ function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
+ function dirOf(s){return hash(s)%4===0?-1:1}
+ var states=new Map();
+ function pickRect(rects){var tot=0,j;for(j=0;j<rects.length;j++)tot+=(rects[j][2]-rects[j][0])*(rects[j][3]-rects[j][1]);
+  var v=Math.random()*tot;for(j=0;j<rects.length;j++){v-=(rects[j][2]-rects[j][0])*(rects[j][3]-rects[j][1]);if(v<=0)return rects[j]}return rects[rects.length-1]}
+ function spawn(p,rects,dir,anywhere){
+  p.r=pickRect(rects);
+  p.x=anywhere?p.r[0]+Math.random()*(p.r[2]-p.r[0]):(dir>0?p.r[0]-0.03:p.r[2]+0.03);
+  p.y=p.r[1]+Math.random()*(p.r[3]-p.r[1]);
+  return p}
+ function makeParts(rects,dir){
+  var parts=[],i;
+  for(i=0;i<11;i++)parts.push(spawn({k:"leaf",sp:0.08+Math.random()*0.06,sz:0.008+Math.random()*0.008,rot:Math.random()*6.28,rv:(Math.random()-0.5)*3.2,ph:Math.random()*6.28,c:LEAF[i%LEAF.length]},rects,dir,true));
+  for(i=0;i<26;i++)parts.push(spawn({k:"dust",sp:0.10+Math.random()*0.07,sz:0.0016+Math.random()*0.0018,ph:Math.random()*6.28},rects,dir,true));
+  for(i=0;i<6;i++)parts.push(spawn({k:"streak",sp:0.24+Math.random()*0.12,ln:0.05+Math.random()*0.07,life:Math.random()},rects,dir,true));
+  return parts}
+ function register(cv){
+  if(states.has(cv))return;
+  var scene=cv.getAttribute("data-gmwind"),rects=REGIONS[scene];if(!rects)return;
+  var st={cv:cv,ctx:cv.getContext("2d"),scene:scene,rects:rects,dir:dirOf(scene),
+   ph1:(hash(scene)%628)/100,ph2:(hash(scene)%314)/100,vis:true,parts:makeParts(rects,dirOf(scene))};
+  if(!st.ctx)return;
+  states.set(cv,st);
+  if(window.IntersectionObserver)new IntersectionObserver(function(es){es.forEach(function(e){if(e.target===cv)st.vis=e.isIntersecting})}).observe(cv);
+  if(REDUCED)draw(st,2.4,0);
+ }
+ function scan(){document.querySelectorAll("canvas.gmwind").forEach(register);
+  states.forEach(function(st,cv){if(!cv.isConnected)states.delete(cv)});
+  if(REDUCED)states.forEach(function(st){draw(st,2.4,0)})}
+ function draw(st,t,dt){
+  var cv=st.cv,c=st.ctx,cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch||!c)return;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,cw,ch);
+  var s=Math.max(cw/IW,ch/IH),ox=(cw-IW*s)/2,oy=(ch-IH*s)/2;
+  function PX(x){return ox+x*IW*s} function PY(y){return oy+y*IH*s}
+  var gust=0.20+1.25*(0.5+0.5*Math.sin(t*1.02+st.ph1))*(0.62+0.38*Math.sin(t*2.21+st.ph2));
+  c.save();c.beginPath();
+  st.rects.forEach(function(r){c.rect(PX(r[0]),PY(r[1]),(r[2]-r[0])*IW*s,(r[3]-r[1])*IH*s)});
+  c.clip();
+  st.parts.forEach(function(p){
+   p.x+=p.sp*gust*st.dir*dt;
+   if(p.k==="streak"){p.life+=dt*0.22*gust;if(p.life>1)p.life=0}
+   if(st.dir>0?(p.x>p.r[2]+0.04):(p.x<p.r[0]-0.04))spawn(p,st.rects,st.dir,false);
+   var cx=PX(p.x),cy=PY(p.y);
+   if(p.k==="leaf"){
+    p.rot+=p.rv*dt*(0.4+gust);
+    var a=p.sz*IW*s,fl=Math.sin(t*2.6+p.ph)*0.006*IH*s;
+    c.save();c.translate(cx,cy+fl);c.rotate(p.rot);c.globalAlpha=0.88;c.fillStyle=p.c;
+    c.beginPath();c.moveTo(-a,0);c.quadraticCurveTo(0,-a*0.62,a,0);c.quadraticCurveTo(0,a*0.62,-a,0);c.fill();c.restore();
+   }else if(p.k==="dust"){
+    c.globalAlpha=0.55;c.fillStyle="#fff6dc";
+    c.beginPath();c.arc(cx,cy+Math.sin(t*1.3+p.ph)*0.004*IH*s,Math.max(0.8,p.sz*IW*s),0,7);c.fill();
+   }else{
+    var ln=p.ln*IW*s,al=Math.sin(Math.PI*Math.min(1,p.life))*0.30;
+    c.globalAlpha=1;c.strokeStyle="rgba(255,255,255,"+al.toFixed(3)+")";
+    c.lineWidth=Math.max(1.2,0.0016*IW*s);c.lineCap="round";
+    c.beginPath();c.moveTo(cx-st.dir*ln,cy+0.006*IH*s);
+    c.quadraticCurveTo(cx-st.dir*ln*0.5,cy-0.008*IH*s,cx,cy);c.stroke();
+   }
+  });
+  c.restore();c.globalAlpha=1;
+ }
+ var rafOn=false,last=0;
+ function loop(ts){
+  if(!states.size){rafOn=false;return}
+  var t=ts/1000,dt=Math.min(0.05,last?t-last:0.016);last=t;
+  states.forEach(function(st){if(st.vis)draw(st,t,dt)});
+  requestAnimationFrame(loop);
+ }
+ function kick(){if(!rafOn&&states.size&&!REDUCED){rafOn=true;last=0;requestAnimationFrame(loop)}}
+ var scanQueued=false;
+ function queueScan(){if(scanQueued)return;scanQueued=true;setTimeout(function(){scanQueued=false;scan();kick()},40)}
+ if(window.MutationObserver)new MutationObserver(queueScan).observe(document.documentElement,{childList:true,subtree:true});
+ setInterval(function(){scan();kick()},700);
+ scan();kick();
+ window.__GNM_WIND={v:1,regions:REGIONS,reduced:REDUCED,canvases:function(){return states.size}};
+})();
+</script>
+<script>
 const I18N={
 en:{start:"Start my page →",cont:"Continue my saved book",newbook:"New book",pickpage:"Pick a page",reallayouts:"Real comic layouts — not rows of boxes",
 layout:"1 · Pick a layout — modern day",
@@ -962,7 +1075,7 @@ booktitle:"Your title",penname:"Pen name (optional — not your real name)",usec
 exportT:"Your book, as pictures",exportN:"Save each picture in order — cover first, then your pages. On a phone you can also press and hold a picture to save it.",
 save:"Save",readT:"Read it like a reader",prev:"← Back",next:"Next →",dragcorner:"Drag the corner, swipe, or use the buttons.",
 typwords:"Type the words",short:"Short lines hit hardest.",putin:"Put it in",cancel:"Cancel",saved:"Saved on this device ✓",
-time:"Time",weather:"Weather",none:"None",sunrise:"Sunrise",day:"Day",sunset:"Sunset",night:"Night",rain:"Rain",cloudy:"Cloudy",windy:"Windy",snow:"Snow",smoke:"Smoke",
+time:"Time",weather:"Weather",none:"None",sunrise:"Sunrise",day:"Day",sunset:"Sunset",night:"Night",rain:"Rain",cloudy:"Cloudy",windy:"Wind",snow:"Snow",smoke:"Smoke",
 frame:"Frame",circlecu:"Circle close-up",delpanel:"Delete panel",props:"Props",grounds:"Plain grounds",cream:"Cream",navy:"Navy",ink:"Ink",red:"Red",teal:"Teal",gold:"Gold",white:"White",
 confirmnew:"Start a brand-new book? Your saved book on this device will be replaced.",yes:"Yes, new book",layoutwarn:"Changing the layout keeps your scenes and people where they can fit — extra panels may be dropped. Undo can bring it back.",
 
