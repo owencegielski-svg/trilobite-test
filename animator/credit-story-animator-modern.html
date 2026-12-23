@@ -3546,7 +3546,7 @@ async function openProject(id,where='editor'){let p=null;try{p=await DB.get('pro
   show(where)}
 
 /* ---------- New ---------- */
-let newTier=45,newTheme=ERA_PACK.themes[0];
+let newTier=null,newTheme=null;
 function renderNew(){try{_tcLabels()}catch(e){}
   $('#tierGrid').innerHTML=[30,45,60].map(t=>{const d=ERA_PACK.tiers[t];return `<button class="btn tiercard ${t===newTier?'sel':''}" data-tier="${t}"><span class="disp"><span class="tierdot tier-${t}"></span> ${d.label}</span><small>${d.mean} · ${d.frames}</small></button>`}).join('');
   $('#themeRow').innerHTML=ERA_PACK.themes.map(t=>`<button class="chip ${t===newTheme?'sel':''}" data-theme="${esc(t)}">${esc(t)}</button>`).join('');
@@ -4121,7 +4121,7 @@ const ACT={
   menuSave:()=>{closeModal();exportProjectFile()},
   menuWatch:()=>{closeModal();ACT.watch()},
   menuHelp:()=>{closeModal();ACT.help()},
-  new:()=>{newTier=45;newTheme=ERA_PACK.themes[0];$('#newTitle').value='';renderNew();show('new')},
+  new:()=>{newTier=null;newTheme=null;$('#newTitle').value='';renderNew();show('new')},
   import:()=>$('#fileIn').click(),
   createProject:async()=>{const t=$('#newTitle').value.trim()||'Untitled cartoon';P=newProject(newTier,newTheme,t);P.opening=_tcNew.opening;P.closing=_tcNew.closing;if(_tcNew.star)P.cardStar=_tcNew.star;cur=0;selPid=null;hist.u=[];hist.r=[];await saveNow();renderScript();show('script')},
   skipScript:()=>show('editor'), openScript:()=>{renderScript();show('script')},
@@ -5162,7 +5162,7 @@ function openCardPicker(target,isNew){
   const es=_cES();
   const proj=()=>isNew
     ?{title:($('#newTitle')&&$('#newTitle').value.trim())||(es?'Mi caricatura':'My Cartoon'),
-      theme:typeof newTheme!=='undefined'?newTheme:'',frames:[],
+      theme:typeof newTheme!=='undefined'?(newTheme||''):'',frames:[],
       opening:_tcNew.opening,closing:_tcNew.closing,cardStar:_tcNew.star}
     :P;
   const tip=storeGet('mca-tip-cards')?'':
@@ -5312,8 +5312,8 @@ openCardPicker=function(target,isNew){_openCardPicker0(target,isNew);
 function _fillNewFromP(){newTier=P.tier;newTheme=P.theme||_FREE;$('#newTitle').value=P.title||'';
  _tcNew={opening:P.opening,closing:P.closing,star:P.cardStar||null};renderNew()}
 function _pristineExample(){return !!(P&&_nav.exampleAt&&P.updated===_nav.exampleAt)}
-ACT.new=function(){_nav.editId=null;newTier=45;newTheme=ERA_PACK.themes[0];$('#newTitle').value='';renderNew();show('new')};
-ACT.ownStory=function(){_nav.editId=null;newTier=45;newTheme=_FREE;$('#newTitle').value='';renderNew();show('new')};
+ACT.new=function(){_nav.editId=null;newTier=null;newTheme=null;$('#newTitle').value='';renderNew();show('new')};
+ACT.ownStory=function(){_nav.editId=null;newTier=null;newTheme=_FREE;$('#newTitle').value='';renderNew();show('new')};
 ACT.newBack=function(){ /* editing choices: back to the cartoon, unchanged */
  if(_nav.editId&&P&&P.id===_nav.editId){const r=_nav.editReturn;_nav.editId=null;
    if(r==='script'){renderScript();show('script')}else show('editor');return}
@@ -6243,6 +6243,7 @@ openCardPicker=function(){ if(P)openFlowMenu(); };
 /* create: a new cartoon is born with NOTHING picked, and step 1 opens */
 ACT.createProject=async function(){
   const t=$('#newTitle').value.trim()||'Untitled cartoon';
+  if(newTier==null||!newTheme){toast(_fES()?'Primero elige una duración y un tema.':'Pick a length and a topic first.');return}
   if(_nav.editId&&P&&P.id===_nav.editId){
     P.tier=newTier;P.theme=newTheme;P.title=t; P.updated=Date.now();
     const r=_nav.editReturn; _nav.editId=null; await saveNow();
