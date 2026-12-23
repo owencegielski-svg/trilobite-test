@@ -1376,7 +1376,7 @@ function renderEditor(){
  <div class="tray" id="tray"></div>
  <div class="tabs" role="tablist">${TABS.map(([k,ic])=>`<button class="tab ${tab===k&&!selItem?"on":""}" data-tab="${k}"><span class="ic">${ic}</span>${(TAB_LAB[LANG]||TAB_LAB.en)[k]||t(k)}</button>`).join("")}</div>`;
  renderTray(); fitPage(); bindPage();
- $("#menuBtn").onclick=menuSheet; $("#pagesBtn").onclick=pagesSheet; $("#finishBtn").onclick=()=>{popS();renderFinish()};
+ $("#menuBtn").onclick=menuSheet; $("#pagesBtn").onclick=pagesSheet; $("#finishBtn").onclick=()=>{popS();blankGate(renderFinish)};
  $("#helpBtn").onclick=()=>docHelp();
  $("#undoBtn").onclick=()=>{const s=undoStack.pop();if(s){book=JSON.parse(s);selItem=null;selPanel=clamp(selPanel,0,Math.max(0,page().panels.length-1));save();renderEditor()}};
  $$("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selItem=null;pageFocus=false;popS();renderEditor()});
@@ -1920,7 +1920,7 @@ function menuSheet(){
  <input type="file" id="mFile" accept=".json,application/json" style="display:none">`);
  bindLang(()=>{renderEditor();menuSheet()});
  $("#mClose").onclick=closeOverlay;
- $("#mFinish").onclick=()=>{closeOverlay();renderFinish()};
+ $("#mFinish").onclick=()=>{closeOverlay();blankGate(renderFinish)};
  $("#mCover").onclick=()=>{closeOverlay();renderCover()};
  $("#mLayout").onclick=()=>{closeOverlay();renderSetup(book.era,"change")};
  $("#mPics").onclick=()=>{closeOverlay();renderExport()};
@@ -2195,7 +2195,7 @@ async function renderFinish(){
  $("#backBtn").onclick=renderEditor;
  $("#finKeep").onclick=()=>{popS();renderEditor()};
  $("#finRead").onclick=()=>{popS();renderRead()};
- $("#finTurn").onclick=()=>{popS();renderTurnIn()}; bindPlainFS($("#finFs"));
+ $("#finTurn").onclick=()=>{popS();blankGate(renderTurnIn)}; bindPlainFS($("#finFs"));
  $("#finEnding").onclick=()=>{popS();book.cur=book.pages.length-1;selPanel=0;selItem=null;pageFocus=false;save();renderEditor()};
  $("#finPics").onclick=()=>{popS();renderExport()};
  const fc=$("#finCover"); if(fc)fc.onclick=()=>{popS();renderCover()};
@@ -3740,4 +3740,58 @@ window.__gx={open:openReader,book:exemplarBook,state:function(){return R?{i:R.i,
 })();
 </script>
 <!-- FINISHED-EXAMPLE MODERN v1 END -->
+<!-- BLANK-TURNIN-WARN 2026-12-22 BEGIN (Owen's ruling: soft warning, never a block) -->
+<style>
+#gnmBlank{position:fixed;inset:0;z-index:2147481000;background:rgba(6,10,30,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#gnmBlank .bwCard{background:var(--cream,#F6ECD4);color:var(--ink,#10131A);border:3px solid var(--ink,#10131A);border-radius:18px;box-shadow:0 6px 0 var(--ink,#10131A);padding:20px 18px 16px;width:100%;max-width:420px;box-sizing:border-box;font-family:inherit}
+#gnmBlank h2{margin:0 0 16px;font-size:21px;line-height:1.25;text-align:center;color:var(--ink,#10131A);overflow-wrap:anywhere}
+#gnmBlank .bwRow{display:flex;flex-direction:column;gap:10px}
+#gnmBlank .bwRow button{width:100%;min-height:54px;font-size:17px;white-space:normal;line-height:1.15}
+#gnmBlank .bwRow button:focus-visible{outline:4px solid #4FA8FF;outline-offset:3px}
+</style>
+<script>
+/* BLANK-TURNIN-WARN 2026-12-22 (Owen): when a student taps Finish & Turn It In
+   (top bar or Menu) or the end screen's FINISH & TURN IT IN, and the book looks
+   empty, ask once: "This looks empty — turn it in anyway?". Keep working is the
+   default (closes); Turn in anyway runs exactly the original handler. Never a
+   block. "Looks empty" = no character, prop, sound effect, or bubble/caption
+   with words in ANY panel of ANY page (backgrounds, layouts, titles alone do not
+   count) — so an all-blank book and a backgrounds-only book both get the
+   warning. Asked once per book: after Turn in anyway it does not ask again. */
+(function(){
+Object.assign(I18N.en,{blankQ:"This looks empty — turn it in anyway?",blankKeep:"Keep working",blankGo:"Turn in anyway"});
+Object.assign(I18N.es,{blankQ:"Esto parece vacío — ¿entregarlo de todos modos?",blankKeep:"Seguir trabajando",blankGo:"Entregar de todos modos"});
+function counts(it){if(!it)return false;if(it.kind==="bubble")return !!String(it.text||"").trim();return true}
+function looksEmpty(b){if(!b||!b.pages)return true;
+ return !b.pages.some(function(p){return (p.panels||[]).some(function(x){return (x.items||[]).some(counts)})})}
+var ack=null;
+function shut(){var o=document.getElementById("gnmBlank");if(o)o.remove()}
+function ask(go){
+ shut();var prev=document.activeElement;
+ var o=document.createElement("div");o.id="gnmBlank";
+ o.innerHTML='<div class="bwCard" role="alertdialog" aria-modal="true" aria-labelledby="bwQ"><h2 id="bwQ"></h2>'+
+  '<div class="bwRow"><button type="button" class="btn gold" id="bwKeep"></button>'+
+  '<button type="button" class="btn navy" id="bwGo"></button></div></div>';
+ o.querySelector("#bwQ").textContent=t("blankQ");
+ var keep=o.querySelector("#bwKeep"),goB=o.querySelector("#bwGo");
+ keep.textContent=t("blankKeep");goB.textContent=t("blankGo");
+ function kd(e){if(!o.isConnected){window.removeEventListener("keydown",kd,true);return}
+  e.stopPropagation();
+  if(e.key==="Escape"){e.preventDefault();done(false);return}
+  if(e.key==="Tab"){e.preventDefault();var a=document.activeElement;
+   (a===keep?goB:keep).focus()}}
+ function done(go2){window.removeEventListener("keydown",kd,true);o.remove();
+  if(go2){ack=book;go()}else if(prev&&prev.isConnected&&prev.focus){try{prev.focus()}catch(e){}}}
+ keep.addEventListener("click",function(){done(false)});
+ goB.addEventListener("click",function(){done(true)});
+ o.addEventListener("click",function(e){if(e.target===o)done(false)});
+ o.addEventListener("focusout",function(){setTimeout(function(){if(o.isConnected&&!o.contains(document.activeElement))keep.focus()},0)});
+ window.addEventListener("keydown",kd,true);
+ document.body.append(o);keep.focus();
+}
+window.blankGate=function(go){if(!book||ack===book||!looksEmpty(book))return go();ask(go)};
+window.__blankWarn={looksEmpty:looksEmpty,ask:ask,reset:function(){ack=null}};
+})();
+</script>
+<!-- BLANK-TURNIN-WARN 2026-12-22 END -->
 </body></html>
