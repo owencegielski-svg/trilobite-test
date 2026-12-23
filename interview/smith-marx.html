@@ -259,6 +259,26 @@ body.v-brief .wrap{padding-bottom:14px} /* briefing has no strip: the page must 
 @media (min-width:700px){.who img{width:132px;height:132px}}
 /* landscape phones: a sticky question header would hold ~half of a 440px-tall screen (longest question, ES topic 10) — let it scroll away there */
 @media (max-height:560px){.qhead{position:static}}
+
+/* Doc ruling 2026-12-23: standing dramatization label on every intro stage */
+.dramlabel{font-size:.8em;line-height:1.35;font-style:italic;opacity:.78;margin:.5em 0 0}
+
+/* OWN-QUESTIONS 2026-12-23 (Gaia 06:28/06:31/06:33): per-card signposts, starter chips, "Stuck?" reminders */
+.ownprog{border-bottom:1px solid #3d5a76;margin:-2px 0 4px;padding:0 0 8px}
+.owncue{font-size:13px;letter-spacing:.6px;color:#ffd968;font-weight:bold;margin:0!important;line-height:1.3}
+.owngrade{font-size:13px;font-style:italic;opacity:.9;margin:3px 0 0!important;line-height:1.35}
+.ownguide{background:#26343f;border-left:4px solid #c9a227;border-radius:8px;padding:10px 10px 8px;margin:12px 0 0}
+.ownguide .ownline{font-size:16px;font-weight:bold;line-height:1.4;margin:0}
+.ownguide .ownperm{font-size:14.5px;line-height:1.42;margin:7px 0 0}
+button.stuck{background:#16222f;border:1px solid #3d5a76;box-shadow:none;font-size:14.5px;padding:10px 12px;margin:9px 0 0;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+button.stuck .car::after{content:"▾"}button.stuck[aria-expanded="true"] .car::after{content:"▴"}
+.stuckbox{background:#16222f;border:1px solid #3d5a76;border-top:0;border-radius:0 0 10px 10px;margin:-3px 0 0;padding:8px 12px 9px}
+.stuckbox[hidden]{display:none}
+.stuckbox .sname{font-weight:bold;color:#ffd968;font-size:14.5px;margin:4px 0 2px}
+.stuckbox ul{margin:2px 0 4px;padding-left:20px}.stuckbox li{font-size:14.5px;line-height:1.4;margin:3px 0}
+.chiprow{margin:9px 0 0}
+button.chip{background:#fdfaf0;color:#1c1c1c;border:2px dashed #7a5c39;box-shadow:none;font-size:15px;font-style:italic;line-height:1.35;padding:10px 12px;margin:6px 0 0;text-align:left;min-height:44px;overflow-wrap:anywhere}
+button.chip:active{background:#ffe9a8}
 </style></head><body><div class="wrap">
 <div class="bar"><span class="pill" id="prog"></span><span><button class="pill" style="width:auto;display:inline" onclick="setLang(L=='en'?'es':'en')" id="langBtn">Español</button></span></div>
 <div id="app"></div>
@@ -285,7 +305,8 @@ const MINLEN=8;                    /* same floor the pilot used: no blank / one-
 let L='en', S=null;
 
 const UI_NEW={en:{
- start:"Start the interview",toIntro:"Meet the two thinkers",toBank:"To the Question Bank",
+ dramLabel:"Dramatized educational introduction — not an archival recording or verbatim speech",
+  start:"Start the interview",toIntro:"Meet the two thinkers",toBank:"To the Question Bank",
  lobby:"❓ THE QUESTION BANK — pick a topic",topicLab:"TOPIC",whoAsk:"Who do you ask?",
  askP:"🎙️ Ask",divideOpt:"⚖️ THE DIVIDE — compare them on this topic",
  whereNext:"After the answer — where next?",sameQ:"🔁 Ask the other man the same question",
@@ -294,7 +315,7 @@ const UI_NEW={en:{
  whoFor:"This question is for:",both:"Both",
  need:"Write a little more here — a real sentence.",needWho:"Pick who this question is for.",
  ownLeft:"Finish all 3 questions and all 3 answers above first.",
- gateT:"TO UNLOCK THE DEBRIEF",gBank:"At least 4 questions from the bank",gOwn:"3 questions of your own, each with his answer in your own words",
+ gateT:"TO UNLOCK THE DEBRIEF",gBank:"At least 4 questions from the bank",gOwn:"3 questions of your own — for each one, respond the way you think he would",
  gBoth:"You questioned BOTH thinkers",gNot:"Not yet — the list above shows what is left.",
  debGo:"🤝 Go to the debrief",scoreT:"YOUR SYSTEMS SCORE",
  clipErr:"This clip could not load here. His full answer is written just below — read it there.",
@@ -303,9 +324,22 @@ const UI_NEW={en:{
  yourEv:"Your evidence line",whyT:"Why you earned it",
  doneT:"Finished.",doneP:"Your interview is saved on this device. You can close this page.",
  again:"Start a new interview",again2:"Yes — erase this interview and start over",again0:"No — keep it",
- score:"Your score",asked:"asked",dgGot:"GOT IT",dgSkip:"Doc, I've got this"
+ score:"Your score",asked:"asked",dgGot:"GOT IT",dgSkip:"Doc, I've got this",
+ /* === OWN-QUESTIONS STAGE — Gaia's wording, filings 2026-12-23 06:28 / 06:31 / 06:33 (06:33 supersedes). Do not reword. === */
+ ownTop:"Now ask your OWN questions — anything the bank didn't cover. Address each one to Smith, to Marx, or to both. Type it, or use talk-to-type and speak it. Then, using what you learned from his point of view, respond the way you think he would. You need at least 3 questions of your own to unlock the debrief.",
+ ownLine:{"Adam Smith":"Using what you learned from Smith's point of view, respond the way you think he would to your question.","Karl Marx":"Using what you learned from Marx's point of view, respond the way you think he would to your question.",both:"Using what you learned from their points of view, respond the way you think each of them would to your question."},
+ ownPerm:"You don't have to guess, and there's no single right answer. Use what he already told you in his answers above — if it sounds like something he would argue, it counts.",
+ ownAnsLab:"How you think he'd respond:",
+ chip1:"From his point of view, he'd probably say … because …",
+ chipS:"From Smith's point of view, he'd probably say … because …",chipM:"From Marx's point of view, he'd probably say … because …",
+ stuckBtn:"Stuck? See what he stands for",
+ stuckS:["Self-interest guides people.","Competition keeps prices honest.","Government should mostly step back.","Trade makes nations richer."],
+ stuckM:["Workers create the value.","Owners profit from other people's labour.","History moves by class struggle.","Capitalism digs its own grave."],
+ ownCue:"Question {n} of 3 — the debrief unlocks after 3",
+ ownGrade:"This part is graded on your thinking, not on matching a hidden answer."
 },es:{
- start:"Comenzar la entrevista",toIntro:"Conoce a los dos pensadores",toBank:"Ir al Banco de Preguntas",
+ dramLabel:"Introducción educativa dramatizada — no es una grabación de archivo ni un discurso literal",
+  start:"Comenzar la entrevista",toIntro:"Conoce a los dos pensadores",toBank:"Ir al Banco de Preguntas",
  lobby:"❓ EL BANCO DE PREGUNTAS — elige un tema",topicLab:"TEMA",whoAsk:"¿A quién le preguntas?",
  askP:"🎙️ Preguntarle a",divideOpt:"⚖️ LA DIFERENCIA — compáralos en este tema",
  whereNext:"Después de la respuesta, ¿a dónde sigues?",sameQ:"🔁 Hacerle la misma pregunta al otro",
@@ -314,7 +348,7 @@ const UI_NEW={en:{
  whoFor:"Esta pregunta es para:",both:"Los dos",
  need:"Escribe un poco más aquí: una oración de verdad.",needWho:"Elige para quién es esta pregunta.",
  ownLeft:"Primero termina las 3 preguntas y las 3 respuestas de arriba.",
- gateT:"PARA DESBLOQUEAR EL CIERRE",gBank:"Por lo menos 4 preguntas del banco",gOwn:"3 preguntas tuyas, cada una con su respuesta en tus propias palabras",
+ gateT:"PARA DESBLOQUEAR EL CIERRE",gBank:"Por lo menos 4 preguntas del banco",gOwn:"3 preguntas tuyas — en cada una, responde como crees que él respondería",
  gBoth:"Interrogaste a LOS DOS pensadores",gNot:"Todavía no: la lista de arriba muestra lo que falta.",
  debGo:"🤝 Ir al cierre",scoreT:"TU PUNTUACIÓN DE SISTEMAS",
  clipErr:"Este clip no se pudo cargar aquí. Su respuesta completa está escrita justo debajo: léela ahí.",
@@ -323,7 +357,19 @@ const UI_NEW={en:{
  yourEv:"Tu línea de evidencia",whyT:"Por qué te la ganaste",
  doneT:"Terminaste.",doneP:"Tu entrevista está guardada en este dispositivo. Puedes cerrar esta página.",
  again:"Comenzar una entrevista nueva",again2:"Sí: borrar esta entrevista y empezar de nuevo",again0:"No: conservarla",
- score:"Tu puntaje",asked:"preguntas",dgGot:"ENTENDIDO",dgSkip:"Doc, ya entendí"
+ score:"Tu puntaje",asked:"preguntas",dgGot:"ENTENDIDO",dgSkip:"Doc, ya entendí",
+ /* === ETAPA DE PREGUNTAS PROPIAS — redacción de Gaia, 2026-12-23 06:28 / 06:31 / 06:33. No modificar. === */
+ ownTop:"Ahora haz tus PROPIAS preguntas — lo que el banco no cubrió. Dirige cada una a Smith, a Marx o a los dos. Escríbela, o usa el dictado por voz. Luego, usando lo que aprendiste de su punto de vista, responde como crees que él respondería. Necesitas al menos 3 preguntas propias para desbloquear el cierre.",
+ ownLine:{"Adam Smith":"Usando lo que aprendiste del punto de vista de Smith, responde como crees que él respondería a tu pregunta.","Karl Marx":"Usando lo que aprendiste del punto de vista de Marx, responde como crees que él respondería a tu pregunta.",both:"Usando lo que aprendiste de sus puntos de vista, responde como crees que respondería cada uno a tu pregunta."},
+ ownPerm:"No tienes que adivinar, y no hay una sola respuesta correcta. Usa lo que ya te dijo en sus respuestas anteriores — si suena como algo que él defendería, cuenta.",
+ ownAnsLab:"Cómo crees que respondería:",
+ chip1:"Desde su punto de vista, probablemente diría … porque …",
+ chipS:"Desde el punto de vista de Smith, probablemente diría … porque …",chipM:"Desde el punto de vista de Marx, probablemente diría … porque …",
+ stuckBtn:"¿Atascado? Mira lo que él defiende",
+ stuckS:["El interés propio guía a las personas.","La competencia mantiene los precios honestos.","El gobierno debería mantenerse al margen en su mayor parte.","El comercio enriquece a las naciones."],
+ stuckM:["Los trabajadores crean el valor.","Los dueños se benefician del trabajo de otros.","La historia avanza por la lucha de clases.","El capitalismo cava su propia tumba."],
+ ownCue:"Pregunta {n} de 3 — el cierre se desbloquea después de 3",
+ ownGrade:"Esta parte se califica por tu forma de pensar, no por coincidir con una respuesta oculta."
 }};
 const UI={en:Object.assign({},UI_PILOT.en,UI_NEW.en),es:Object.assign({},UI_PILOT.es,UI_NEW.es)};
 function t(k){return UI[L][k]}
@@ -348,9 +394,18 @@ function load(){try{const r=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
    Gate math for this interview (Form gate: >=4 bank + 3 own, BOTH questioned):
    minimum honest 3 · typical good-faith 6 · maximum 10 -> tiers 8-10 / 5-7 / 0-4. */
 function okText(x){return String(x||'').trim().length>=MINLEN}
+/* OWN-QUESTIONS 2026-12-23: a sentence starter the student tapped but did not finish is not an answer.
+   Only when one of the starters' opening words is in the box do we take the starter's own words (and its "…")
+   out before counting; every other text is counted exactly as before (saved work keeps its status). */
+const CHIP_KEYS=['chip1','chipS','chipM'];
+function chipFrags(){const o=[];['en','es'].forEach(l=>CHIP_KEYS.forEach(k=>UI[l][k].split('…').forEach(f=>{f=f.trim();if(f)o.push(f)})));return o.sort((a,b)=>b.length-a.length)}
+function chipHeads(){const o=[];['en','es'].forEach(l=>CHIP_KEYS.forEach(k=>o.push(UI[l][k].split('…')[0].trim())));return o}
+function okAns(x){let s=String(x||'');if(!chipHeads().some(h=>s.includes(h)))return okText(s);
+  chipFrags().forEach(f=>{s=s.split(f).join(' ')});return s.replace(/…/g,' ').replace(/\s+/g,' ').trim().length>=MINLEN}
+function okK(k,v){return /^own\.\d\.a$/.test(k)?okAns(v):okText(v)}
 function nAsked(p){return Object.keys(S.asked[p]||{}).length}
 function totalAsked(){return nAsked('Adam Smith')+nAsked('Karl Marx')}
-function ownDone(i){const o=S.own[i];return okText(o.q)&&okText(o.a)&&!!o.who}
+function ownDone(i){const o=S.own[i];return okText(o.q)&&okAns(o.a)&&!!o.who}
 function ownCount(){return [0,1,2].filter(ownDone).length}
 function ownFor(p){return [0,1,2].some(i=>ownDone(i)&&(S.own[i].who===p||S.own[i].who==='both'))}
 function bothOnATopic(){return Object.keys(S.asked['Adam Smith']).some(i=>S.asked['Karl Marx'][i])}
@@ -388,7 +443,7 @@ function render(keepY){
   _docT.forEach(clearTimeout);_docT=[];
   document.documentElement.lang=L;
   document.getElementById('langBtn').textContent=L=='en'?'Español':'English';
-  document.getElementById('prog').textContent=`${t('score')}: ${sc()}/10 · ${totalAsked()} ${L=='es'?(totalAsked()==1?'pregunta':'preguntas'):t('asked')}`;
+  document.getElementById('prog').textContent=`${t('score')}: ${sc()}/10 · ${totalAsked()} ${t('asked')}`;
   const a=document.getElementById('app');
   /* in-page clips: a clip still playing when its view is replaced never fires
      'pause' at document (the element is gone), so release the radio duck here. */
@@ -454,7 +509,7 @@ function fitBrief(){const a=document.getElementById('app'),b=document.getElement
 
 /* ---------- 2. THE FORM'S OPENING, restored (Form items 0-9) ---------- */
 function intro(){const x=c().intro;let h=`<div class="card txt"><h2 class="sec" style="margin-top:0">${esc(x.premiseT)}</h2>${paras(x.premise)}</div><h2 class="sec">${esc(x.meetT)}</h2>`;
-  PEOPLE.forEach((p,i)=>{const m=x.people[i];h+=`<div class="card txt" data-person="${p.s}"><img class="portrait" data-img="${p.img}" alt="${esc(p.k)}"><h3>${esc(m.head)}</h3>${paras(m.bio)}${clipBox(m.clipT,CLIPS.intro[p.s],p.img)}${paras(m.words)}</div>`});
+  PEOPLE.forEach((p,i)=>{const m=x.people[i];h+=`<div class="card txt" data-person="${p.s}"><img class="portrait" data-img="${p.img}" alt="${esc(p.k)}"><h3>${esc(m.head)}</h3>${paras(m.bio)}${clipBox(m.clipT,CLIPS.intro[p.s],p.img)}${paras(m.words)}<p class="dramlabel">${esc(t('dramLabel'))}</p></div>`});
   h+=`<div class="card txt"><h3>${esc(x.howT)}</h3>${paras(x.how)}</div><div class="card txt"><h3>${esc(x.gateT)}</h3>${paras(x.gate)}</div>
 <button onclick="go('lobby')">${esc(t('toBank'))}</button>`;return h}
 
@@ -486,14 +541,14 @@ function divide(){const i=S.cur.topic,tp=c().topics[i],d=tp.div;let h=qhead(d.se
 /* ---------- writing fields (autosave on every keystroke) ---------- */
 function getK(k){const a=k.split('.');return a[0]=='ev'?S.ev:a[0]=='deb'?S.deb[+a[1]]:S.own[+a[1]][a[2]]}
 function setK(k,v){const a=k.split('.');if(a[0]=='ev')S.ev=v;else if(a[0]=='deb')S.deb[+a[1]]=v;else S.own[+a[1]][a[2]]=v}
-function field(k,label,desc){const miss=S.tried[S.step]&&!okText(getK(k));
+function field(k,label,desc){const miss=S.tried[S.step]&&!okK(k,getK(k));
   return `<div class="fld${miss?' miss':''}" data-f="${k}"><label class="fl" for="f-${k}">${esc(label)}</label>${desc?`<p class="small">${esc(desc)}</p>`:''}<textarea id="f-${k}" data-k="${k}" rows="3" autocomplete="off">${esc(getK(k))}</textarea><p class="need">${esc(t('need'))}</p></div>`}
 function grow(el){el.style.height='auto';el.style.height=Math.min(Math.max(el.scrollHeight+4,74),230)+'px'}
 document.addEventListener('input',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.k)return;setK(el.dataset.k,el.value);grow(el);
-  const f=el.closest('.fld');if(f&&okText(el.value))f.classList.remove('miss');
+  const f=el.closest('.fld');if(f&&okK(el.dataset.k,el.value))f.classList.remove('miss');
   /* a warning that is no longer true must not stay on screen (and must match what a reload shows) */
   if((S.step=='closing'&&okText(S.ev))||(S.step=='debrief'&&debOK())||(S.step=='own'&&gate().ok))document.querySelectorAll('[data-stale]').forEach(n=>n.remove());
-  document.getElementById('prog').textContent=`${t('score')}: ${sc()}/10 · ${totalAsked()} ${L=='es'?(totalAsked()==1?'pregunta':'preguntas'):t('asked')}`;save()});
+  document.getElementById('prog').textContent=`${t('score')}: ${sc()}/10 · ${totalAsked()} ${t('asked')}`;save()});
 function keepVisible(){const el=document.activeElement;if(el&&el.tagName==='TEXTAREA')el.scrollIntoView({block:'center'})}
 document.addEventListener('focusin',e=>{if(e.target&&e.target.tagName==='TEXTAREA'){document.body.classList.add('kb');setTimeout(keepVisible,60);setTimeout(keepVisible,380)}});
 /* the strip comes back a beat AFTER the field loses focus: a tap that closes the keyboard must land on
@@ -505,16 +560,46 @@ let _sy=0;window.addEventListener('scroll',()=>{clearTimeout(_sy);_sy=setTimeout
 window.addEventListener('pagehide',()=>{if(S){S.y=window.scrollY;save()}});
 
 /* ---------- ✍️ ASK YOUR OWN QUESTIONS (Form items 142-149: 3 questions + 3 write-ups) ---------- */
-function ownV(){const x=c().own;let h=`<h2 class="sec">${esc(x.title)}</h2><div class="card txt">${paras(x.desc)}</div>`;
+/* OWN-QUESTIONS 2026-12-23 (Gaia 06:28 / 06:31 / 06:33, Doc's phone test): the stage-top paragraph, the per-card
+   instruction line, the permission line, the answer-box label, the starter chips, the "Stuck?" reminders, the progress
+   cue and the grading note all come from UI (Gaia's strings). From the bank this stage still shows: the section title,
+   the three question prompts, the exit question and its two buttons. NO LONGER SHOWN here: ownQuestions.sectionDescription
+   and the three answer prompts (prompts[1], [3], [5]). The bank JSON itself is untouched.
+   FAMILY PATTERN: every interview rebuild's own-questions stage carries these signposts. */
+let _stuck={};
+/* Gaia pre-gate 2026-12-23 (Q3): the original Form's two extra asks on answer prompts 1 and 2 are Form content and stay.
+   They are shown under the answer label in the bank's own words: the part of the bank prompt after its first dash or colon. */
+function ownAsk(p){const m=/^[^—:]*[—:]\s*(.*)$/.exec(String(p||''));return m&&m[1].trim()?m[1].trim():''}
+function ownChips(i){const w=S.own[i].who;return !w?[]:w==='both'?[t('chipS'),t('chipM')]:[t('chip1')]}
+function ownGuide(i){const w=S.own[i].who;if(!w)return '';
+  const lists=w==='both'?PEOPLE:PEOPLE.filter(p=>p.k===w),open=!!_stuck[i];
+  return `<div class="ownguide" data-guide="${i}"><p class="ownline">${esc(t('ownLine')[w])}</p><p class="ownperm">${esc(t('ownPerm'))}</p>`+
+   `<button type="button" class="stuck" data-stuck="${i}" aria-expanded="${open}" aria-controls="stuck-${i}" onclick="ownStuck(${i})">${esc(t('stuckBtn'))}<span class="car" aria-hidden="true"></span></button>`+
+   `<div class="stuckbox" id="stuck-${i}"${open?'':' hidden'}>`+lists.map(p=>(w==='both'?`<p class="sname">${esc(p.k)}</p>`:'')+`<ul>`+t(p.s==='Smith'?'stuckS':'stuckM').map(x=>`<li>${esc(x)}</li>`).join('')+`</ul>`).join('')+`</div>`+
+   `<div class="chiprow">`+ownChips(i).map((c,ci)=>`<button type="button" class="chip" data-chip="${ci}" onmousedown="event.preventDefault()" onclick="ownChip(${i},${ci})">${esc(c)}</button>`).join('')+`</div></div>`}
+function ownV(){const x=c().own;let h=`<h2 class="sec">${esc(x.title)}</h2><div class="card txt" id="ownTop">${paras(t('ownTop'))}</div>`;
   [0,1,2].forEach(i=>{const o=S.own[i],mw=S.tried.own&&!o.who;
-    h+=`<div class="card" data-own="${i}">`+field(`own.${i}.q`,x.prompts[i*2])+
+    h+=`<div class="card" data-own="${i}"><div class="ownprog"><p class="owncue">${esc(t('ownCue').replace('{n}',i+1))}</p><p class="owngrade">${esc(t('ownGrade'))}</p></div>`+field(`own.${i}.q`,x.prompts[i*2])+
      `<p class="small" style="margin:10px 0 0">${esc(t('whoFor'))}</p><div class="pickrow">`+
      [['Adam Smith','Smith'],['Karl Marx','Marx'],['both',t('both')]].map(w=>`<button class="pick${o.who===w[0]?' on':''}" data-who="${w[0]}" onclick="setWho(${i},'${w[0]}')">${esc(w[1])}</button>`).join('')+
-     `</div>${mw?`<p class="small warn">${esc(t('needWho'))}</p>`:''}`+field(`own.${i}.a`,x.prompts[i*2+1])+`</div>`});
+     `</div>${mw?`<p class="small warn">${esc(t('needWho'))}</p>`:''}`+ownGuide(i)+field(`own.${i}.a`,t('ownAnsLab'),ownAsk(x.prompts[i*2+1]))+`</div>`});
   const g=gate();
   h+=`<h2 class="sec">${esc(x.exitQ)}</h2><button class="ghost tl" data-nav="back" onclick="go('lobby')">${esc(x.exitBack)}</button><button class="tl" id="ownFinish" onclick="ownFinish()">${esc(x.exitGo)}</button>`;
   if(S.tried.own&&!g.ok)h+=`<div class="card gate" id="ownGate" data-stale="1"><p class="warn">${esc(ownCount()<3?t('ownLeft'):t('gNot'))}</p><p>${g.bank?'✅':'⬜'} ${esc(t('gBank'))} (${totalAsked()})</p><p>${g.own?'✅':'⬜'} ${esc(t('gOwn'))} (${ownCount()}/3)</p><p>${g.both?'✅':'⬜'} ${esc(t('gBoth'))}</p></div>`;
   return h}
+/* "Stuck?" — opens/closes the reminder list in place (no re-render: the keyboard and the caret are left alone). Reminders only. */
+function ownStuck(i){_stuck[i]=!_stuck[i];const b=document.querySelector(`[data-stuck="${i}"]`),x=document.getElementById('stuck-'+i);
+  if(b)b.setAttribute('aria-expanded',String(!!_stuck[i]));if(x)x.hidden=!_stuck[i]}
+/* Starter chip — puts the starter at the START of the answer box, in front of whatever the student already wrote
+   (nothing is wiped). A starter that is already in the box is never inserted twice: a repeat tap only takes the
+   student back to it. The caret lands ON the starter's first "…" (selected), so the next thing typed replaces it. */
+function ownChip(i,ci){const el=document.getElementById('f-own.'+i+'.a'),txt=ownChips(i)[ci];if(!el||!txt)return;
+  const head=txt.split('…')[0];let v=el.value,at=v.indexOf(head);
+  if(at<0){v=txt+(v.trim()?'\n'+v:'');at=0;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}
+  let eol=v.indexOf('\n',at);if(eol<0)eol=v.length;const d=v.indexOf('…',at),a=d>=0&&d<eol?d:eol,b=d>=0&&d<eol?d+1:eol;
+  const sel=()=>{try{el.setSelectionRange(a,b)}catch(e){}};
+  el.focus();sel();setTimeout(sel,0);   /* some browsers move the caret on focus: set it again after */
+}
 function setWho(i,w){S.own[i].who=w;render(true)}
 function ownFinish(){if(gate().ok){delete S.tried.own;go('debrief');return}S.tried.own=1;render(true);const g=document.getElementById('ownGate');if(g)g.scrollIntoView({block:'center'})}
 
@@ -559,11 +644,11 @@ const SHELF_F=[0,100,200,300];
 function sigFor(f){let bi=0,bs=-1;SHELF_F.forEach((sf,i)=>{let d=Math.abs(f-sf);let s=Math.pow(Math.max(0,1-d/46),1.35);if(s>bs){bs=s;bi=i}});return {st:bi,str:bs,locked:bs>=0.70}}
 let _sig=sigFor(0);
 let rAud=null,rStatic=null,rFadeT=null;
-function rEl(){if(!rAud){rAud=new Audio();rAud.preload='auto';rAud.addEventListener('ended',()=>{if(R.on&&!R.off&&!R.paused){R.track=(R.track+1)%rShelf().tracks.length;radioLoad(true);rEl().volume=R.ducked?0:R.vol}})}return rAud}
+function rEl(){if(!rAud){rAud=new Audio();rAud.preload='auto';rGainRoute(rAud);/*RADIO-FADE*/rAud.addEventListener('ended',()=>{if(R.on&&!R.off&&!R.paused){R.track=(R.track+1)%rShelf().tracks.length;radioLoad(true);rEl().volume=R.ducked?0:R.vol}})}return rAud}
 function rShelf(){return RADIO.shelves[R.shelf]}
 function rTrack(){return rShelf().tracks[R.track]}
 function rState(){return R.off?t('rOff'):R.ducked?t('rDuck'):R.paused?t('rPaused'):R.on?t('rPlaying'):t('rReady')}
-function rFade(to,ms,done){const a=rEl();if(rFadeT)clearInterval(rFadeT);const from=a.volume,steps=Math.max(1,Math.round(ms/40));let i=0;rFadeT=setInterval(()=>{i++;a.volume=Math.max(0,Math.min(1,from+(to-from)*i/steps));if(i>=steps){clearInterval(rFadeT);rFadeT=null;if(done)done()}},40)}
+function rFade(to,ms,done){const a=rEl();if(rFadeT)clearInterval(rFadeT);const from=a.volume,t0=performance.now();rFadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/Math.max(1,ms));a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(rFadeT);rFadeT=null;if(done)done()}},40)}/*RADIO-FADE*/
 /* June 6 distance law: ONE plain looping static element; its level is a single
    continuous function of the needle's distance to the nearest station. */
 const STATIC_PEAK=0.12,STATIC_LOCK=0.015;
@@ -648,9 +733,9 @@ function radioUI(){const st=document.getElementById('radioStrip');if(!st)return;
 /* ducking: an answer clip playing fades the radio out completely; when the clip
    pauses/ends, the radio fades back — unless the student paused it or turned it OFF. */
 document.addEventListener('play',e=>{const tg=e.target;if(!RADIO||!tg||tg.tagName!=='VIDEO')return;
-  if(R.on&&!R.off&&!R.paused&&!R.ducked){R.ducked=true;rFade(0,400,()=>rEl().pause());staticBySig();radioUI()}},true);
-function rUnduck(){if(!R.ducked)return;R.ducked=false;
-  if(R.on&&!R.off&&!R.paused){radioLoad(true);rEl().volume=0;rFade(R.vol,600)}staticBySig();if(_sig.locked)armLockMute();radioUI()}
+  if(R.on&&!R.off&&!R.paused&&!R.ducked){R.ducked=true;rFade(0,rFadeMs(400),()=>rEl().pause());staticBySig();radioUI()}},true);/*RADIO-FADE*/
+function rUnduck(){if(!R.ducked)return;if(rClipPlaying())return;R.ducked=false;/*RADIO-FADE*/
+  if(R.on&&!R.off&&!R.paused){const a=rEl();if(a.paused)a.volume=0;radioLoad(true);rFade(R.vol,rFadeMs(600),()=>{if(R.on&&!R.off&&!R.paused&&!R.ducked)a.volume=R.vol})}staticBySig();if(_sig.locked)armLockMute();radioUI()}
 document.addEventListener('pause',e=>{if(e.target&&e.target.tagName==='VIDEO')rUnduck()},true);
 document.addEventListener('ended',e=>{if(e.target&&e.target.tagName==='VIDEO')rUnduck()},true);
 /* June 6 pulse loop: the dial glass breathes with the true signal — bright and
@@ -660,6 +745,29 @@ let _pulse=0;setInterval(()=>{_pulse+=0.14;const g=document.getElementById('rGlo
   if(_sig.locked)glow=(0.55+0.45*_sig.str)*pulse;
   else glow=(0.10+0.38*_sig.str)*(0.72+0.28*Math.sin(_pulse*5.3)*Math.sin(_pulse*1.7))}
  g.style.opacity=glow.toFixed(3)},90);
+/* ===== RADIO-FADE patch (build.py RADIO_FADE_PATCH, 2026-12-23) — helpers =====
+   RADIO_FADE_MS: length of the ease down / ease up around an answer clip.
+   RADIO_GAIN_ROUTE: iPhone/iPad ignore element.volume (it always reads 1), so a volume fade there is a hard cut.
+   On such a browser ONLY, the music element is played through a Web Audio gain node and its .volume is mapped
+   onto that gain, so every existing line of radio code keeps working and the fade is a real gain fade. Set to
+   false to go back to the plain element everywhere (the duck is then a cut on iPhone, with the old timings). */
+const RADIO_FADE_MS=1000,RADIO_GAIN_ROUTE=true;
+let _rVolOK=null,_rCtx=null,_rGain=null;
+function rVolSettable(){if(_rVolOK===null){try{const p=document.createElement('audio');p.volume=0.5;_rVolOK=Math.abs(p.volume-0.5)<0.01}catch(e){_rVolOK=false}}return _rVolOK}
+function rGainRoute(a){if(rVolSettable()||!RADIO_GAIN_ROUTE)return;
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    const ctx=new AC(),src=ctx.createMediaElementSource(a),g=ctx.createGain();g.gain.value=1;src.connect(g);g.connect(ctx.destination);
+    let now=1; /* .volume reads back the last level asked for; the node glides to it in about 1/20 s, so the 40 ms fade steps are not audible as steps */
+    Object.defineProperty(a,'volume',{configurable:true,get(){return now},set(v){now=Math.max(0,Math.min(1,+v||0));try{g.gain.setTargetAtTime(now,ctx.currentTime,0.015)}catch(e){g.gain.value=now}}});
+    _rCtx=ctx;_rGain=g;if(ctx.state!=='running'){const q=ctx.resume();if(q)q.catch(()=>{})}
+  }catch(e){}}
+function rCanFade(){return rVolSettable()||!!_rGain}
+function rFadeMs(old){return rCanFade()?RADIO_FADE_MS:old}   /* no gain to move: keep the old short timing, never a longer overlap */
+function rClipPlaying(){return [...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended)}
+/* a gain-routed radio is silent while its audio context is suspended (tab was in the background, a call came in): any tap wakes it */
+['pointerdown','touchend'].forEach(n=>document.addEventListener(n,()=>{try{if(_rCtx&&_rCtx.state!=='running'){const q=_rCtx.resume();if(q)q.catch(()=>{})}}catch(e){}},true));
+/* ===== end RADIO-FADE helpers ===== */
 /* Doc the Helpful Guide — shared module (Owen ruling 2026-12-19)
    Escape rooms / Econ tools / games. NOT timelines.
    Host supplies poses as data URIs, lazy: only the pose shown is decoded.
