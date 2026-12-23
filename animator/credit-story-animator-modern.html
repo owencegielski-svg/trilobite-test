@@ -1077,8 +1077,9 @@ function scheduleSave(){setSaved('Saving…');clearTimeout(saveT);saveT=setTimeo
 async function saveNow(){clearTimeout(saveT);saveT=null;if(!P)return;
   if(!DB.ok){setSaved('Not saving — save a file');return}
   try{await DB.put('projects',P.id,JSON.parse(snapshot()));setSaved('Saved ✓')}catch(e){setSaved('Not saved — save a file')}}
-addEventListener('pagehide',()=>{if(P)saveNow()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&P)saveNow()});
+function _pendCopy(){try{localStorage.setItem('animator-pending-'+ERA_PACK.id,snapshot())}catch(e){}}/* SWEPT-ARIES 2026-12-22 F7: synchronous safety copy — the IndexedDB save below is async and a closing page may not finish it (last typed words were lost on reload) */
+addEventListener('pagehide',()=>{if(P){_pendCopy();saveNow()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&P){_pendCopy();saveNow()}});
 
 /* ======================================================================
    TIMELINE — segments + per-time scene sampling (shared by editor preview, Watch, export)
@@ -3411,7 +3412,7 @@ function pickVoice(castId){const vs=localVoices();if(!vs.length)return null;cons
     return [...vs].sort((a,b)=>((named(a)?0:4)+loc(a))-((named(b)?0:4)+loc(b)))[0]}
   const pref=(vc&&vc.prefer)||[];
   for(const k of pref){const v=vs.find(v=>{const n=v.name.toLowerCase();return k==='male'?(n.includes('male')&&!n.includes('female')):n.includes(k)});if(v)return v}return vs[0]}
-function speak(l,pieces){if(!window._hfaSoundOn)return true;if(!lineVoiced(l))return false;if(!('speechSynthesis' in window))return false;const vs=localVoices();if(!vs.length)return false;
+function speak(l,pieces){if(!window._hfaSoundOn)return true;if(!lineVoiced(l))return false;if(!('speechSynthesis' in window))return false;const vs=localVoices();if(!vs.length){let _raw=[];try{_raw=speechSynthesis.getVoices()||[]}catch(e){}if(_raw.length)return false/* SWEPT-ARIES 2026-12-22 F3: list loaded but no voice for this language = the approved fallback; list EMPTY (iPhone, not loaded yet) = default voice below */}
   const sp=pieces&&pieces.find(q=>q.pid===l.pid);const cid=sp&&sp.asset;const u=new SpeechSynthesisUtterance(l.text||'');
   const vc=_voiceProfile(cid);u.voice=pickVoice(cid);u.lang=(u.voice&&u.voice.lang)||(_langES()?'es-MX':'en-US');
   u.pitch=vc?vc.pitch:1;u.rate=vc?vc.rate:1;try{speechSynthesis.speak(u);return true}catch(e){return false}}
@@ -3605,7 +3606,7 @@ function renderCast(){const el=$('#tp-cast');if(lastCastSel!==selPid){el.scrollT
 }
   h+=(pc&&pc.kind!=='prop'?``:`<p class="msg">Tap someone on the stage to turn them, pose them, or go close-up. Feelings and moves are in Action.</p>`);
   h+=`<div class="sec"><h3>Add to scene</h3><p class="msg muted">Tap to add. Then drag it on the stage.</p>`;
-  ['Space and flight','Home front and leaders','Allies','Villains'].forEach(g=>{h+=`<h3 class="disp" style="font-size:15px;margin:10px 0 6px">${g}</h3><div class="grid">${ERA_PACK.cast.filter(c=>c.group===g&&!c.pending).map(c=>thumbTile('cast',c.id,c.name,`data-addcast="${c.id}"`)).join('')}</div>`});
+  [...new Set(ERA_PACK.cast.filter(c=>!c.pending).map(c=>c.group))]/* SWEPT-ARIES 2026-12-22 F4: was the Cold War pack's four group names (none exist in this pack → empty Cast tab) */.forEach(g=>{h+=`<h3 class="disp" style="font-size:15px;margin:10px 0 6px">${g}</h3><div class="grid">${ERA_PACK.cast.filter(c=>c.group===g&&!c.pending).map(c=>thumbTile('cast',c.id,c.name,`data-addcast="${c.id}"`)).join('')}</div>`});
   h+=`</div>`;el.innerHTML=h;paintThumbs(el)}
 function deviceUnlocked(){return P.unlock&&P.unlock.unlocked||window._devUnlock}
 function emotionSection(pc){
@@ -3629,7 +3630,7 @@ function unlockSection(pc){
   ${['walk','run','march'].includes(pc.loop)?`<div class="row" style="align-items:center;margin-top:10px"><b>Speed:</b><button class="chip ${pc.speed!=='chase'?'sel':''}" data-speed="normal">Normal</button><button class="chip ${pc.speed==='chase'?'sel':''}" data-speed="chase">⚡ Chase!</button></div><p class="msg muted">Chase! is extra fast, for funny chases. Make the frame longer if they need more time to cross.</p>`:''}
   ${act?`<p class="msg"><b>Do it:</b></p><div class="row"><button class="chip ${!pc.repeat?'sel':''}" data-repeat="once">Once</button><button class="chip ${pc.repeat?'sel':''}" data-repeat="repeat">Again and again</button></div>`:''}
   <p class="msg muted">${act?(pc.repeat?'It repeats for the whole frame — your choice.':'It happens once, then they hold the pose. Next frame, next move!'):pc.loop==='talk'?'Talk moves while their line plays, then they rest.':loco?'Walking, running and flying keep going until they arrive.':'Actions happen once and hold. Watch the frame to see them move.'}</p></div>`}
-function renderProps(){const el=$('#tp-props');let h=`<p class="msg">Tap a prop to add it, then drag it on the stage. Props move with Glide.</p>`;groupsOf(ERA_PACK.props).forEach(g=>{const ps=ERA_PACK.props.filter(p=>p.group===g&&!p.pending);if(!ps.length)return;h+=`<div class="sec"><h3>${g}</h3><div class="grid">${ps.map(p=>thumbTile('prop',p.id,p.name,`data-addprop="${p.id}"`)).join('')}</div></div>`});el.innerHTML=h;paintThumbs(el)}
+function renderProps(){const el=$('#tp-props');let h=`<p class="msg">Tap a prop to add it, then drag it on the stage. Props move with Glide.</p>`;[...new Set(ERA_PACK.props.filter(p=>!p.pending).map(p=>p.group))]/* SWEPT-ARIES 2026-12-22 F5: was groupsOf(ERA_PACK.props) — that helper lives inside a later closure, so this threw and the Props tab stayed empty */.forEach(g=>{const ps=ERA_PACK.props.filter(p=>p.group===g&&!p.pending);if(!ps.length)return;h+=`<div class="sec"><h3>${g}</h3><div class="grid">${ps.map(p=>thumbTile('prop',p.id,p.name,`data-addprop="${p.id}"`)).join('')}</div></div>`});el.innerHTML=h;paintThumbs(el)}
 /* ===== Related tools TOGETHER (Owen 2026-12-20): one job, one screen.
    Speech text + voice was the specimen; the same disease was feelings in
    one scroll, moves in another, poses in another TAB, music volume under
@@ -4129,7 +4130,7 @@ const ACT={
   undo, redo,
   dupFrame:()=>{const f=JSON.parse(JSON.stringify(F()));f.id=uid('f');f.join='glide';f.lines=f.lines.map(l=>({...l,id:uid('l')}));f.lines=[];f.sfx=[];f.pieces.forEach(q=>{delete q.door});mutate(p=>p.frames.splice(cur+1,0,f));cur++;renderEditor();toast(LANG==='es'?'Cuadro copiado: las palabras y los sonidos se quedan en el cuadro viejo. ¡Mueve a alguien!':'Frame copied — words and sounds stay in the old frame. Nudge somebody!')},
   addFrame:()=>{mutate(p=>p.frames.splice(cur+1,0,newFrame(F().bg)));cur++;selPid=null;renderEditor()},
-  delFrame:()=>{if(P.frames.length<2){toast('A cartoon needs at least one frame.');return}confirmBox('Delete frame '+(cur+1)+'?','You can undo this with ↶.','Delete frame',()=>{mutate(p=>p.frames.splice(cur,1));cur=clamp(cur,0,P.frames.length-1);selPid=null;renderEditor()})},
+  delFrame:()=>{if(P.frames.length<2){toast('A cartoon needs at least one frame.');return}confirmBox('Delete frame '+(cur+1)+'?','You can undo this with ↶.','Delete frame',()=>{mutate(p=>{p.frames.splice(cur,1);cur=clamp(cur,0,p.frames.length-1)/* SWEPT-ARIES 2026-12-22 F2: clamp BEFORE mutate() re-renders — deleting the last frame threw, left cur stale and let Move write a null frame */});cur=clamp(cur,0,P.frames.length-1);selPid=null;renderEditor()})},
   flip:()=>mutate(()=>{const q=pieceOf(selPid);q&&(q.flip=!q.flip)}),
   sizeUp:()=>{mutate(()=>{const q=pieceOf(selPid);if(q)q.scale=clamp(q.scale*1.15,0.3,2.2)});renderSel()},
   sizeDown:()=>{mutate(()=>{const q=pieceOf(selPid);if(q)q.scale=clamp(q.scale/1.15,0.3,2.2)});renderSel()},
@@ -4578,7 +4579,7 @@ const _i18nNodes=new WeakMap(), _i18nAttrs=new WeakMap();
 function trNode(n){
   const p=n.parentElement;if(!p||p.closest('script,style,textarea,canvas,[data-noi18n],#edTitle,#wTitle,.pcard .t,.stamp,#credits'))return;
   let rec=_i18nNodes.get(n);
-  if(!rec||(n.nodeValue!==rec.o&&n.nodeValue!==rec.t)){rec={o:n.nodeValue,t:trString(n.nodeValue)};_i18nNodes.set(n,rec)}
+  if(!rec||(n.nodeValue!==rec.o&&n.nodeValue!==rec.t)||rec.t===rec.o/* SWEPT-ARIES 2026-12-22 F1: a string with no Spanish when first seen is looked up again (later dictionary batches) */){rec={o:n.nodeValue,t:trString(n.nodeValue)};_i18nNodes.set(n,rec)}
   const want=LANG==='es'?rec.t:rec.o;if(n.nodeValue!==want)n.nodeValue=want;
 }
 function trAttrs(el){
@@ -4586,7 +4587,7 @@ function trAttrs(el){
   let rec=_i18nAttrs.get(el);if(!rec){rec={};_i18nAttrs.set(el,rec)}
   ['placeholder','aria-label','title'].forEach(a=>{
     const v=el.getAttribute&&el.getAttribute(a);if(v===null||v===undefined)return;
-    if(!rec[a]||(v!==rec[a].o&&v!==rec[a].t))rec[a]={o:v,t:trString(v)};
+    if(!rec[a]||(v!==rec[a].o&&v!==rec[a].t)||rec[a].t===rec[a].o/* SWEPT-ARIES 2026-12-22 F1 */)rec[a]={o:v,t:trString(v)};
     const want=LANG==='es'?rec[a].t:rec[a].o;if(v!==want)el.setAttribute(a,want);
   });
 }
@@ -5715,6 +5716,7 @@ try{
    ====================================================================== */
 (async function boot(){
   const ok=await DB.open();let warn='';
+  if(ok){try{const _pp=localStorage.getItem('animator-pending-'+ERA_PACK.id);if(_pp){const _o=JSON.parse(_pp);const _d=_o&&_o.id?await DB.get('projects',_o.id):null;if(_d&&(_d.updated||0)<=(_o.updated||0))await DB.put('projects',_o.id,_o);localStorage.removeItem('animator-pending-'+ERA_PACK.id)}}catch(e){}}/* SWEPT-ARIES 2026-12-22 F7: fold the safety copy back in (only over the same project, never over a newer save, never a thrown-away one) */
   if(!ok)warn='<div class="warn"><b>Saving is off in this window.</b> Your work will not be kept. Use <b>Save a Copy of My Project</b> before you close, or open the link in a normal (not private/guest) window.</div>';
   else{try{const est=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null;if(est&&est.quota&&est.quota<120*1048576)warn='<div class="warn"><b>This looks like a private or guest window.</b> Autosave may vanish when it closes. Save a project file before you leave.</div>'}catch(e){}
     try{window._devUnlock=!!(await DB.get('settings','unlock'))}catch(e){}}
@@ -6474,7 +6476,7 @@ window.__FLOW={openFlowPicker,openFlowMenu,needs:_FLOW_NEEDS,cast:_cardCast,star
    ====================================================================== */
 const _TC_SENTINEL='Untitled cartoon';
 const _tcTitleOf=p=>{const t=String((p&&p.title)||'').trim();return t===_TC_SENTINEL?'':t};
-const _tcMadeBy=p=>String((p&&p.madeBy)||'').trim();
+const _tcMadeBy=p=>{/* SWEPT-ARIES 2026-12-22 F8: first name + last initial only — same rule as cleanName() at Turn It In (was: raw text, a full name reached the credits) */const t=String((p&&p.madeBy)||'').trim().split(/\s+/).filter(Boolean);if(!t.length)return '';const f=t[0].replace(/[^\p{L}'-]/gu,'').slice(0,20),i=t[1]?t[1].replace(/[^\p{L}]/gu,'').slice(0,1).toUpperCase():'';return (f+(i?' '+i+'.':'')).trim()};
 /* one giant unbroken word must never run off a card: break it for
    DISPLAY only (the student's stored words are never rewritten) */
 const _tcBreak=t=>String(t||'').split(/\s+/).map(w=>
@@ -6704,7 +6706,7 @@ function _tcWordsEditor(kind,opt,st){
         if(el===ei)focusField(ti); else if(el===ti&&mi)focusField(mi); else el.blur();}});
     el.addEventListener('change',()=>{ /* commit: one soft bloop, words trimmed */
       P.title=ti.value.trim()||_TC_SENTINEL; ti.value=_tcTitleOf(P);
-      if(mi){P.madeBy=mi.value.trim(); mi.value=P.madeBy;}
+      if(mi){P.madeBy=_tcMadeBy({madeBy:mi.value}); mi.value=P.madeBy;}
       if(ei){P.endText=_tcEndText(P); ei.value=P.endText||T.endDefault;}
       repaint();
       try{if(window.__UI_SND)__UI_SND.play('bloop')}catch(e){}
@@ -6740,7 +6742,7 @@ function _tcWordsEditor(kind,opt,st){
     const b=e.target.closest&&e.target.closest('#flDone');
     if(!b||b.disabled)return;
     P.title=ti.value.trim()||_TC_SENTINEL;
-    if(mi)P.madeBy=mi.value.trim();
+    if(mi)P.madeBy=_tcMadeBy({madeBy:mi.value});
     if(ei)P.endText=_tcEndText(P);
     if(!isB||nudged||_tcTitleOf(P))return;
     e.preventDefault(); e.stopPropagation();
@@ -9815,6 +9817,62 @@ body.kb .stagewrap{width:63% !important;margin-left:auto;margin-right:auto}
 </style>
 <script>/* painted-controls fix 2026-12-22: keyboard for the My Own Story signpost */
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.id==='ownStoryBtn'){e.preventDefault();e.target.click();}});
+</script>
+<script>
+/* ===== SWEPT-ARIES 2026-12-22 F-TTS — typed lines silent on iPhone (device text-to-speech) =====
+   Cause (code, not art): the movie player speaks typed lines from its scheduler (rAF / timers),
+   never inside the tap; a cancel() often lands just before the first speak(); the voice list
+   loads late. iOS Safari drops speech that was not first started inside a tap, and drops a
+   speak() that follows a cancel() too closely. This block changes NO wording, voice casting,
+   pitch or rate. It only makes the same utterances reach the device:
+   1. UNLOCK: on the first tap/key while Sound is ON (including the tap that turns it on), one
+      silent utterance is spoken synchronously inside that tap.
+   2. cancel() then speak(): a speak() within 160 ms of a cancel() waits out the gap (dropped if
+      another cancel arrives first, so Stop still means stop).
+   3. resume() if the synthesizer was left paused; live utterances are kept referenced so they
+      are not garbage-collected mid-line; the voice list is requested on the first gesture.
+   Sound OFF by default is untouched: nothing is spoken, not even the silent unlock, while off.
+   window.__ttsLog keeps the call order for the gate. */
+(function(){try{
+  var ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance)return;
+  var nSpeak=ss.speak, nCancel=ss.cancel, live=[], lastCancel=-1e9, seq=0, unlocked=false, warm=null, warmAt=0, warmDone=true;
+  var LOG=window.__ttsLog=[]; function log(s){if(LOG.length<600)LOG.push(Math.round(performance.now())+' '+s)}
+  function soundOn(){try{if(window._hfaSoundOn||window._mcaSoundOn)return true}catch(e){}
+    try{return typeof sound!=='undefined'&&sound===true}catch(e){return false}}
+  function keep(u){live.push(u); if(live.length>32)live.shift();
+    var done=function(){var i=live.indexOf(u); if(i>=0)live.splice(i,1)};
+    try{u.addEventListener('end',done); u.addEventListener('error',done)}catch(e){}}
+  function say(u){try{if(ss.paused){ss.resume(); log('resume')}}catch(e){}
+    keep(u); log('speak "'+String(u.text||'').slice(0,24)+'" voice='+(u.voice?u.voice.name:'default')+' lang='+u.lang);
+    return nSpeak.call(ss,u)}
+  function later(u,ms){var tok=seq; log('speak held '+Math.round(ms)+' ms (after cancel)');
+    setTimeout(function(){if(tok!==seq){log('held speak dropped (cancelled)');return} say(u)},ms)}
+  ss.speak=function(u){
+    /* a silent unlock that never finished must not block the queue */
+    if(warm&&!warmDone&&performance.now()-warmAt>400){warmDone=true; log('unlock still pending - cleared');
+      try{nCancel.call(ss)}catch(e){} lastCancel=performance.now()}
+    var wait=160-(performance.now()-lastCancel);
+    if(wait>0){later(u,wait);return}
+    return say(u)};
+  ss.cancel=function(){lastCancel=performance.now(); seq++; log('cancel'); return nCancel.call(ss)};
+  function unlock(ev){
+    if(unlocked)return;
+    if(!soundOn()){ /* Sound is off: stay silent - unless this very tap is on a Sound button (it is turning Sound on) */
+      var sb=null; try{sb=ev.target&&ev.target.closest&&ev.target.closest('[data-snd],#soundBtn,#titleSound')}catch(e){}
+      if(!sb)return}
+    unlocked=true;
+    try{var u=new SpeechSynthesisUtterance(' '); u.volume=0; u.rate=2; warm=u; warmAt=performance.now(); warmDone=false;
+      var fin=function(){warmDone=true}; u.addEventListener('end',fin); u.addEventListener('error',fin);
+      keep(u); nSpeak.call(ss,u); log('unlock: silent utterance spoken inside '+ev.type)}catch(e){unlocked=false}
+    try{log('voices '+(ss.getVoices()||[]).length)}catch(e){}}
+  ['touchend','pointerup','click','keydown'].forEach(function(t){
+    window.addEventListener(t,unlock,true);      /* before the app's handlers (Sound already on) */
+    window.addEventListener(t,unlock,false)});   /* after them (this tap turned Sound on) */
+  try{ss.addEventListener('voiceschanged',function(){try{log('voiceschanged '+(ss.getVoices()||[]).length)}catch(e){}})}catch(e){}
+  try{ss.getVoices()}catch(e){}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')unlocked=false});
+}catch(e){}})();
+/* ===== SWEPT-ARIES F-TTS END ===== */
 </script>
 </body>
 </html>
