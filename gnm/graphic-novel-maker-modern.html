@@ -3794,4 +3794,165 @@ window.__blankWarn={looksEmpty:looksEmpty,ask:ask,reset:function(){ack=null}};
 })();
 </script>
 <!-- BLANK-TURNIN-WARN 2026-12-22 END -->
+<!-- LEFTOVERS v3 2026-12-22 BEGIN (parts: A1,A2,A4,A5) — sweep leftovers, same block in every era.
+     A1 page-title tap target (was a ~20px sliver) · A2 sideways tray strips show whole cards
+     (no card hanging past the edge) · A3 phone tray: no tab/card label cut at the right edge ·
+     A4 a tab closed mid-practice no longer replaces the real saved book with the practice page ·
+     A5 the bottom-bar Delete now works for props and sound words.
+     No wording, art, or page/panel layout is changed. Built by tools/patch_leftovers.py -->
+<style id="gnmLeftoversCss">
+/* A2 [desktop / any sideways strip] a strip that scrolls sideways shows WHOLE cards
+   only: the script below nudges the card width a few px so a whole number fits, cards
+   snap, and a small gold arrow says there is more. */
+#tray .lo-fit{scroll-snap-type:x mandatory}
+#tray .propsgrid.lo-fit{grid-auto-columns:var(--lo-w)!important}
+#tray.lo-more-r::after,#tray.lo-more-l::before{position:absolute;top:50%;margin-top:-4px;width:18px;height:34px;
+ display:flex;align-items:center;justify-content:center;background:var(--goldlt,#F5C04E);color:var(--ink,#10131A);
+ border:2px solid var(--ink,#10131A);border-radius:9px;font:700 20px/1 Arial,sans-serif;pointer-events:none;z-index:3}
+#tray.lo-more-r::after{content:"\203A";right:-7px}
+#tray.lo-more-l::before{content:"\2039";left:-7px}
+</style>
+<script>
+(function(){
+/* ---- A1: invisible 44px tap pad around the page title -------------------------
+   The title box keeps its look and size. A tap whose finger-down point lands on the
+   bare page / desk just above or below the box (never on a panel, slot, item or
+   button) opens the title exactly as a tap on the box does. Phone browsers re-aim a
+   near-miss tap at the nearest button (the manual badge above, the panel below), so
+   the tap is judged by where the finger really went down, not by the re-aimed target. */
+var PAD_MIN=46,TOP_MAX=4,down=null;   /* 46 = 44 + 1px each side, so the band is never 43 whole rows after sub-pixel rounding */
+function titleEl(){return document.getElementById("pageTitle")}
+function inPad(x,y){
+ var t=titleEl();if(!t)return false;
+ var r=t.getBoundingClientRect();
+ if(x<r.left||x>r.right)return false;
+ var h=document.elementFromPoint(x,y);                         /* what is really under the finger */
+ if(!h||!h.matches)return false;
+ if(h===t||t.contains(h))return true;
+ if(!h.matches(".page,.content,.pagezone,.topbar"))return false;  /* bare background only */
+ var need=Math.max(0,PAD_MIN-r.height),below=need/2,lim=Infinity;
+ document.querySelectorAll("#pageEl .panel,#pageEl .slot").forEach(function(p){
+  var q=p.getBoundingClientRect();if(q.top>=r.bottom-1&&q.top<lim)lim=q.top});
+ if(lim-r.bottom<below)below=Math.max(0,lim-r.bottom);            /* stop at the first panel */
+ var above=need-below;
+ if(h.matches(".topbar")){var z=document.querySelector(".pagezone");   /* at most 4px of bare top-bar edge */
+  if(!z||y<z.getBoundingClientRect().top-TOP_MAX)return false}
+ return y>=r.top-above&&y<=r.bottom+below;
+}
+function isTitle(g){var t=titleEl();return !!t&&!!g&&(g===t||t.contains(g))}
+document.addEventListener("pointerdown",function(e){
+ down=null;
+ if(e.button>0||!inPad(e.clientX,e.clientY))return;
+ down={t:Date.now()};
+ if(!isTitle(e.target)&&e.target.closest&&e.target.closest(".panel,.item,.slot"))e.stopPropagation();  /* re-aimed at a panel: not a panel tap */
+},true);
+document.addEventListener("click",function(e){
+ var d=down;down=null;
+ if(isTitle(e.target))return;                                   /* the box's own tap */
+ var hit=d?(Date.now()-d.t<1200):(e.detail>0&&inPad(e.clientX,e.clientY));
+ if(!hit)return;
+ var t=titleEl();if(!t)return;
+ e.preventDefault();e.stopPropagation();t.click();
+},true);
+/* ---- A2: whole cards in sideways strips --------------------------------------- */
+function fit(s){
+ s.classList.remove("lo-fit");s.style.removeProperty("--lo-w");s.style.removeProperty("scroll-padding-left");s.style.removeProperty("column-gap");s.style.removeProperty("clip-path");
+ [].forEach.call(s.querySelectorAll("[data-lo]"),function(c){c.style.removeProperty("width");c.style.removeProperty("scroll-snap-align");c.removeAttribute("data-lo")});
+ var cs=getComputedStyle(s),grid=s.classList.contains("propsgrid"),rowGap=null,i;
+ if(!/auto|scroll/.test(cs.overflowX)||s.scrollWidth<=s.clientWidth+1)return false;
+ var cards=[].filter.call(s.children,function(c){return c.classList.contains("card")});
+ if(cards.length!==s.children.length){
+  /* a strip made of labelled groups, each ending in a row of cards (Cold War words) */
+  if(grid||cards.length)return false;
+  for(i=0;i<s.children.length;i++){var row=s.children[i].lastElementChild;
+   if(!row||!row.children.length)return false;
+   for(var k=0;k<row.children.length;k++){if(!row.children[k].classList.contains("card"))return false;cards.push(row.children[k])}
+   if(rowGap===null)rowGap=parseFloat(getComputedStyle(row).columnGap)||0}
+ }
+ if(cards.length<2)return false;
+ var ws=cards.map(function(c){return c.getBoundingClientRect().width}),w=ws[0];
+ var gap=rowGap!==null?rowGap:(parseFloat(cs.columnGap)||0),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
+ var avail=s.clientWidth-pl-pr,n=Math.max(1,Math.round((avail+gap)/(w+gap)));
+ var f2=function(v){return Math.floor(v*100)/100};
+ var nw=f2((avail-(n-1)*gap)/n);
+ if(nw<w*.85){n=Math.max(1,n-1);nw=f2((avail-(n-1)*gap)/n)}
+ /* a strip may end with narrower cards (plain-ground swatches): three of them take
+    exactly two normal slots, so every resting position still shows whole cards */
+ var third=f2((2*nw-gap)/3),out=[],i;
+ for(i=0;i<ws.length;i++){
+  if(Math.abs(ws[i]-w)<=.6)out.push(nw);
+  else if(!grid&&Math.abs(ws[i]-third)<=ws[i]*.15)out.push(third);
+  else return false}
+ /* a card is a resting point only if the strip's right edge then falls between cards */
+ var pos=0,L=[],ends=[];
+ for(i=0;i<cards.length;i++){L.push(pos);ends.push(pos+out[i]);pos+=out[i]+gap}
+ var total=pos-gap;
+ for(i=0;i<cards.length;i++){
+  cards[i].style.setProperty("width",out[i]+"px","important");cards[i].setAttribute("data-lo","1");
+  var R=L[i]+avail,ok=grid||R>=total-1;
+  for(var j=i;!ok&&j<ends.length&&ends[j]<=R+1.5;j++)if(R-ends[j]<1.5)ok=true;
+  cards[i].style.scrollSnapAlign=ok?"start":"none"}
+ if(grid)s.style.setProperty("--lo-w",nw+"px");
+ if(rowGap!==null)s.style.setProperty("column-gap",rowGap+"px");   /* groups sit on the same card rhythm */
+ /* the strip clips at its padding edge, so a 1-2px sliver of the next card would
+    peek through the padding: trim exactly that sliver, never a whole card */
+ var sl=Math.max(pl,pr)-gap;if(sl>-1)s.style.setProperty("clip-path","inset(0 "+(sl+1)+"px)");
+ s.style.setProperty("scroll-padding-left",pl+"px");s.classList.add("lo-fit");
+ return true;
+}
+function arrows(){
+ var tr=document.getElementById("tray");if(!tr)return;
+ var s=tr.querySelector(".lo-fit"),l=false,r=false;
+ if(s){l=s.scrollLeft>2;r=s.scrollLeft<s.scrollWidth-s.clientWidth-2}
+ tr.classList.toggle("lo-more-l",l);tr.classList.toggle("lo-more-r",r);
+}
+function run(){
+ var tr=document.getElementById("tray");if(!tr)return;
+ if(!tr.classList.contains("insp")){
+  [].forEach.call(tr.querySelectorAll(".traybody,.propsgrid"),fit)}
+ arrows();
+}
+var busy=false;
+function later(){if(busy)return;busy=true;Promise.resolve().then(function(){busy=false;try{run()}catch(e){}})}
+try{new MutationObserver(later).observe(document.getElementById("app")||document.body,{childList:true,subtree:true})}catch(e){}
+window.addEventListener("resize",later);
+document.addEventListener("scroll",function(e){if(e.target&&e.target.classList&&e.target.classList.contains("lo-fit"))arrows()},true);
+later();
+window.__gnmLeftovers={run:run};
+/* ---- A4: the practice page can never replace the real saved book ---------------
+   Practice-with-Doc runs on the real editor, so every practice move autosaves over the
+   student's saved book; the tour puts the real book back only when it ENDS. Closing,
+   reloading or losing the tab mid-practice left the practice page as "my saved book"
+   and the real book was gone (found in the 2026-12-22 sweep; Doc promises "your real
+   book is safe"). Now the real save is parked in a second slot the moment practice
+   starts and is put back on the next load if practice never reached its end.
+   The slot name has no "gnm-" prefix on purpose: the tour snapshots every gnm-* key. */
+var BAK="docpractice-bak",bakOn=false;
+function mainKey(){try{return (save.toString().match(/"(gnm-[^"]+)"/)||[])[1]||null}catch(e){return null}}
+function park(){try{var k=mainKey();if(!k)return;var v=STORE.get(k);
+ STORE.set(BAK,JSON.stringify({k:k,v:(v===undefined||v===null)?null:String(v)}));bakOn=true}catch(e){}}
+function unpark(){try{STORE.set(BAK,"")}catch(e){}bakOn=false}
+try{var raw=STORE.get(BAK);                                      /* a practice that never ended: restore */
+ if(raw){var o=JSON.parse(raw);if(o&&o.k)STORE.set(o.k,o.v===null?"null":o.v);STORE.set(BAK,"");
+  if(typeof view!=="undefined"&&view==="open"&&typeof renderOpen==="function")renderOpen()}}catch(e){try{STORE.set(BAK,"")}catch(e2){}}
+document.addEventListener("click",function(e){
+ var b=e.target&&e.target.closest&&e.target.closest("#gtStart");
+ if(b&&!(window.__gt&&window.__gt.state&&window.__gt.state()))park()},true);   /* runs before the tour's own start */
+setInterval(function(){if(bakOn&&window.__gt&&window.__gt.state&&!window.__gt.state())unpark()},400);  /* tour ended: it restored the book itself */
+/* ---- A5: the bottom-bar DELETE works for props and sound words too ----------
+   A selected prop or sound word shows two Delete buttons with the same id (one in
+   the tools, one in the bottom bar beside COPY and DONE). The game wires only the
+   first, so the bottom-bar one did nothing when tapped (found by real taps,
+   2026-12-22 sweep). A tap on the unwired one is handed to the wired one, so the
+   delete (and its Undo) is exactly the game's own. */
+document.addEventListener("click",function(e){
+ var b=e.target&&e.target.closest&&e.target.closest("#tray .donebar #iDel");
+ if(!b||typeof b.onclick==="function")return;
+ var tr=document.getElementById("tray"),o=null;
+ [].forEach.call(tr.querySelectorAll("#iDel"),function(x){if(x!==b&&typeof x.onclick==="function")o=x});
+ if(o)o.click();
+});
+})();
+</script>
+<!-- LEFTOVERS v3 2026-12-22 END -->
 </body></html>
