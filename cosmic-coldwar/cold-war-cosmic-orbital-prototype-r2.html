@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cold War Cosmic — far-view prototype</title>
+<title>Cold War Cosmic — orbital layout prototype</title>
 <style>
 /* COLD WAR COSMIC — FAR-VIEW PROTOTYPE (layout / readability / engine test; not the game).
    No history content, no sound, no outside requests. Built by Aries's helper, 2026-12-23. */
@@ -23,12 +23,20 @@ body{position:fixed;left:0;top:0}
 .lab.kcap{font-size:13px;line-height:15px;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9)}
 .lab.ktitle{font-size:13px;line-height:15px;letter-spacing:.18em;background:none;text-shadow:0 0 6px #000,0 1px 2px #000;padding:0 2px}
 .lab.ktitle.tE{color:#6fb6ff}.lab.ktitle.tA{color:#5fe0a8}.lab.ktitle.tX{color:#c9bcff;font-size:12px;letter-spacing:.14em;background:rgba(5,9,20,.9)}
-.lab.ktitle.tera{color:#aab6d8;font-size:11px;line-height:13px;letter-spacing:.06em;font-weight:600;text-transform:uppercase}
+.lab.ktitle.tera{font-weight:600;text-transform:uppercase}
 .lab.kC{font-weight:600;font-style:italic;color:#ffd9bf;background:rgba(4,8,18,.6);border:1px dashed rgba(230,160,110,.8);padding:0 4px}
+/* R2: ONE floor for every label: 11 CSS px. Normal = 12 px names (11 px italics for optional planets); the slim class keeps 11 px but
+   trims padding, weight and line height so a small phone still holds every name. Nothing anywhere is under 11 px. */
+.f11 .lab{font-size:11px;line-height:12px;font-weight:600;letter-spacing:-.012em;padding:0 3px;border-radius:6px}
+.f11 .lab.kX,.f11 .lab.kC{font-size:11px;line-height:12px;padding:0 3px}.f11 .lab.ksun{font-size:12px;line-height:13px;font-weight:700;padding:0 4px}.f11 .lab.kcap{font-size:11.5px;line-height:13px;font-weight:700;padding:0 4px}.f11 .lab.ktitle{font-size:11px;line-height:13px;letter-spacing:.12em;font-weight:700}
+.lab.ktitle.tera,.f11 .lab.ktitle.tera{font-size:11px;line-height:12px;letter-spacing:.02em;color:#dfe6fb;background:rgba(5,9,20,.9);box-shadow:inset 0 0 0 1px rgba(170,182,216,.45);border-radius:4px;padding:1px 5px;text-shadow:none}
+#leaders{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#leaders line{stroke:#e8eeff;stroke-opacity:1;stroke-width:1.5;stroke-linecap:round}
+#leaders line.kE{stroke:#8fc6ff}#leaders line.kA{stroke:#7be8b8}#leaders line.kX{stroke:#c9bcff}#leaders line.kC{stroke:#f0b48a}
 .lab.inchain{box-shadow:inset 0 0 0 2px #ffd166;color:#fff3cf}
 #topbar{position:fixed;left:0;right:0;top:0;display:flex;gap:5px;padding:4px 6px;box-sizing:border-box;
   background:linear-gradient(rgba(5,9,20,.92),rgba(5,9,20,.75) 70%,rgba(5,9,20,0))}
-#topbar button{flex:1 1 0;min-width:0;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(18,26,48,.85);
+#topbar button{flex:1 1 auto;min-width:0;white-space:nowrap;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(18,26,48,.85);
   color:#e8eeff;font:700 12.5px/1 inherit;font-family:inherit;padding:0 2px;touch-action:manipulation;cursor:pointer}
 #topbar button.cur{background:#f2f6ff;color:#0a1022;border-color:#fff}
 #topbar button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
@@ -41,65 +49,54 @@ body{position:fixed;left:0;top:0}
 #legend .lr::before,#legend .lo::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
 #legend .lr::before{background:linear-gradient(90deg,#6fb6ff 50%,#5fe0a8 50%)}
 #legend .lo::before{background:none;border:1px dashed #b9a8ff;width:7px;height:7px}
-#protoTag{white-space:nowrap;font-size:10.5px;line-height:13px;color:#ffd166;border:1px solid rgba(255,209,102,.6);border-radius:6px;padding:1px 5px;background:rgba(40,28,4,.6);touch-action:manipulation}
+#protoTag{white-space:nowrap;font-size:11px;line-height:13px;color:#ffd166;border:1px solid rgba(255,209,102,.6);border-radius:6px;padding:1px 5px;background:rgba(40,28,4,.6);touch-action:manipulation}
 #slots{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px;row-gap:10px}
 #slots svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.slot{position:relative;box-sizing:border-box;min-height:34px;border:1.5px dashed rgba(255,255,255,.38);border-radius:17px;display:flex;align-items:center;
-  gap:5px;padding:2px 8px 2px 4px;background:rgba(14,20,40,.82);font-weight:700;font-size:12px;line-height:14px;color:#f2f6ff;touch-action:manipulation;cursor:pointer;z-index:1}
-.slot .n{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.14);color:#c9d4f2;font-size:11px;line-height:22px;text-align:center}
-.slot .t{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.slot{position:relative;box-sizing:border-box;height:36px;border:1.5px dashed rgba(255,255,255,.38);border-radius:17px;display:flex;align-items:center;
+  gap:0;padding:0 7px;justify-content:center;text-align:center;background:rgba(14,20,40,.82);font-weight:700;font-size:12px;line-height:14px;color:#f2f6ff;touch-action:manipulation;cursor:pointer;z-index:1}
+.slot .n{position:absolute;left:-5px;top:-6px;width:16px;height:16px;border-radius:50%;background:#26304f;border:1px solid rgba(255,255,255,.35);color:#dfe6fb;font-size:11px;line-height:16px;text-align:center}   /* the slot number rides the corner, so the name gets the whole slot */
+.slot .t{flex:1 1 auto;min-width:0;overflow-wrap:break-word;max-height:100%;overflow:hidden}
+.slot.tight{font-size:11px;line-height:11px}   /* a three-line name steps down so the tray never changes height (10 px floor kept) */
 .slot.full{border-style:solid;border-color:#ffd166;background:rgba(58,42,8,.9)}
 .slot.full .n{background:#ffd166;color:#201600}
 .slot.flash{animation:fl .5s}
 @keyframes fl{50%{background:rgba(255,209,102,.55)}}
-#start{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:14px 12px 18px;pointer-events:none}
-#start h1{margin:0;font-size:26px;line-height:30px;letter-spacing:.06em;text-align:center;text-shadow:0 0 14px #000,0 2px 4px #000}
-#start p{margin:4px 0 0;font-size:14px;color:#c9d4f2;text-align:center;text-shadow:0 1px 3px #000}
-#startTag{margin-top:8px;display:inline-block}
-#doors{display:flex;gap:14px;width:100%;max-width:520px;justify-content:center;pointer-events:auto}
-.door{flex:1 1 0;max-width:230px;height:190px;border-radius:90px 90px 10px 10px;border:3px solid;position:relative;cursor:pointer;touch-action:manipulation;
-  font:800 19px/1.1 inherit;font-family:inherit;letter-spacing:.14em;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
-.door small{font-size:12px;font-weight:600;letter-spacing:.04em;opacity:.9}
-.door::after{content:"";position:absolute;right:16px;top:58%;width:11px;height:11px;border-radius:50%;background:#ffd166;box-shadow:0 0 8px #ffd166}
-#doorE{border-color:#6fb6ff;background:linear-gradient(160deg,rgba(40,84,150,.92),rgba(10,22,52,.94))}
-#doorA{border-color:#5fe0a8;background:linear-gradient(200deg,rgba(26,110,82,.92),rgba(6,34,30,.94))}
 #diag{position:fixed;left:6px;top:50px;margin:0;padding:6px 8px;font:11px/14px ui-monospace,Menlo,Consolas,monospace;color:#d7ffd9;background:rgba(0,0,0,.82);
   border:1px solid #3c7;border-radius:6px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;z-index:9;max-width:calc(100% - 12px);box-sizing:border-box;overflow:hidden}
 #fail{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#050914;
   font-size:17px;line-height:25px;text-align:center;z-index:20}
 [hidden]{display:none!important}
+/* R2: on a short or narrow upright phone the bars slim down so the web gets the room (still nine slots, three rows of three) */
+@media (max-aspect-ratio:1/1) and (max-height:720px),(max-aspect-ratio:1/1) and (max-width:400px){
+  #topbar{padding:2px 4px;gap:3px}#topbar button{height:30px;font-size:11px;white-space:nowrap;letter-spacing:-.01em}#topbar button i{width:6px;height:6px;margin-right:2px}
+  #tray{padding:2px 6px 5px}#trayHead{min-height:14px;padding-bottom:2px}
+  #slots{row-gap:7px;column-gap:13px}.slot{height:32px;border-width:1px;font-size:11px;line-height:12px;border-radius:14px;padding:0 6px}.slot.tight{font-size:11px;line-height:10px}
+}
 /* wide screens (desktop, phone held sideways): the chain tray docks bottom-left so the tall web keeps the full height */
 @media (min-aspect-ratio:1/1){
-  #tray{right:auto;width:330px;border-top-right-radius:12px;background:rgba(5,9,20,.9)}
-  #start{flex-direction:row;flex-wrap:wrap;align-content:space-between;justify-content:center}
-  #startHead{flex:0 0 100%}
-  #doors{max-width:none;justify-content:space-between;padding:0 4%;box-sizing:border-box;align-self:center}
-  .door{flex:0 0 26%;max-width:230px;height:min(190px,46vh)}
-  #start::after{content:"";flex:0 0 100%;height:1px}
+  #tray{left:50%;right:auto;width:min(760px,96vw);transform:translateX(-50%);border-radius:12px 12px 0 0;background:rgba(5,9,20,.9)}
+}
+/* a phone held sideways: slim bars, narrower tray */
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  #topbar{padding:2px 4px;gap:3px}#topbar button{height:30px;font-size:11px}
+  #tray{left:0;transform:none;width:372px;border-radius:0 12px 0 0;padding:2px 6px 5px}#trayHead{min-height:14px;padding-bottom:2px}
+  #slots{row-gap:7px;column-gap:13px}.slot{height:32px;border-width:1px;font-size:11px;line-height:12px;border-radius:14px;padding:0 6px}.slot.tight{font-size:11px;line-height:10px}
 }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="labels"></div>
-<div id="topbar" hidden>
+<div id="topbar">
   <button type="button" data-v="whole">Whole</button>
-  <button type="button" data-v="europe"><i style="background:#6fb6ff"></i>Europe</button>
-  <button type="button" data-v="asia"><i style="background:#5fe0a8"></i>Asia</button>
+  <button type="button" data-v="europe"><i style="background:#6fb6ff"></i>Europe side</button>
+  <button type="button" data-v="asia"><i style="background:#5fe0a8"></i>Asia side</button>
   <button type="button" data-v="sun"><i style="background:#ffb340"></i>Sun</button>
   <button type="button" data-v="explore"><i style="border:1px dashed #b9a8ff;width:7px;height:7px"></i>Explore</button>
-  <button type="button" data-v="doors">Doors</button>
 </div>
-<div id="tray" hidden>
+<div id="tray">
   <div id="trayHead"><span id="chainCount">CHAIN 0/9</span><span id="protoTag" class="ptag">PROTOTYPE — layout test, not the game</span></div>
   <div id="slots"></div>
-</div>
-<div id="start">
-  <div id="startHead"><h1>COLD WAR COSMIC</h1><p>Choose a door</p><div style="text-align:center"><span id="startTag" class="ptag" style="font-size:11px;line-height:13px;color:#ffd166;border:1px solid rgba(255,209,102,.6);border-radius:6px;padding:1px 5px;background:rgba(40,28,4,.6);pointer-events:auto">PROTOTYPE — layout test, not the game</span></div></div>
-  <div id="doors">
-    <button type="button" class="door" id="doorE">EUROPE<small>door</small></button>
-    <button type="button" class="door" id="doorA">ASIA<small>door</small></button>
-  </div>
 </div>
 <pre id="diag" hidden></pre>
 <div id="fail" hidden>This device could not start the 3-D view, so the web cannot be shown here. Please reload the page, or open it in Safari or Chrome.</div>
@@ -126,7 +123,7 @@ body{position:fixed;left:0;top:0}
       Source: Gaia's DESIGN-BRIEF (2026-12-23, sha256 25919645…) §2.2–2.5 and §3.2–3.4,
       with Owen's voice rulings of 2026-12-23 on top (Cuba = central SUN; nine chain slots).
         kind : "sun" | "cap" (shared capstone, the brief's E15) | "E" (Europe) | "A" (Asia)
-               | "X" (exploration, optional) | "C" (Cuba satellite, optional — drawn only with ?sat=1)
+               | "X" (exploration, optional) | "C" (Cuba satellite, optional — ON by default since the 2026-12-23 ruling; ?sat=0 turns them off)
         era  : 1 Origins 1945–53 · 2 The Brink 1954–62 · 3 Détente & Decline 1963–79 · 4 The Endgame 1980–91
                (the brief's era clusters; eras 1–2 sit above the sun's row, 3–4 below it).
                Table order inside a theater = top-to-bottom order in its field.
@@ -136,7 +133,7 @@ body{position:fixed;left:0;top:0}
         short: the brief's OWN short form where its link map uses one (never invented here);
                when absent the full name is shown.
    ===================================================================================== */
-var BUILD="cwc-farview-proto-2";
+var BUILD="cwc-orbital-proto-R2";
 var CHAIN_SLOTS=9;          /* ruling Q1: nine. The ONLY place the chain length is written. */
 var SLOT_COLS=3;            /* slots per row in the tray */
 var WEB=[
@@ -196,69 +193,63 @@ var ERAS=["Origins 1945–53","The Brink 1954–62","Détente & Decline 1963–7
 
 /* =====================================================================================
    2. LAYOUT FUNCTION — positions are COMPUTED from the table, never typed.
-      (The WWII engine had a hand-typed POS table and no layout code.)
-      World units. The sun is the origin. +y is up the screen = earlier.
+      R2 (teacher's ruling 2026-12-23 16:25): a GALAXY. Planets orbit the Cuba sun on rings, like a solar system.
+      Europe = the inner blue orbit, Asia = the outer green orbit, the three Cuba satellites = moons close to the sun,
+      exploration = an outer dashed orbit. TIME RUNS CLOCKWISE round the orbits, each era a sector of the clock,
+      and both roads end at the shared capstone at 6 o'clock. Links are drawn as arcs along the orbits, never as
+      chords through the sun.
    ===================================================================================== */
 var LAY={
-  lanes:[20.5,41],      /* each theater field has two lanes; planets zig-zag between them so names get room */
-  rowPitch:6,           /* one planet per row per field */
-  crisisGap:3.5,        /* extra room at the sun's row: the 1962 line between The Brink and Détente */
   sunR:7.6,
-  titleGap:5.4,         /* field title above the first row */
-  capDrop:0.6, rCap:2.8,/* shared capstone: bottom centre of the required web */
-  beltGap:15.6, beltPitch:13.2, beltCols:4,   /* exploration belt: its own dashed-outlined band below the required web */
-  zWave:3, zExpl:-6,    /* gentle depth */
-  rT:1.7, rSpine:2.1, rX:1.3, rC:1.0
+  rSat:13.5,            /* the three Cuba satellites: moons close round the sun */
+  rE:25, rA:42,         /* Europe's orbit (inner, blue) and Asia's orbit (outer, green) */
+  rX:54,                /* exploration: an outer dashed orbit; its planets sit on the top and bottom arcs, where a phone has room */
+  phi0:205, phi1:515,   /* time runs CLOCKWISE round both orbits like a clock hand: it starts lower-left (about 7 o'clock) and ends lower-right (about 5 o'clock) */
+  phiCap:180,           /* ... and both roads end at the shared capstone, bottom centre (6 o'clock), on the outer orbit */
+  xArc:50,              /* exploration planets spread ±50° about 12 o'clock and about 6 o'clock */
+  rT:1.7, rSpine:2.1, rX0:1.3, rCap:2.8, rC:1.0
 };
 function layoutWeb(web,withSat){
   var bodies=[], by={}, th={E:[],A:[]}, xs=[], cs=[], sun=null, cap=null;
   web.forEach(function(row,i){
     if(row.kind==="C"&&!withSat) return;
     var b={id:row.id,kind:row.kind,name:row.name,label:row.short||row.name,era:row.era||0,xside:row.side||"S",spine:!!row.spine,
-           p:new THREE.Vector3(),r:1,side:0,idx:i,sx:0,sy:0,sr:0,front:false,dim:1};
+           p:new THREE.Vector3(),rad:0,phi:0,r:1,side:0,idx:i,sx:0,sy:0,sr:0,front:false,dim:1,vis:true};
     bodies.push(b); by[b.id]=b;
     if(b.kind==="E"||b.kind==="A") th[b.kind].push(b); else if(b.kind==="X") xs.push(b); else if(b.kind==="C") cs.push(b);
     else if(b.kind==="sun") sun=b; else if(b.kind==="cap") cap=b;
   });
-  var up=function(k){ return th[k].filter(function(b){ return b.era<=2; }); }, dn=function(k){ return th[k].filter(function(b){ return b.era>2; }); };
-  var U=Math.max(up("E").length,up("A").length,1), D=Math.max(dn("E").length,dn("A").length,1), p=LAY.rowPitch, g=LAY.crisisGap/2;
-  var yTop=g+(U-0.5)*p, yBot=-(g+(D-0.5)*p);
-  sun.p.set(0,0,0); sun.r=LAY.sunR;
-  function field(list,y0,y1,s,k0){                       /* spread a field's planets evenly down its rows, alternating lanes */
-    var n=list.length;
-    list.forEach(function(b,i){ var t=n>1?i/(n-1):0.5, inner=((k0+i)%2===1);
-      b.p.set(s*LAY.lanes[inner?0:1],y0+(y1-y0)*t,LAY.zWave*Math.sin((k0+i)*1.9+(s>0?1:0)));
-      b.r=b.spine?LAY.rSpine:LAY.rT; b.side=s; b.inner=inner; }); }
-  field(up("E"),yTop,g+0.5*p,-1,0); field(dn("E"),-(g+0.5*p),yBot,-1,up("E").length);
-  field(up("A"),yTop,g+0.5*p, 1,0); field(dn("A"),-(g+0.5*p),yBot, 1,up("A").length);
-  cap.p.set(0,yBot-LAY.capDrop,0); cap.r=LAY.rCap;
-  /* exploration belt: Europe-side planets fill from the left, shared sky in the middle, Asia from the right */
-  var rank={E:0,S:1,A:2}; xs=xs.map(function(b,i){ return {b:b,i:i}; }).sort(function(a,c){ return (rank[a.b.xside]-rank[c.b.xside])||(a.i-c.i); }).map(function(o){ return o.b; });
-  var cols=Math.max(1,Math.min(LAY.beltCols,xs.length)), rows=Math.ceil(xs.length/cols), xw=LAY.lanes[1]*2-4, by0=cap.p.y-LAY.beltGap, k=0;
-  for(var c=0;c<cols;c++){ var nIn=Math.floor(xs.length/cols)+(c<xs.length%cols?1:0);                /* columns fill top to bottom, left to right; early columns take the spare planets */
-    for(var r=0;r<nIn;r++,k++){ var b=xs[k]; b.p.set(cols>1?(-xw/2+xw*c/(cols-1)):0,by0-r*LAY.beltPitch,LAY.zExpl); b.r=LAY.rX; b.side=b.p.x<-1?-1:(b.p.x>1?1:0); } }
-  var beltDX=cols>1?xw/(cols-1):xw;
-  cs.forEach(function(b,i){ var a=[2.36,1.571,0.785][i%3]+(i>2?0.4:0), R=LAY.sunR*2.0; b.p.set(R*Math.cos(a),R*Math.sin(a)*0.92,1); b.r=LAY.rC; b.side=b.p.x<0?-1:1; });
+  sun.r=LAY.sunR; cap.r=LAY.rCap; cap.rad=LAY.rA; cap.phi=LAY.phiCap;
+  /* each era is a SECTOR of the clock, shared by both orbits; a sector's width follows how crowded its busier orbit is */
+  var n={E:[0,0,0,0],A:[0,0,0,0]}, wts=[], tot=0, k, e;
+  ["E","A"].forEach(function(t){ th[t].forEach(function(b){ n[t][Math.max(1,Math.min(4,b.era))-1]++; }); });
+  for(e=0;e<4;e++){ wts[e]=Math.max(n.E[e]/LAY.rE,1.35*n.A[e]/LAY.rA,0.05);    /* the outer orbit carries the longer names, so it counts for more */ tot+=wts[e]; }
+  var sectors=[], a=LAY.phi0; for(e=0;e<4;e++){ var w=(LAY.phi1-LAY.phi0)*wts[e]/tot; sectors.push({era:e+1,a0:a,a1:a+w}); a+=w; }
+  ["E","A"].forEach(function(t){ var seen=[0,0,0,0];
+    th[t].forEach(function(b){ var e2=Math.max(1,Math.min(4,b.era))-1, s=sectors[e2], cnt=n[t][e2], other=n[t==="E"?"A":"E"][e2], i=seen[e2]++;
+      var f=(i+0.5)/cnt; if(cnt===other&&cnt>0) f=(i+(t==="E"?0.3:0.7))/cnt;           /* equal counts: the two orbits' planets are staggered, never stacked on one spoke */
+      b.rad=t==="E"?LAY.rE:LAY.rA; b.phi=s.a0+(s.a1-s.a0)*f; b.r=b.spine?LAY.rSpine:LAY.rT; }); });
+  /* exploration: Europe-side planets lean left, shared sky top centre, Asia-side lean right; half on the top arc, half on the bottom arc */
+  var rank={E:0,S:1,A:2}, xe=xs.filter(function(b){ return b.xside==="E"; }), xo=xs.filter(function(b){ return b.xside!=="E"; }).sort(function(p,q){ return rank[p.xside]-rank[q.xside]; });
+  var nTop=Math.ceil(xs.length/2), eTop=Math.min(xe.length,Math.floor(nTop/2)), top=xe.slice(0,eTop).concat(xo.slice(0,nTop-eTop)), bot=xe.slice(eTop).concat(xo.slice(nTop-eTop));
+  function arc(list,centre,dir){ var m=list.length; list.forEach(function(b,i){ b.rad=LAY.rX; b.phi=centre+dir*(m>1?(-LAY.xArc+2*LAY.xArc*i/(m-1)):0); b.r=LAY.rX0; }); }
+  arc(top,360,1); arc(bot,180,-1);
+  cs.forEach(function(b,i){ b.rad=LAY.rSat; b.phi=[305,0,55][i%3]+(i>2?90:0);     /* the moons ride the upper arc of their little orbit, leaving the sun's own name room below it */ b.r=LAY.rC; });
   var links=[];
-  LINKS.forEach(function(e){ var a=by[e[0]], c=by[e[1]]; if(!a||!c) return;
-    links.push({a:a,b:c,t:(a.kind==="C"||c.kind==="C")?"sat":((a.kind==="sun"||c.kind==="sun")?"sun":((a.kind==="cap"||c.kind==="cap")?"end":"road"))}); });
-  /* dashed outline of the exploration belt */
-  var outline=[], bx=xw/2+9.5, bt=by0+6.6, bb=by0-(rows-1)*LAY.beltPitch-9.6;
-  if(xs.length){ outline=[new THREE.Vector3(-bx,bt,LAY.zExpl),new THREE.Vector3(bx,bt,LAY.zExpl),new THREE.Vector3(bx,bb,LAY.zExpl),new THREE.Vector3(-bx,bb,LAY.zExpl),new THREE.Vector3(-bx,bt,LAY.zExpl)]; }
-  var R=0; bodies.forEach(function(b){ R=Math.max(R,b.p.length()+b.r); }); outline.forEach(function(v){ R=Math.max(R,v.length()); });
-  var titles=[], T=function(id,tk,label,x,y,z){ titles.push({id:id,kind:"title",tk:tk,label:label,name:label,p:new THREE.Vector3(x,y,z||0),r:0,side:0,sx:0,sy:0,sr:0,front:false}); };
-  var mid=(LAY.lanes[0]+LAY.lanes[1])/2;
-  T("titleE","E",TITLES.E,-mid,yTop+LAY.titleGap); T("titleA","A",TITLES.A,mid,yTop+LAY.titleGap);
-  if(xs.length) T("titleX","X",TITLES.X,0,bt,LAY.zExpl);
-  ERAS.forEach(function(name,i){ var ys=[]; th.E.concat(th.A).forEach(function(b){ if(b.era===i+1) ys.push(b.p.y); }); if(!ys.length) return;
-    var y=ys.reduce(function(a,c){ return a+c; },0)/ys.length, lim=LAY.sunR*2.0; if(Math.abs(y)<lim) y=(i<2?1:-1)*lim;
-    T("era"+(i+1),"era",name,0,y); });
-  return {bodies:bodies,by:by,links:links,outline:outline,sun:sun,cap:cap,th:th,xs:xs,cs:cs,radius:R,titles:titles,yTop:yTop,yBot:yBot,beltDX:beltDX};
+  LINKS.forEach(function(q){ var p1=by[q[0]], p2=by[q[1]]; if(!p1||!p2) return;
+    links.push({a:p1,b:p2,t:(p1.kind==="C"||p2.kind==="C")?"sat":((p1.kind==="sun"||p2.kind==="sun")?"sun":((p1.kind==="cap"||p2.kind==="cap")?"end":"road"))}); });
+  var titles=[], T=function(id,tk,label,rad,phi){ titles.push({id:id,kind:"title",tk:tk,label:label,name:label,p:new THREE.Vector3(),rad:rad,phi:phi,r:0,side:0,sx:0,sy:0,sr:0,front:false,vis:true}); };
+  T("titleE","E",TITLES.E,LAY.rE,180); T("titleA","A",TITLES.A,LAY.rA,196); if(xs.length) T("titleX","X",TITLES.X,LAY.rX,180);      /* the outer orbit's title sits under its lowest point, where the picture has spare room */
+  sectors.forEach(function(s,i){ if(n.E[i]+n.A[i]) T("era"+(i+1),"era",ERAS[i],LAY.rX+9,s.a0+(s.a1-s.a0)*0.22); });     /* an era's caption sits outside the orbits where its sector BEGINS, like the hour marks of a clock */
+  return {bodies:bodies,by:by,links:links,sun:sun,cap:cap,th:th,xs:xs,xTop:top,xBot:bot,cs:cs,radius:LAY.rX*1.9,titles:titles,sectors:sectors};
 }
+/* a point on an orbit: clock angle phi (0 = 12 o'clock, clockwise), radius rad, stretched to an ellipse by KX / KY */
+function polar(rad,phi,out,z){ var q=phi*Math.PI/180; return out.set(rad*Math.sin(q)*KX,rad*Math.cos(q)*KY,z||0); }
 
 /* =====================================================================================
    3. Small helpers: query string, storage that can never collide and never throws
    ===================================================================================== */
+var KX=1, KY=1;
 var Q={}; try{ (location.search||"").replace(/^\?/,"").split("&").forEach(function(kv){ if(!kv) return; var p=kv.split("="); Q[decodeURIComponent(p[0])]=p.length>1?decodeURIComponent(p[1]):"1"; }); }catch(e){}
 var KEY="cwc-proto-";       /* every saved name starts with this game's own prefix (the WWII web uses cw… names) */
 var store={
@@ -271,14 +262,18 @@ var loads="n/a"; try{ var ss=window.sessionStorage, n0=parseInt(ss.getItem(KEY+"
 function $(id){ return document.getElementById(id); }
 function vw(){ var v=window.visualViewport; return Math.max(1,Math.round(v&&v.width?v.width*(v.scale||1):window.innerWidth)); }
 function vh(){ var v=window.visualViewport; return Math.max(1,Math.round(v&&v.height?v.height*(v.scale||1):window.innerHeight)); }
-function failPlain(){ $("fail").hidden=false; $("start").hidden=true; $("topbar").hidden=true; $("tray").hidden=true; }
+function failPlain(){ $("fail").hidden=false; $("topbar").hidden=true; $("tray").hidden=true; }
 
 /* ?full=1 shows every planet's full brief name instead of the brief's short form (a readability stress test) */
 if(Q.full){ WEB.forEach(function(r){ delete r.short; }); }
 
 if(!window.THREE){ failPlain(); return; }
 var THREE=window.THREE;
-var G=layoutWeb(WEB,!!Q.sat), B=G.bodies;
+var G=layoutWeb(WEB,Q.sat!=="0"), B=G.bodies;
+/* R2: the orbits STRETCH into ellipses to fill the free part of the screen (tall on an upright phone, wide on a desktop) */
+function placeAll(){ B.concat(G.titles).forEach(function(b){ if(b.kind==="sun"){ b.p.set(0,0,0); return; } polar(b.rad,b.phi,b.p,b.kind==="X"||b.tk==="X"?-2:0); }); }
+placeAll();
+
 
 /* =====================================================================================
    4. Renderer. If WebGL cannot start, show a plain message instead of a blank page.
@@ -348,7 +343,7 @@ planets.forEach(function(b,i){ b.inst=i; var c=COL[b.kind]||COL.cap, j=((i*37)%1
   b.col=[Math.min(1,c[0]*(1+0.30*j)),Math.min(1,c[1]*(1-0.16*j)),Math.min(1,c[2]*(1+0.10*j))]; b.tilt=0.5*Math.sin(i*2.3); b.spin=0.12+0.07*((i*13)%7)/7; });
 function writeMatrices(t){ for(var i=0;i<planets.length;i++){ var b=planets[i];
     qTilt.setFromAxisAngle(AX_Z,b.tilt); qSpin.setFromAxisAngle(AX_Y,t*b.spin+i); dummy.quaternion.multiplyQuaternions(qTilt,qSpin);
-    dummy.position.copy(b.p); dummy.scale.set(b.r,b.r,b.r); dummy.updateMatrix(); pMesh.setMatrixAt(i,dummy.matrix); }
+    var sc=b.vis?b.r:0.0001; dummy.position.copy(b.p); dummy.scale.set(sc,sc,sc); dummy.updateMatrix(); pMesh.setMatrixAt(i,dummy.matrix); }
   pMesh.instanceMatrix.needsUpdate=true; }
 writeMatrices(0);
 
@@ -356,12 +351,16 @@ writeMatrices(0);
 var xs=B.filter(function(b){ return b.kind==="X"||b.kind==="C"; });
 var ringMesh=new THREE.InstancedMesh(new THREE.RingGeometry(1.45,2.15,28),new THREE.MeshBasicMaterial({color:0xcfc4ff,transparent:true,opacity:0.6,side:THREE.DoubleSide,depthWrite:false}),Math.max(1,xs.length));
 ringMesh.count=xs.length; ringMesh.frustumCulled=false;
-xs.forEach(function(b,i){ dummy.position.copy(b.p); dummy.quaternion.setFromEuler(new THREE.Euler(1.15,0.25+0.2*Math.sin(i*3),0)); dummy.scale.set(b.r,b.r,b.r); dummy.updateMatrix(); ringMesh.setMatrixAt(i,dummy.matrix); });
+var ringEuler=new THREE.Euler();
+function writeRings(){ xs.forEach(function(b,i){ var sc=b.vis?b.r:0.0001; dummy.position.copy(b.p); dummy.quaternion.setFromEuler(ringEuler.set(1.15,0.25+0.2*Math.sin(i*3),0)); dummy.scale.set(sc,sc,sc); dummy.updateMatrix(); ringMesh.setMatrixAt(i,dummy.matrix); }); ringMesh.instanceMatrix.needsUpdate=true; }
+writeRings();
 scene.add(ringMesh);
 
 /* glow halos: one Points draw call, no texture */
 var haloGeo=new THREE.BufferGeometry(), haloCol=new Float32Array(planets.length*3), haloPos=new Float32Array(planets.length*3), haloSize=new Float32Array(planets.length);
-planets.forEach(function(b,i){ haloPos[i*3]=b.p.x; haloPos[i*3+1]=b.p.y; haloPos[i*3+2]=b.p.z; haloSize[i]=b.r*(b.kind==="cap"?5.2:((b.kind==="X"||b.kind==="C")?2.6:(b.spine?4.2:3.4))); });
+function writeHaloPos(){ planets.forEach(function(b,i){ haloPos[i*3]=b.p.x; haloPos[i*3+1]=b.p.y; haloPos[i*3+2]=b.p.z; }); if(haloGeo.attributes.position) haloGeo.attributes.position.needsUpdate=true; }
+writeHaloPos();
+planets.forEach(function(b,i){ haloSize[i]=b.r*(b.kind==="cap"?5.2:((b.kind==="X"||b.kind==="C")?2.6:(b.spine?4.2:3.4))); });
 haloGeo.setAttribute("position",new THREE.BufferAttribute(haloPos,3)); haloGeo.setAttribute("color",new THREE.BufferAttribute(haloCol,3)); haloGeo.setAttribute("aSize",new THREE.BufferAttribute(haloSize,1));
 var haloMat=new THREE.ShaderMaterial({uniforms:{uScale:{value:1}},vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
   vertexShader:"attribute float aSize; uniform float uScale; varying vec3 vC; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=aSize*uScale/-mv.z; }",
@@ -369,45 +368,79 @@ var haloMat=new THREE.ShaderMaterial({uniforms:{uScale:{value:1}},vertexColors:t
 var halos=new THREE.Points(haloGeo,haloMat); halos.frustumCulled=false; halos.renderOrder=2; scene.add(halos);
 
 /* per-view emphasis: which bodies are bright in which framed view */
+/* R2: a body is drawn in a framed view only if that view also NAMES it. Whole = everything; a door view = that theater,
+   the sun, its satellites and the capstone; Sun view = the sun and the neighbours wholly in frame; Exploration = the band, capstone, sun. */
+function viewShows(view,b){
+  if(view==="whole") return true;
+  if(b.kind==="sun"||b.kind==="cap") return true;
+  if(view==="europe") return b.kind==="E"||b.kind==="C";
+  if(view==="asia") return b.kind==="A"||b.kind==="C";
+  if(view==="explore") return b.kind==="X";
+  if(view==="sun") return !!(poses.sun&&poses.sun.set&&poses.sun.set[b.id]);
+  return true; }
 function applyDim(view){
-  planets.forEach(function(b,i){ var d=1, opt=(b.kind==="X"||b.kind==="C");
-    if(view==="europe") d=(b.kind==="A")?0.42:(opt?0.4:1);
-    else if(view==="asia") d=(b.kind==="E")?0.42:(opt?0.4:1);
-    else if(view==="explore") d=(b.kind==="X")?1.25:(b.kind==="cap"?0.8:0.36);
-    else d=opt?0.85:1;
+  B.forEach(function(b){ b.vis=viewShows(view,b); });
+  planets.forEach(function(b,i){ var opt=(b.kind==="X"||b.kind==="C"), d=opt?(view==="explore"?1.25:0.85):1;
     b.dim=d; tmpC.setRGB(Math.min(1,b.col[0]*d),Math.min(1,b.col[1]*d),Math.min(1,b.col[2]*d)); pMesh.setColorAt(i,tmpC);
-    var hd=d*(opt?0.6:1); haloCol[i*3]=b.col[0]*hd; haloCol[i*3+1]=b.col[1]*hd; haloCol[i*3+2]=b.col[2]*hd; });
+    var hd=b.vis?d*(opt?0.6:1):0; haloCol[i*3]=b.col[0]*hd; haloCol[i*3+1]=b.col[1]*hd; haloCol[i*3+2]=b.col[2]*hd; });
   pMesh.instanceColor.needsUpdate=true; haloGeo.attributes.color.needsUpdate=true;
-  ringMesh.material.opacity=(view==="explore")?0.9:((view==="europe"||view==="asia")?0.3:0.6);
+  ringMesh.material.opacity=(view==="explore")?0.9:0.6;
+  writeMatrices(performance.now()*0.001); writeRings(); if(typeof paintLinks==="function") paintLinks(view);
 }
 
-/* ---------- links: ONE mesh of flat ribbons for the whole link map (the WWII web used four tubes + two pulses per link, each its own object) ---------- */
+/* ---------- links, orbits and era ticks: ONE mesh of flat ribbons (the WWII web used four tubes + two pulses per link, each its own object).
+   R2: a link between two planets is an ARC that follows the orbits round the sun (a long link runs a little inside the ring, a short one hugs it),
+   so nothing is drawn as a chord through the sun. Only the sun's own four roads (and its moons' tethers) run straight in. ---------- */
 var hotLinks=G.links.filter(function(l){ return l.t==="sun"||l.t==="end"; });
-(function(){
+var linkMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+linkMesh.frustumCulled=false; linkMesh.renderOrder=1; scene.add(linkMesh);
+var linkBase=null, linkCol=null, sceneryV0=0;
+function linkPath(l){ var a=l.a, b=l.b, pts=[], i, n;
+  if(a.kind==="sun"||b.kind==="sun"||l.t==="sat"){ var o=a.kind==="sun"?b:a, s=a.kind==="sun"?a:b, r0=(s.kind==="sun"?LAY.sunR*1.02:s.rad);
+    if(s.kind==="sun"){ pts.push(polar(r0,o.phi,new THREE.Vector3()),polar(o.rad,o.phi,new THREE.Vector3())); if(a!==s) pts.reverse(); return pts; }
+    pts.push(a.p.clone(),b.p.clone()); return pts; }
+  var d=((b.phi-a.phi)%360+540)%360-180, span=Math.abs(d); n=Math.max(2,Math.ceil(span/7));
+  var mean=(a.rad+b.rad)/2, bulge=(a.rad!==b.rad)?0.7:-mean*(0.03+0.14*span/180);                 /* inward bow grows with the span, so parallel links fan out instead of piling on the ring */
+  for(i=0;i<=n;i++){ var t=i/n, u=t;
+    if(a.rad!==b.rad&&span>40){ var t0=1-32/span; u=t<t0?0:(t-t0)/(1-t0); u=u*u*(3-2*u); if(b.kind!=="cap"&&a.kind==="cap") u=1-u; }       /* a road to the capstone rides its own orbit and only steps across to the capstone over the last stretch, so the roads do not funnel */
+    pts.push(polar(a.rad+(b.rad-a.rad)*u+bulge*Math.sin(Math.PI*t),a.phi+d*t,new THREE.Vector3())); }
+  return pts; }
+function buildLinks(){
   var pos=[], col=[], idx=[];
   function quad(a,b,w,ca,cb){ var dx=b.x-a.x, dy=b.y-a.y, len=Math.sqrt(dx*dx+dy*dy)||1, nx=-dy/len*w*0.5, ny=dx/len*w*0.5, o=pos.length/3;
     pos.push(a.x+nx,a.y+ny,a.z, a.x-nx,a.y-ny,a.z, b.x+nx,b.y+ny,b.z, b.x-nx,b.y-ny,b.z);
     col.push(ca[0],ca[1],ca[2], ca[0],ca[1],ca[2], cb[0],cb[1],cb[2], cb[0],cb[1],cb[2]); idx.push(o,o+1,o+2, o+1,o+3,o+2); }
   function mul(c,k){ return [c[0]*k,c[1]*k,c[2]*k]; }
-  function dashes(a,b,w,c,step){ var n=Math.max(2,Math.round(a.distanceTo(b)/step)); for(var i=0;i<n;i++) quad(new THREE.Vector3().lerpVectors(a,b,i/n),new THREE.Vector3().lerpVectors(a,b,(i+0.5)/n),w,c,c); }
-  var HOT=[1.0,0.55,0.12], WHITE=[1,0.97,0.85];
-  var A=new THREE.Vector3(), Bv=new THREE.Vector3(), D=new THREE.Vector3();
-  G.links.forEach(function(l){
-    D.copy(l.b.p).sub(l.a.p); var len=D.length(); D.multiplyScalar(1/len);
-    A.copy(l.a.p).addScaledVector(D,l.a.r*(l.a.kind==="sun"?1.02:1.25)); Bv.copy(l.b.p).addScaledVector(D,-l.b.r*(l.b.kind==="sun"?1.02:1.25));
-    l.A=A.clone(); l.B=Bv.clone();
-    var ca=COL[l.a.kind]||COL.cap, cb=COL[l.b.kind]||COL.cap;
-    if(l.t==="road") quad(A,Bv,0.34,mul(ca,0.30),mul(cb,0.30));                 /* ordinary links: thin and quiet, so 80 of them do not bury the names */
-    else if(l.t==="sun") quad(A,Bv,1.0,l.a.kind==="sun"?HOT:mul(ca,0.75),l.b.kind==="sun"?HOT:mul(cb,0.75));   /* roads into / out of the sun: hot and wide */
-    else if(l.t==="end") quad(A,Bv,0.8,mul(ca,0.7),WHITE);                      /* roads into the shared capstone */
-    else dashes(A,Bv,0.3,mul(COL.C,0.5),1.4);
-  });
-  var oc=mul(COL.X,0.5);
-  for(var i=0;i+1<G.outline.length;i++) dashes(G.outline[i],G.outline[i+1],0.36,oc,2.4);   /* dashed outline of the exploration belt */
-  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx);
-  var m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
-  m.frustumCulled=false; m.renderOrder=1; scene.add(m);
-})();
+  function mix(c,d,t){ return [c[0]+(d[0]-c[0])*t,c[1]+(d[1]-c[1])*t,c[2]+(d[2]-c[2])*t]; }
+  var HOT=[1.0,0.55,0.12], WHITE=[1,0.97,0.85], tmp=new THREE.Vector3(), tmp2=new THREE.Vector3();
+  G.links.forEach(function(l){ var pts=linkPath(l), n=pts.length-1, i; l.pts=pts; l.v0=pos.length/3;
+    var ca=COL[l.a.kind]||COL.cap, cb=COL[l.b.kind]||COL.cap, c0, c1, w;
+    if(l.t==="road"){ c0=mul(ca,0.30); c1=mul(cb,0.30); w=0.34; }            /* ordinary links: thin and quiet, so 80 of them do not bury the names */
+    else if(l.t==="sun"){ c0=l.a.kind==="sun"?HOT:mul(ca,0.75); c1=l.b.kind==="sun"?HOT:mul(cb,0.75); w=1.0; }   /* the sun's own roads: hot and wide */
+    else if(l.t==="end"){ c0=mul(ca,0.7); c1=WHITE; w=0.8; }                 /* roads into the shared capstone */
+    else { c0=c1=mul(COL.C,0.5); w=0.3; }
+    if(l.t==="sat"){ for(i=0;i<4;i++) quad(tmp.lerpVectors(pts[0],pts[1],i/4).clone(),tmp2.lerpVectors(pts[0],pts[1],(i+0.5)/4).clone(),w,c0,c0); }
+    else for(i=0;i<n;i++) quad(pts[i],pts[i+1],w,mix(c0,c1,i/n),mix(c0,c1,(i+1)/n));
+    l.v1=pos.length/3; });
+  /* scenery: the orbits themselves, and a tick across the orbits where each era begins */
+  sceneryV0=pos.length/3;
+  function ring(rad,c,w,dash,z){ var N=96, i, p=[]; for(i=0;i<=N;i++) p.push(polar(rad,i*360/N,new THREE.Vector3(),z)); for(i=0;i<N;i++) if(!dash||i%2===0) quad(p[i],p[i+1],w,c,c); }
+  ring(LAY.rE,mul(COL.E,0.34),0.3,false,0); ring(LAY.rA,mul(COL.A,0.30),0.3,false,0); if(G.cs.length) ring(LAY.rSat,mul(COL.C,0.28),0.2,false,0);
+  if(G.xs.length) ring(LAY.rX,mul(COL.X,0.5),0.36,true,-2);
+  G.sectors.forEach(function(s){ [LAY.rE,LAY.rA].forEach(function(rr){ quad(polar(rr-1.6,s.a0,new THREE.Vector3()),polar(rr+1.6,s.a0,new THREE.Vector3()),0.3,[0.5,0.52,0.6],[0.5,0.52,0.6]); }); });     /* a small notch on each orbit where an era begins, like the hour marks of a clock */
+  var g=new THREE.BufferGeometry(); linkBase=new Float32Array(col); linkCol=new Float32Array(col);
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.BufferAttribute(linkCol,3)); g.setIndex(idx);
+  linkMesh.geometry.dispose(); linkMesh.geometry=g;
+}
+/* a link is lit only when both its ends are drawn in this view (the orbits and era ticks are scenery and stay) */
+function paintLinks(view){ if(!linkCol) return; var k;
+  G.links.forEach(function(l){ var f=((l.a.vis&&l.b.vis)||(view==="sun"&&l.t==="sun"))?1:0; l.on=!!f;      /* in the Sun view the sun's own roads stay lit even where they run off the frame */
+    for(k=l.v0*3;k<l.v1*3;k++) linkCol[k]=linkBase[k]*f; });
+  linkMesh.geometry.attributes.color.needsUpdate=true;
+  if(typeof pulseCol!=="undefined"){ hotLinks.forEach(function(l,j){ var f=l.on?1:0; pulseCol[j*3]=f; pulseCol[j*3+1]=0.9*f; pulseCol[j*3+2]=0.7*f; }); pulseGeo.attributes.color.needsUpdate=true; }
+}
+buildLinks();
+function applyStretch(kx,ky){ KX=kx; KY=ky; placeAll(); writeHaloPos(); buildLinks(); }
 
 /* pulses run along the roads that touch the sun and the capstone (one Points draw call; off in low power) */
 var roadLinks=hotLinks;
@@ -416,8 +449,8 @@ roadLinks.forEach(function(l,i){ pulseCol[i*3]=1; pulseCol[i*3+1]=0.9; pulseCol[
 pulseGeo.setAttribute("position",new THREE.BufferAttribute(pulsePos,3)); pulseGeo.setAttribute("color",new THREE.BufferAttribute(pulseCol,3));
 var pulseSize=new Float32Array(roadLinks.length); for(var pi=0;pi<pulseSize.length;pi++) pulseSize[pi]=2.4; pulseGeo.setAttribute("aSize",new THREE.BufferAttribute(pulseSize,1));
 var pulses=new THREE.Points(pulseGeo,haloMat); pulses.frustumCulled=false; pulses.renderOrder=3; pulses.visible=!low; scene.add(pulses);
-function movePulses(t){ for(var i=0;i<roadLinks.length;i++){ var l=roadLinks[i], f=(t*0.22+i*0.37)%1;
-    pulsePos[i*3]=l.A.x+(l.B.x-l.A.x)*f; pulsePos[i*3+1]=l.A.y+(l.B.y-l.A.y)*f; pulsePos[i*3+2]=l.A.z+(l.B.z-l.A.z)*f+0.3; }
+function movePulses(t){ for(var i=0;i<roadLinks.length;i++){ var l=roadLinks[i], p=l.pts, n=p.length-1, f=((t*0.22+i*0.37)%1)*n, k=Math.min(n-1,Math.floor(f)), u=f-k;
+    pulsePos[i*3]=p[k].x+(p[k+1].x-p[k].x)*u; pulsePos[i*3+1]=p[k].y+(p[k+1].y-p[k].y)*u; pulsePos[i*3+2]=0.3; }
   pulseGeo.attributes.position.needsUpdate=true; }
 
 /* =====================================================================================
@@ -517,33 +550,42 @@ function fitPose(items,yaw,pitch,rect,pad){
   return {tgt:tgt,yaw:yaw,pitch:pitch,dist:D,ox:ox,oy:oy,fitOk:D<DMAX*0.999};
 }
 function gameRect(){
-  var tb=$("topbar").getBoundingClientRect(), tr=$("tray").getBoundingClientRect(), wide=W>=H;
-  if(!wide) return {x0:0,y0:tb.bottom,x1:W,y1:tr.top};
-  var x0=tr.right+6, sym=(W-2*x0)>=380;         /* keep the web centred on a wide screen when there is room */
-  return {x0:x0,y0:tb.bottom,x1:sym?W-x0:W-6,y1:H-6};
-}
-function startRect(){
-  var hd=$("startHead").getBoundingClientRect(), dE=$("doorE").getBoundingClientRect(), dA=$("doorA").getBoundingClientRect();
-  if(W>=H) return {x0:dE.right+8,y0:hd.bottom+4,x1:dA.left-8,y1:H-10};
-  return {x0:0,y0:hd.bottom+4,x1:W,y1:dE.top-6};
+  var tb=$("topbar").getBoundingClientRect(), tr=$("tray").getBoundingClientRect();
+  if(W<H||(tr.left+tr.right)/2>W*0.3) return {x0:0,y0:tb.bottom,x1:W,y1:tr.top};      /* upright phone, or a desktop: the tray is a strip below the galaxy */
+  return {x0:tr.right+6,y0:tb.bottom,x1:W-6,y1:H-6};                                   /* phone held sideways: the tray sits bottom-left, the galaxy beside it */
 }
 function ball(p,r){ return {p:p,r:r}; }
-var VIEWS=["whole","europe","asia","sun","explore"], poses={}, startPose=null;
+var VIEWS=["whole","europe","asia","sun","explore"], poses={};
+var fontClass="";
+var PAD={l:46,r:46,t:30,b:32};          /* room kept round the outer orbits for their names */
 function computePoses(){
-  var r=gameRect(), all=B.map(function(b){ return ball(b.p,b.r); }).concat(G.outline.map(function(v){ return ball(v,0); })).concat(G.titles.filter(function(t){ return t.tk==="E"||t.tk==="A"; }).map(function(t){ return ball(t.p,1.6); }));
-  var sunBall=ball(G.sun.p,G.sun.r*1.9), capB=ball(G.cap.p,G.cap.r), padW={l:8,r:8,t:4,b:6};
-  poses.whole=fitPose(all.concat([sunBall]),0,-0.05,r,padW);
-  var side=function(k,yaw){ var list=G.th[k].map(function(b){ return ball(b.p,b.r); }); return fitPose(list.concat([sunBall,capB]),yaw,0.05,r,{l:k==="E"?40:16,r:k==="A"?40:16,t:26,b:34}); };
-  poses.europe=side("E",-0.5); poses.asia=side("A",0.5);
-  var near=[ball(G.sun.p,G.sun.r*(W<H?3.0:2.6))]; G.cs.forEach(function(b){ near.push(ball(b.p,b.r*3)); });
+  var r=gameRect(), rw=r.x1-r.x0, rh=r.y1-r.y0;
+  /* 1. stretch the orbits into ellipses that fill the free area */
+  var w=Math.max(60,rw-PAD.l-PAD.r), h=Math.max(60,rh-PAD.t-PAD.b), yx=G.xs.length?LAY.rX:LAY.rA+4, s0=Math.min(w/(2*LAY.rA),h/(2*yx));
+  var kx=Math.max(1,Math.min(1.9,w/(s0*2*LAY.rA))), ky=Math.max(1,Math.min(1.36,h/(s0*2*yx)));      /* orbits stay round-ish: never more than about a third taller than wide on a phone */
+  if(Math.abs(kx-KX)>0.004||Math.abs(ky-KY)>0.004) applyStretch(kx,ky);
+  /* 2. fit each framed view */
+  var all=B.map(function(b){ return ball(b.p,b.r); }), sunBall=ball(G.sun.p,G.sun.r*1.6), capB=ball(G.cap.p,G.cap.r);
+  poses.whole=fitPose(all,0,0,r,{l:PAD.l-4,r:PAD.r-4,t:PAD.t-4,b:PAD.b-4});
+  var side=function(k,yaw){ var list=G.th[k].map(function(b){ return ball(b.p,b.r); }); return fitPose(list.concat([sunBall,capB]),yaw,0.06,r,{l:PAD.l,r:PAD.r,t:PAD.t,b:PAD.b+6}); };
+  poses.europe=side("E",-0.30); poses.asia=side("A",0.30);
+  var near=[ball(G.sun.p,G.sun.r*(W<H?3.0:2.6))]; G.cs.forEach(function(b){ near.push(ball(b.p,b.r*5)); });
   poses.sun=fitPose(near,0,-0.10,r,{l:4,r:4,t:24,b:30});
-  var belt=G.xs.map(function(b){ return ball(b.p,b.r); }).concat(G.outline.map(function(v){ return ball(v,0); })).concat([capB,ball(G.sun.p,G.sun.r*1.5)]);      /* the belt, with the capstone and the sun still in frame as anchors */
-  poses.explore=fitPose(belt.length>2?belt:all,0,0.14,r,{l:10,r:10,t:14,b:12});
-  startPose=fitPose([ball(G.sun.p,G.sun.r*3.0)],0,-0.05,startRect(),{l:6,r:6,t:6,b:6});
+  /* Sun view draws the sun, its satellites, and only the neighbours that sit wholly in frame with room for a name */
+  (function(){ var p=poses.sun, d=dirOf(p.yaw,p.pitch,new V3()), q={x:0,y:0,z:0}, set={}; setOffset(scratch,p.ox,p.oy);
+    scratch.position.copy(p.tgt).addScaledVector(d,p.dist); scratch.up.set(0,1,0); scratch.lookAt(p.tgt); scratch.updateMatrixWorld(true); scratch.matrixWorldInverse.copy(scratch.matrixWorld).invert();
+    B.forEach(function(b){ if(b.kind==="sun"||b.kind==="C"){ set[b.id]=1; return; } if(b.kind==="X") return; project(scratch,b.p,q); if(q.z<=1) return; var rp=b.r*pxPerUnit(q.z);
+      if(q.x-rp>r.x0+30&&q.x+rp<r.x1-30&&q.y-rp>r.y0+20&&q.y+rp<r.y1-24) set[b.id]=1; }); p.set=set; })();
+  var belt=G.xs.map(function(b){ return ball(b.p,b.r); }).concat([capB,sunBall]);
+  poses.explore=fitPose(belt.length>2?belt:all,0,0.10,r,{l:PAD.l-4,r:PAD.r-4,t:PAD.t,b:PAD.b});
+  /* 3. type size follows the scale of the whole view: 12 px names on a roomy screen, 11 px (slimmer) on a tighter one; 11 px is the floor for every label */
+  var ppu=pxPerUnit(poses.whole.dist), fc=ppu>=3.9?"":"f11";
+  if(fc!==fontClass&&labs.length){ fontClass=fc; labLayer.className=fc; measureLabels(); }
+  fontClass=fc;
 }
-var mode="start", view="whole", cur={tgt:new V3(),dir:new V3(0,0,1),dist:100,ox:0,oy:0}, tw=null, look={yaw:0,pitch:0,zoom:1}, moving=true, settleAt=0;
-var LOOK={yaw:0.24,pitch:0.15,zmin:0.85,zmax:1.2};        /* gentle look-around only: about ±14° / ±9°, zoom 0.85–1.2 */
-function poseNow(){ return mode==="start"?startPose:poses[view]; }
+var mode="game", view="whole", cur={tgt:new V3(),dir:new V3(0,0,1),dist:100,ox:0,oy:0}, tw=null, look={yaw:0,pitch:0,zoom:1}, moving=true, settleAt=0;
+var LOOK={yaw:0.20,pitch:0.13,zmin:0.88,zmax:1.15};        /* gentle look-around only: about ±11° / ±7°, zoom 0.88–1.15 */
+function poseNow(){ return poses[view]; }
 function goPose(p,ms){ var d=dirOf(p.yaw,p.pitch,new V3());
   if(!ms){ cur.tgt.copy(p.tgt); cur.dir.copy(d); cur.dist=p.dist; cur.ox=p.ox; cur.oy=p.oy; tw=null; }
   else tw={t0:performance.now(),ms:ms,a:{tgt:cur.tgt.clone(),dir:cur.dir.clone(),dist:cur.dist,ox:cur.ox,oy:cur.oy},b:{tgt:p.tgt.clone(),dir:d,dist:p.dist,ox:p.ox,oy:p.oy}};
@@ -553,13 +595,12 @@ function applyCamera(now){
     cur.tgt.lerpVectors(tw.a.tgt,tw.b.tgt,e); cur.dir.lerpVectors(tw.a.dir,tw.b.dir,e).normalize(); cur.dist=tw.a.dist+(tw.b.dist-tw.a.dist)*e;
     cur.ox=tw.a.ox+(tw.b.ox-tw.a.ox)*e; cur.oy=tw.a.oy+(tw.b.oy-tw.a.oy)*e; if(k>=1){ tw=null; settleAt=now; } moving=true; }
   var yaw=Math.atan2(cur.dir.x,cur.dir.z)+look.yaw, pitch=Math.asin(Math.max(-1,Math.min(1,cur.dir.y)))+look.pitch;
-  if(mode==="start") yaw+=0.05*Math.sin(now*0.0003);
   dirOf(yaw,pitch,tDir); cam.position.copy(cur.tgt).addScaledVector(tDir,cur.dist/look.zoom); cam.up.set(0,1,0); cam.lookAt(cur.tgt);
   setOffset(cam,cur.ox,cur.oy); cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   if(sunCorona) sunCorona.quaternion.copy(cam.quaternion);
 }
 var pj={x:0,y:0,z:0};
-function projectBodies(){ var i,b; for(i=0;i<B.length;i++){ b=B[i]; project(cam,b.p,pj); b.front=pj.z>1; b.sx=pj.x; b.sy=pj.y; b.sr=b.front?b.r*pxPerUnit(pj.z):0; }
+function projectBodies(){ var i,b; for(i=0;i<B.length;i++){ b=B[i]; project(cam,b.p,pj); b.front=pj.z>1; b.sx=pj.x; b.sy=pj.y; b.sr=b.front?b.r*pxPerUnit(pj.z):0; b.side=b.p.x<-0.5?-1:1; }
   for(i=0;i<G.titles.length;i++){ b=G.titles[i]; project(cam,b.p,pj); b.front=pj.z>1; b.sx=pj.x; b.sy=pj.y; } }
 
 /* =====================================================================================
@@ -575,20 +616,33 @@ function splitThree(text){ var w=text.split(" "); if(w.length<3) return null; va
   for(var i=1;i<w.length-1;i++) for(var j=i+1;j<w.length;j++){ var a=w.slice(0,i).join(" "), b=w.slice(i,j).join(" "), c=w.slice(j).join(" "), m=Math.max(a.length,b.length,c.length); if(!best||m<best.m) best={v:[a,b,c],m:m}; }
   return best.v; }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+var leadSvg=null;
 function buildLabels(){
+  leadSvg=document.createElementNS("http://www.w3.org/2000/svg","svg"); leadSvg.setAttribute("id","leaders"); labLayer.parentNode.insertBefore(leadSvg,labLayer);
   B.concat(G.titles).forEach(function(b){
     var el=document.createElement("div"); el.className="lab k"+b.kind+(b.kind==="title"?" t"+b.tk:""); el.setAttribute("data-id",b.id);
     var forms=[{html:esc(b.label)}], two=b.label.length>9?splitTwo(b.label):null, three=b.label.length>22?splitThree(b.label):null;
     if(two) forms.push({html:esc(two[0])+"<br>"+esc(two[1])}); if(three) forms.push({html:three.map(esc).join("<br>")});
     labLayer.appendChild(el);
-    forms.forEach(function(f){ el.innerHTML=f.html; f.w=Math.ceil(el.offsetWidth); f.h=Math.ceil(el.offsetHeight); });
-    el.innerHTML=forms[0].html;
-    var L={b:b,el:el,forms:forms,form:0,cand:-1,on:false,dx:0,dy:0,x:0,y:0,w:forms[0].w,h:forms[0].h}; labs.push(L); labBy[b.id]=L; });
+    var ln=document.createElementNS("http://www.w3.org/2000/svg","line"); ln.setAttribute("class","k"+b.kind); ln.style.display="none"; leadSvg.appendChild(ln);
+    var L={b:b,el:el,ln:ln,forms:forms,form:0,cand:-1,on:false,lead:false,dx:0,dy:0,x:0,y:0,w:0,h:0}; labs.push(L); labBy[b.id]=L; });
+  measureLabels();
 }
-function hideLabels(){ for(var i=0;i<labs.length;i++){ if(labs[i].on){ labs[i].on=false; labs[i].el.classList.remove("on"); } } }
+function measureLabels(){ labs.forEach(function(L){ L.forms.forEach(function(f){ L.el.innerHTML=f.html; f.w=Math.ceil(L.el.offsetWidth); f.h=Math.ceil(L.el.offsetHeight); });
+    L.el.innerHTML=L.forms[L.form].html; L.cand=-1; L.w=L.forms[L.form].w; L.h=L.forms[L.form].h; }); }
+function drawLeader(L){ var ln=L.ln; if(!L.on||!L.lead){ if(ln.style.display!=="none") ln.style.display="none"; return; }
+  var b=L.b, nx=Math.max(L.x,Math.min(b.sx,L.x+L.w)), ny=Math.max(L.y,Math.min(b.sy,L.y+L.h)), dx=nx-b.sx, dy=ny-b.sy, d=Math.sqrt(dx*dx+dy*dy)||1;
+  ln.setAttribute("x1",(b.sx+dx/d*(b.sr+1)).toFixed(1)); ln.setAttribute("y1",(b.sy+dy/d*(b.sr+1)).toFixed(1)); ln.setAttribute("x2",nx.toFixed(1)); ln.setAttribute("y2",ny.toFixed(1)); ln.style.display=""; }
+function hideLabels(){ for(var i=0;i<labs.length;i++){ if(labs[i].on){ labs[i].on=false; labs[i].el.classList.remove("on"); } labs[i].ln.style.display="none"; } }
 var GAPS=[2,7];
-function candRect(L,f,ci,out){ var b=L.b, w=L.forms[f].w, h=L.forms[f].h, r=b.sr, g=GAPS[ci>=11?1:0]+(b.kind==="sun"?r*(ci>=11?0.85:0.42):0), k=ci%11, x, y, s=b.side<0?-1:1;
-  if(b.kind==="title"){ x=b.sx-w/2+(k===1?-12:k===2?12:0); y=b.sy-h/2+(k>2?(k%2?-1:1)*4*(k-2):0); }
+var LEAD0=22, NLD=12, LDIST=[12,24,38,56,78], NCAND=22+12*5;        /* spots 22..45 stand off from the planet on a short leader line: 12 directions x 5 distances */
+function candRect(L,f,ci,out){ var b=L.b, w=L.forms[f].w, h=L.forms[f].h, r=b.sr;
+  if(ci>=LEAD0&&b.kind!=="title"){ var a=((ci-LEAD0)%NLD)*0.5236+0.2618, dd=r+LDIST[Math.floor((ci-LEAD0)/NLD)], ca=Math.cos(a), sa=Math.sin(a);
+    out.x=b.sx+ca*(dd+w/2*Math.abs(ca))-w/2; out.y=b.sy+sa*(dd+h/2*Math.abs(sa))-h/2; out.w=w; out.h=h; return out; }
+  return candNear(L,f,ci,out); }
+function candNear(L,f,ci,out){ var b=L.b, w=L.forms[f].w, h=L.forms[f].h, r=b.sr, g=GAPS[ci>=11?1:0]+(b.kind==="sun"?r*(ci>=11?0.85:0.42):0), k=ci%11, x, y, s=b.side<0?-1:1;
+  if(b.kind==="title"){ var off=(ci%2?-1:1)*Math.ceil(ci/2)*(b.tk==="X"?7:9), q=polar(b.rad,b.phi+off,tC,0), pr2={x:0,y:0,z:0}; project(cam,q,pr2);        /* an orbit's title slides ALONG its own orbit until it finds a clear stretch */
+    x=pr2.x-w/2; y=pr2.y-h/2+(b.tk==="X"?(Math.cos((b.phi+off)*Math.PI/180)>0?-h*0.5-3:h*0.5+3):0); }
   else switch(k){
     case 0: x=b.sx-w/2; y=b.sy+r+g; break;                 /* below */
     case 1: x=b.sx-w/2; y=b.sy-r-g-h; break;               /* above */
@@ -603,75 +657,130 @@ function candRect(L,f,ci,out){ var b=L.b, w=L.forms[f].w, h=L.forms[f].h, r=b.sr
     default: x=b.sx+(s<0?-r*0.7-g-w:r*0.7+g); y=b.sy-r*0.7-g-h+2; }
   out.x=x; out.y=y; out.w=w; out.h=h; return out; }
 function rectCircle(R,cx,cy,cr){ var nx=Math.max(R.x,Math.min(cx,R.x+R.w)), ny=Math.max(R.y,Math.min(cy,R.y+R.h)), dx=cx-nx, dy=cy-ny; return dx*dx+dy*dy<cr*cr; }
-function labelOrder(){
-  var o=[], seen={}, add=function(id){ if(labBy[id]&&!seen[id]){ seen[id]=1; o.push(labBy[id]); } }, i, ids=function(l){ l.forEach(function(b){ add(b.id); }); };
+function labelOrder(eraEarly,seed){
+  var o=[], seen={}, add=function(id){ if(labBy[id]&&!seen[id]&&(labBy[id].b.kind==="title"||labBy[id].b.vis)){ seen[id]=1; o.push(labBy[id]); } }, i, ids=function(l){ l.forEach(function(b){ add(b.id); }); };
   var E=G.th.E, A=G.th.A, X=G.xs, inChain=function(){ chain.forEach(function(id){ if(id) add(id); }); };
-  /* REGIONS FIRST (the brief's region-first naming): sun, capstone, field titles; then the planets this framed view is about */
-  if(view==="explore"){ add("titleX"); ids(X); add(G.cap.id); inChain(); return o; }
+  /* REGIONS FIRST (region-first naming, as the brief asks), then every body this view draws. R2: no drawn body is left off the list. */
   add(G.sun.id); add(G.cap.id);
-  if(view==="europe"){ add("titleE"); inChain(); ids(E.filter(function(b){ return b.spine; })); ids(E); return o; }
-  if(view==="asia"){ add("titleA"); inChain(); ids(A.filter(function(b){ return b.spine; })); ids(A); return o; }
-  if(view==="sun"){ inChain(); ids(G.cs);
-    E.concat(A).slice().sort(function(a,b){ return a.p.distanceTo(G.sun.p)-b.p.distanceTo(G.sun.p); }).forEach(function(b){ add(b.id); }); return o; }
-  add("titleE"); add("titleA"); add("titleX"); inChain();
-  ids(E.concat(A).filter(function(b){ return b.spine; }));                                            /* the nine-planet spine next */
-  for(i=0;i<Math.max(E.length,A.length);i++){ if(E[i]) add(E[i].id); if(A[i]) add(A[i].id); }          /* then every required planet, the two theaters turn about */
-  ids(X); ids(G.cs); for(i=1;i<=4;i++) add("era"+i);                                                  /* then optional planets, then era captions if room is left */
+  if(view==="explore"||view==="whole") add("titleX");
+  if(view==="europe"||view==="whole") add("titleE"); if(view==="asia"||view==="whole") add("titleA");
+  inChain(); ids(G.cs);
+  if(view==="whole"&&eraEarly) for(i=1;i<=4;i++) add("era"+i);        /* era captions get an early turn when there is room for them (see solveLabels) */
+  var head=o.length;
+  ids(E.concat(A).filter(function(b){ return b.spine; }));
+  if(view==="sun") E.concat(A).slice().sort(function(a,b){ return a.p.distanceTo(G.sun.p)-b.p.distanceTo(G.sun.p); }).forEach(function(b){ add(b.id); });
+  for(i=0;i<Math.max(E.length,A.length);i++){ if(E[i]) add(E[i].id); if(A[i]) add(A[i].id); }
+  ids(X);
+  if(seed){ var tail=o.splice(head), sd=seed*7919+13, j, t;                                           /* a different turn order for the same names (fixed seeds: the result is repeatable) */
+    for(i=tail.length-1;i>0;i--){ sd=(sd*1103515245+12345)%2147483648; j=sd%(i+1); t=tail[i]; tail[i]=tail[j]; tail[j]=t; } o=o.concat(tail); }
+  if(view==="whole") for(i=1;i<=4;i++) add("era"+i);                                                  /* otherwise era captions come last: they are captions, not bodies */
   return o;
 }
-var placed=[], cr={x:0,y:0,w:0,h:0}, lastSolve=0, solveCount=0;
-function legal(L,R,rect){
+var placed=[], cr={x:0,y:0,w:0,h:0}, lastSolve=0, solveCount=0, lastTries=0, lastMissing=0, cutCount=0, lastSolveMs=0;
+/* the rule "a name never disappears while its planet is drawn", held even while the student looks around: when a drag or pinch pushes a planet
+   so far to the edge that its name has no room, that planet is not drawn until the view comes back. At a framed view itself (no drag, no pinch)
+   nothing is ever hidden this way - a name that could not be placed there is counted and shown in diagnostics as a failure. */
+function hideUnnamed(){ cutCount=0; if(look.yaw===0&&look.pitch===0&&look.zoom===1) return; var r=gameRect();
+  B.forEach(function(b){ if(b.vis&&b.kind!=="sun"&&labBy[b.id]&&!labBy[b.id].on&&b.front&&b.sx>r.x0-30&&b.sx<r.x1+30&&b.sy>r.y0-30&&b.sy<r.y1+30){ b.vis=false; cutCount++; } });
+  if(cutCount){ planets.forEach(function(b,i){ if(!b.vis){ haloCol[i*3]=haloCol[i*3+1]=haloCol[i*3+2]=0; } }); haloGeo.attributes.color.needsUpdate=true; writeMatrices(performance.now()*0.001); writeRings(); paintLinks(view); } }
+var segs=[];                 /* leader lines already drawn this pass: [x1,y1,x2,y2,ownerId] */
+function segHitsRect(x1,y1,x2,y2,R,m){ var t0=0,t1=1,dx=x2-x1,dy=y2-y1,p=[-dx,dx,-dy,dy],q=[x1-(R.x-m),(R.x+R.w+m)-x1,y1-(R.y-m),(R.y+R.h+m)-y1],i;      /* Liang-Barsky */
+  for(i=0;i<4;i++){ if(p[i]===0){ if(q[i]<0) return false; } else { var t=q[i]/p[i]; if(p[i]<0){ if(t>t1) return false; if(t>t0) t0=t; } else { if(t<t0) return false; if(t<t1) t1=t; } } }
+  return true; }
+function segDist(px,py,x1,y1,x2,y2){ var dx=x2-x1, dy=y2-y1, l=dx*dx+dy*dy, t=l?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l)):0, ex=x1+t*dx-px, ey=y1+t*dy-py; return Math.sqrt(ex*ex+ey*ey); }
+function legal(L,R,rect,lead){
   if(R.x<rect.x0+2||R.y<rect.y0+1||R.x+R.w>rect.x1-2||R.y+R.h>rect.y1-1) return false;
   var i,p,b=L.b;
   for(i=0;i<placed.length;i++){ if(overl(R,placed[i])) return false; }
+  for(i=0;i<segs.length;i++){ if(segs[i][4]!==b.id&&segHitsRect(segs[i][0],segs[i][1],segs[i][2],segs[i][3],R,1)) return false; }      /* never sit on another name's leader line */
   var cx=R.x+R.w/2, cy=R.y+R.h/2, own=b.kind==="title"?1e9:Math.sqrt((cx-b.sx)*(cx-b.sx)+(cy-b.sy)*(cy-b.sy))-b.sr;
-  for(i=0;i<B.length;i++){ var o=B[i]; if(o===b||!o.front) continue;
+  var nx=Math.max(R.x,Math.min(b.sx,R.x+R.w)), ny=Math.max(R.y,Math.min(b.sy,R.y+R.h));
+  for(i=0;i<B.length;i++){ var o=B[i]; if(o===b||!o.front||!o.vis) continue;
     var rr=o.kind==="sun"?o.sr*1.28:o.sr+2; if(rectCircle(R,o.sx,o.sy,rr)) return false;
-    if(b.kind!=="title"&&o.kind!=="sun"){ var d=Math.sqrt((cx-o.sx)*(cx-o.sx)+(cy-o.sy)*(cy-o.sy))-o.sr; if(d<own-1) return false; } }   /* a name sits nearer its own planet than any other */
+    if(lead){ if(segDist(o.sx,o.sy,b.sx,b.sy,nx,ny)<(o.kind==="sun"?o.sr*1.1:o.sr+2)) return false; }                               /* a leader line never runs through another planet */
+    else if(b.kind!=="title"&&o.kind!=="sun"){ var d=Math.sqrt((cx-o.sx)*(cx-o.sx)+(cy-o.sy)*(cy-o.sy))-o.sr; if(d<own-1) return false; } }   /* a name with no leader sits nearer its own planet than any other */
+  if(lead){ for(i=0;i<placed.length;i++){ if(segHitsRect(b.sx,b.sy,nx,ny,placed[i],1)) return false; } }                             /* ... nor under another name */
   return true;
 }
-function overl(R,p){ return R.x<p.x+p.w+2&&R.x+R.w+2>p.x&&R.y<p.y+p.h+2&&R.y+R.h+2>p.y; }
+function overl(R,p){ var m=fontClass==="f11"?1:2; return R.x<p.x+p.w+m&&R.x+R.w+m>p.x&&R.y<p.y+p.h+m&&R.y+R.h+m>p.y; }      /* names keep 2 px apart (1 px in the slim 11 px class) */
 function setSpot(L,f,c,R){ if(L.form!==f){ L.form=f; L.el.innerHTML=L.forms[f].html; } L.cand=c; L.x=R.x; L.y=R.y; L.w=R.w; L.h=R.h; L.dx=R.x-L.b.sx; L.dy=R.y-L.b.sy; }
-var C_ALL=[],C_BELT=[0,1,11,12]; (function(){ for(var c=0;c<22;c++) C_ALL.push(c); })();
-function candList(L){ return L.b.kind==="X"?C_BELT:C_ALL; }      /* belt names sit straight below (or above) their own planet, so the belt reads as a tidy grid */
+var C_ALL=[],C_BELT=[0,1,11,12,4,5,6,7,2,3,8,9,10],C_TITLE=[]; (function(){ var c; for(c=0;c<NCAND;c++) C_ALL.push(c); for(c=LEAD0;c<NCAND;c++) C_BELT.push(c); for(c=0;c<40;c++) C_TITLE.push(c); })();
+var ORD_SIDE=[2,0,1,10,8,9,4,5,6,7,3], ORD_TOP=[1,6,7,2,0,4,5,3,8,9,10], ORD_BOT=[0,4,5,2,1,6,7,3,8,9,10], listCache={};
+function mkList(ord){ var o=[],i; for(i=0;i<11;i++) o.push(ord[i]); for(i=0;i<11;i++) o.push(ord[i]+11); for(i=LEAD0;i<NCAND;i++) o.push(i); return o; }
+/* R2 orbital: a name first tries the side of its planet that faces AWAY from the sun (out to the left or right on the flanks, above at the top, below at the bottom) */
+function candList(L){ var b=L.b; if(b.kind==="title") return C_TITLE; if(b.kind==="sun") return C_ALL;
+  var c=Math.cos(b.phi*Math.PI/180), key=c>0.72?"t":(c<-0.72?"b":"s"); return listCache[key]||(listCache[key]=mkList(key==="t"?ORD_TOP:(key==="b"?ORD_BOT:ORD_SIDE))); }      /* belt names try straight below / above first, so the belt reads as a tidy grid */
 function formOrder(L){ var o=[],i; if(L.b.kind!=="X"||!L.b.sr){ for(i=0;i<L.forms.length;i++) o.push(i); return o; }
-  var lim=G.beltDX*L.b.sr/L.b.r-6;                    /* belt: prefer the form that fits inside its own column */
+  var lim=1e9; G.xs.forEach(function(x){ if(x!==L.b&&Math.abs(x.sy-L.b.sy)<60) lim=Math.min(lim,Math.abs(x.sx-L.b.sx)-6); });      /* exploration names: prefer the form that fits between its neighbours on the arc */
   for(i=0;i<L.forms.length;i++) if(L.forms[i].w<=lim) o.push(i); for(i=0;i<L.forms.length;i++) if(L.forms[i].w>lim) o.push(i); return o; }
-function tryPlace(L,rect){ var f,c,t,tries=[]; if(L.cand>=0) tries.push([L.form,L.cand]);        /* keep last spot if still legal: no flicker */
-  var cl=candList(L), fo=formOrder(L); for(f=0;f<fo.length;f++) for(c=0;c<cl.length;c++) tries.push([fo[f],cl[c]]);
-  for(t=0;t<tries.length;t++){ candRect(L,tries[t][0],tries[t][1],cr); if(legal(L,cr,rect)){ setSpot(L,tries[t][0],tries[t][1],cr); L.pl={x:cr.x,y:cr.y,w:cr.w,h:cr.h,L:L}; placed.push(L.pl); return true; } }
+function isLead(L,c){ return c>=LEAD0&&L.b.kind!=="title"; }
+function commit(L,f,c,R){ setSpot(L,f,c,R); L.lead=isLead(L,c); L.pl={x:R.x,y:R.y,w:R.w,h:R.h,L:L}; placed.push(L.pl);
+  if(L.lead){ var b=L.b; segs.push([b.sx,b.sy,Math.max(R.x,Math.min(b.sx,R.x+R.w)),Math.max(R.y,Math.min(b.sy,R.y+R.h)),b.id]); } }
+function uncommit(L){ var k=placed.indexOf(L.pl); if(k>=0) placed.splice(k,1); for(var i=segs.length-1;i>=0;i--) if(segs[i][4]===L.b.id) segs.splice(i,1); }
+function tryPlace(L,rect){ if(L.b.tk==="era") return tryEra(L,rect);
+  var f,c,t,tries=[]; if(L.cand>=0) tries.push([L.form,L.cand]);        /* keep last spot if still legal: no flicker */
+  var cl=candList(L), fo=formOrder(L);
+  /* every form is tried beside the planet before any leader line is used */
+  for(f=0;f<fo.length;f++) for(c=0;c<cl.length;c++) if(cl[c]<LEAD0) tries.push([fo[f],cl[c]]);
+  for(f=0;f<fo.length;f++) for(c=0;c<cl.length;c++) if(cl[c]>=LEAD0) tries.push([fo[f],cl[c]]);
+  for(t=0;t<tries.length;t++){ candRect(L,tries[t][0],tries[t][1],cr); if(legal(L,cr,rect,isLead(L,tries[t][1]))){ commit(L,tries[t][0],tries[t][1],cr); return true; } }
   return false; }
-/* repair: a name with no free spot may nudge ONE already-placed neighbour (never a region title, the sun or the capstone) to another legal spot */
+/* era captions: a caption looks for a clear patch of the middle column beside its era's rows, off every name, planet and LINK LINE */
+var linkPx=[];
+function projectLinks(){ var a={x:0,y:0,z:0}, i; linkPx.length=0;
+  G.links.forEach(function(l){ if(!l.on) return; var px=[]; for(i=0;i<l.pts.length;i++){ project(cam,l.pts[i],a); px.push(a.x,a.y); } for(i=0;i+3<px.length;i+=2) linkPx.push([px[i],px[i+1],px[i+2],px[i+3]]); });
+}
+function tryEra(L,rect){ var i,f, a={x:0,y:0,z:0}, c={x:0,y:0,z:0}; if(!linkPx.length) projectLinks();
+  /* an era's caption hugs the CORNER of the picture on its own side of the clock (Origins lower-left, The Brink upper-left, Detente upper-right,
+     The Endgame lower-right): the corners lie outside the orbits, so a caption there is off every link line and takes no room from a planet's name */
+  project(cam,L.b.p,a); project(cam,G.sun.p,c); var left=a.x<c.x, up=a.y<c.y, best=null, R={x:0,y:0,w:0,h:0};
+  for(f=0;f<L.forms.length;f++){ var w=L.forms[f].w, h=L.forms[f].h, xc=left?rect.x0+4:rect.x1-4-w, yc=up?rect.y0+3:rect.y1-3-h;
+    for(var dy=0;dy<=150;dy+=5) for(var dx=0;dx<=150;dx+=6){ R.x=xc+(left?dx:-dx); R.y=yc+(up?dy:-dy); R.w=w; R.h=h; var d=dx+dy*1.3+f*14; if(best&&d>=best.d) continue;
+      if(!legal(L,R,rect,false)) continue; var hit=false; for(i=0;i<linkPx.length&&!hit;i++) hit=segHitsRect(linkPx[i][0],linkPx[i][1],linkPx[i][2],linkPx[i][3],R,2); if(hit) continue;
+      best={d:d,f:f,x:R.x,y:R.y,w:w,h:h}; } }
+  if(!best) return false; commit(L,best.f,0,best); return true; }
 function tryRepair(L,rect){ var f,c,ci,i,R={x:0,y:0,w:0,h:0},cl=candList(L);
-  for(f=0;f<L.forms.length;f++) for(ci=0;ci<cl.length;ci++){ c=cl[ci]; candRect(L,f,c,R); var hit=null, n=0;
-    for(i=0;i<placed.length;i++) if(overl(R,placed[i])){ hit=placed[i]; n++; }
-    if(n!==1||!hit.L||hit.L.b.kind==="title"||hit.L.b.kind==="sun"||hit.L.b.kind==="cap") continue;
-    var k=placed.indexOf(hit); placed.splice(k,1);
-    if(!legal(L,R,rect)){ placed.splice(k,0,hit); continue; }
-    var mine={x:R.x,y:R.y,w:R.w,h:R.h,L:L}; placed.push(mine);
-    var P=hit.L, keep={form:P.form,cand:P.cand}, f2,c2,moved=false;
-    var pl=candList(P),pi; for(f2=0;f2<P.forms.length&&!moved;f2++) for(pi=0;pi<pl.length&&!moved;pi++){ c2=pl[pi]; candRect(P,f2,c2,cr); if(legal(P,cr,rect)){ setSpot(P,f2,c2,cr); P.pl={x:cr.x,y:cr.y,w:cr.w,h:cr.h,L:P}; placed.push(P.pl); moved=true; } }
-    if(moved){ setSpot(L,f,c,R); L.pl=mine; return P; }
-    placed.pop(); placed.splice(k,0,hit); P.form=keep.form; P.cand=keep.cand; }
-  return null; }
-function solvePass(order,rect){ var res={want:{},show:[],missing:0}, i; placed.length=0;
+  for(f=0;f<L.forms.length;f++) for(ci=0;ci<cl.length;ci++){ c=cl[ci]; candRect(L,f,c,R); var hits=[], bad=false;
+    for(i=0;i<placed.length&&hits.length<3;i++) if(overl(R,placed[i])){ var q=placed[i].L; if(!q||q.b.kind==="title"||q.b.kind==="sun"||q.b.kind==="cap") bad=true; hits.push(placed[i]); }
+    if(bad||hits.length<1||hits.length>2) continue;                          /* one or two ordinary neighbours in the way: try moving them */
+    var keeps=hits.map(function(h2){ var P=h2.L; return {P:P,form:P.form,cand:P.cand,x:P.x,y:P.y,w:P.w,h:P.h}; });
+    keeps.forEach(function(k){ uncommit(k.P); });
+    var mf=L.form, mc=L.cand, ok=legal(L,R,rect,isLead(L,c)), done=[];
+    if(ok){ commit(L,f,c,{x:R.x,y:R.y,w:R.w,h:R.h});
+      for(i=0;i<keeps.length&&ok;i++){ keeps[i].P.cand=-1; if(tryPlace(keeps[i].P,rect)) done.push(keeps[i].P); else ok=false; }
+      if(ok) return true;
+      done.forEach(function(P){ uncommit(P); }); uncommit(L); if(L.form!==mf){ L.form=mf; L.el.innerHTML=L.forms[mf].html; } L.cand=mc; }
+    keeps.forEach(function(k){ commit(k.P,k.form,k.cand,k); }); }
+  return false; }
+function solvePass(order,rect){ var res={want:{},show:[],missing:0}, i; placed.length=0; segs.length=0; linkPx.length=0;
   for(i=0;i<order.length;i++){ var L=order[i], b=L.b;
     if(!(b.front&&b.sx>rect.x0-4&&b.sx<rect.x1+4&&b.sy>rect.y0-4&&b.sy<rect.y1+4)) continue;
-    if(tryPlace(L,rect)||tryRepair(L,rect)){ res.want[b.id]=1; res.show.push(L); } else if(b.tk!=="era") res.missing++; }
+    if(tryPlace(L,rect)||(b.tk!=="era"&&tryRepair(L,rect))){ res.want[b.id]=1; res.show.push(L); } else if(b.tk!=="era") res.missing++; }
   return res; }
-function solveLabels(){
-  var rect=gameRect(), order=labelOrder(), i, res; solveCount++;
-  res=solvePass(order,rect);                                   /* first try: every name keeps its last spot if it can (no flicker) */
-  if(res.missing){ var snap=labs.map(function(L){ return [L.form,L.cand]; }), m1=res.missing;
-    for(i=0;i<labs.length;i++) labs[i].cand=-1;
-    res=solvePass(order,rect);                                 /* a planet's name was left out: solve again from a clean sheet */
-    if(res.missing>m1){ for(i=0;i<labs.length;i++){ if(labs[i].form!==snap[i][0]){ labs[i].form=snap[i][0]; labs[i].el.innerHTML=labs[i].forms[snap[i][0]].html; } labs[i].cand=snap[i][1]; } res=solvePass(order,rect); } }
+function snapLabels(){ return labs.map(function(L){ return [L.form,L.cand,L.x,L.y,L.w,L.h,L.lead]; }); }
+function clearCands(){ for(var i=0;i<labs.length;i++) labs[i].cand=-1; }
+/* R2: no drawn body may lose its name. The quick solve runs while the camera moves; when it stops, the full solve keeps trying
+   different turn orders (up to 31, fixed seeds) until every body is named, and gives era captions an early turn only if that costs no body its name. */
+function solveLabels(full){ var t0=performance.now();
+  var rect=gameRect(), i, res, best=null, bestSnap=null, tries=0; solveCount++;
+  function attempt(eraEarly,seed,keep){ if(!keep) clearCands(); var r=solvePass(labelOrder(eraEarly,seed),rect); tries++;
+    r.eras=0; for(var k=1;k<=4;k++) if(r.want["era"+k]) r.eras++;
+    if(!best||r.missing<best.missing||(r.missing===best.missing&&r.eras>best.eras)){ best=r; best.args=[eraEarly,seed]; bestSnap=snapLabels(); } return r; }
+  var needEras=(view==="whole")?G.sectors.length:0;
+  res=attempt(true,0,true);                                    /* first: every name keeps its last spot if it can (no flicker) */
+  if(res.missing||(full&&res.eras<needEras)){
+    best=null; bestSnap=null;                                  /* not perfect: start again from a clean sheet, so the result never depends on what was on screen before */
+    attempt(true,0,false); if(best.missing) attempt(false,0,false);
+    if(full){ for(i=1;i<=14&&(best.missing||best.eras<needEras);i++) attempt(true,i,false); for(i=1;i<=14&&best.missing;i++) attempt(false,i,false); }
+    for(i=0;i<labs.length;i++){ var L=labs[i], q=bestSnap[i]; if(L.form!==q[0]){ L.form=q[0]; L.el.innerHTML=L.forms[q[0]].html; } L.cand=q[1]; L.x=q[2]; L.y=q[3]; L.w=q[4]; L.h=q[5]; L.lead=q[6]; }
+    res=best; }
+  lastTries=tries; lastMissing=res.missing; if(full) lastSolveMs=performance.now()-t0;
   var want=res.want, show=res.show;
-  for(i=0;i<show.length;i++){ var S=show[i]; S.el.style.transform="translate3d("+Math.round(S.x)+"px,"+Math.round(S.y)+"px,0)"; if(!S.on){ S.on=true; S.el.classList.add("on"); } }
-  for(i=0;i<labs.length;i++){ var M=labs[i]; if(!want[M.b.id]){ if(M.on){ M.on=false; M.el.classList.remove("on"); } M.cand=-1; }
+  for(i=0;i<show.length;i++){ var S=show[i]; S.dx=S.x-S.b.sx; S.dy=S.y-S.b.sy; S.el.style.transform="translate3d("+Math.round(S.x)+"px,"+Math.round(S.y)+"px,0)"; if(!S.on){ S.on=true; S.el.classList.add("on"); } drawLeader(S); }
+  for(i=0;i<labs.length;i++){ var M=labs[i]; if(!want[M.b.id]){ if(M.on){ M.on=false; M.el.classList.remove("on"); } M.cand=-1; M.lead=false; drawLeader(M); }
     M.el.classList.toggle("inchain",chain.indexOf(M.b.id)>=0); }
 }
-function followLabels(){ for(var i=0;i<labs.length;i++){ var L=labs[i]; if(L.on){ L.x=L.b.sx+L.dx; L.y=L.b.sy+L.dy; L.el.style.transform="translate3d("+Math.round(L.x)+"px,"+Math.round(L.y)+"px,0)"; } } }
+function followLabels(){ for(var i=0;i<labs.length;i++){ var L=labs[i]; if(L.on){ L.x=L.b.sx+L.dx; L.y=L.b.sy+L.dy; L.el.style.transform="translate3d("+Math.round(L.x)+"px,"+Math.round(L.y)+"px,0)"; if(L.lead) drawLeader(L); } } }
 
 /* =====================================================================================
    8. CHAIN TRAY — CHAIN_SLOTS linked slots, SLOT_COLS per row. Tap a planet: its name goes
@@ -692,11 +801,11 @@ function drawSlotLinks(){ if(!linkSvg) return; var base=slotsEl.getBoundingClien
     if(Math.abs(a.top-b.top)<2) d+="M"+(a.right-base.left)+" "+(a.top+a.height/2-base.top)+"H"+(b.left-base.left);
     else { var my=(a.bottom+b.top)/2-base.top; d+="M"+(a.left+a.width/2-base.left)+" "+(a.bottom-base.top)+"V"+my+"H"+(b.left+b.width/2-base.left)+"V"+(b.top-base.top); } }   /* row-to-row link runs through the gap, never across a name */
   linkSvg.innerHTML='<path d="'+d+'" fill="none" stroke="#ffd166" stroke-opacity="0.75" stroke-width="2"/>'; }
-function renderChain(){ var n=0; for(var i=0;i<CHAIN_SLOTS;i++){ var id=chain[i], el=slotEls[i]; el.classList.toggle("full",!!id); el.querySelector(".t").textContent=id?G.by[id].label:""; if(id) n++; }
+function renderChain(){ var n=0; for(var i=0;i<CHAIN_SLOTS;i++){ var id=chain[i], el=slotEls[i]; el.classList.toggle("full",!!id); el.classList.remove("tight"); var tx=el.querySelector(".t"); tx.textContent=id?G.by[id].label:""; if(id){ n++; if(tx.scrollHeight>el.clientHeight+1) el.classList.add("tight"); } }
   $("chainCount").textContent="CHAIN "+n+"/"+CHAIN_SLOTS; drawSlotLinks(); }
-function chainChanged(){ store.set("chain-v1",chain); renderChain(); if(mode==="game"){ computePosesIfTrayMoved(); solveLabels(); } }
+function chainChanged(){ store.set("chain-v1",chain); renderChain(); if(mode==="game"){ computePosesIfTrayMoved(); solveLabels(true); } }
 var trayH=-1;
-function computePosesIfTrayMoved(){ var h=$("tray").getBoundingClientRect().height; if(Math.abs(h-trayH)>0.5){ trayH=h; computePoses(); if(mode==="game") goPose(poses[view],250); } }
+function computePosesIfTrayMoved(){ var h=$("tray").getBoundingClientRect().height; if(Math.abs(h-trayH)>0.5){ trayH=h; computePoses(); if(mode==="game"){ applyDim(view); goPose(poses[view],250); } } }
 function addToChain(b){ var at=chain.indexOf(b.id);
   if(at>=0){ var e=slotEls[at]; e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); return; }
   var k=chain.indexOf(null); if(k<0) return; chain[k]=b.id; chainChanged(); }
@@ -707,7 +816,7 @@ function addToChain(b){ var at=chain.indexOf(b.id);
 var ptrs={}, nPtr=0, drag=null, pinch0=0, zoom0=1;
 function pick(x,y){ var best=null, bd=1e9, i;
   for(i=0;i<labs.length;i++){ var L=labs[i]; if(L.on&&L.b.kind!=="title"&&x>=L.x-3&&x<=L.x+L.w+3&&y>=L.y-3&&y<=L.y+L.h+3) return L.b; }
-  for(i=0;i<B.length;i++){ var b=B[i]; if(!b.front) continue; var d=Math.sqrt((x-b.sx)*(x-b.sx)+(y-b.sy)*(y-b.sy))-b.sr; if(d<22&&d<bd){ bd=d; best=b; } }
+  for(i=0;i<B.length;i++){ var b=B[i]; if(!b.front||!b.vis) continue; var d=Math.sqrt((x-b.sx)*(x-b.sx)+(y-b.sy)*(y-b.sy))-b.sr; if(d<22&&d<bd){ bd=d; best=b; } }
   return best; }
 canvas.addEventListener("pointerdown",function(e){ if(mode!=="game") return; ptrs[e.pointerId]={x:e.clientX,y:e.clientY}; nPtr=Object.keys(ptrs).length;
   if(nPtr===1) drag={x:e.clientX,y:e.clientY,t:performance.now(),moved:false,yaw:look.yaw,pitch:look.pitch};
@@ -722,32 +831,29 @@ function up(e){ if(!ptrs[e.pointerId]) return; delete ptrs[e.pointerId]; nPtr=Ob
 canvas.addEventListener("pointerup",up); canvas.addEventListener("pointercancel",up);
 canvas.addEventListener("wheel",function(e){ if(mode!=="game"||tw) return; e.preventDefault(); look.zoom=Math.max(LOOK.zmin,Math.min(LOOK.zmax,look.zoom*(e.deltaY<0?1.06:0.94))); moving=true; settleAt=performance.now(); },{passive:false});
 document.addEventListener("gesturestart",function(e){ e.preventDefault(); });
-function setView(v){ if(v==="doors"){ enterStart(); return; } view=v; applyDim(v); goPose(poses[v],900);
+function setView(v){ view=v; applyDim(v); goPose(poses[v],900);
   var bs=$("topbar").querySelectorAll("button"); for(var i=0;i<bs.length;i++) bs[i].classList.toggle("cur",bs[i].getAttribute("data-v")===v); }
 $("topbar").addEventListener("click",function(e){ var t=e.target; while(t&&t!==this&&!t.getAttribute("data-v")) t=t.parentNode; if(t&&t!==this) setView(t.getAttribute("data-v")); });
-function enterGame(door){ mode="game"; store.set("door-v1",door); $("start").hidden=true; $("topbar").hidden=false; $("tray").hidden=false;
-  drawSlotLinks(); trayH=$("tray").getBoundingClientRect().height; computePoses(); frameSamples.length=0; warm=0; setView(door==="A"?"asia":"europe"); }
-function enterStart(){ mode="start"; $("start").hidden=false; $("topbar").hidden=true; $("tray").hidden=true; hideLabels(); applyDim("whole"); computePoses(); goPose(startPose,700); }
-$("doorE").addEventListener("click",function(){ enterGame("E"); }); $("doorA").addEventListener("click",function(){ enterGame("A"); });
 
 /* =====================================================================================
    10. Low power, diagnostics, resize, main loop
    ===================================================================================== */
 function resize(){ W=vw(); H=vh(); PR=pixelRatio(); renderer.setPixelRatio(PR); renderer.setSize(W,H,false);
-  haloMat.uniforms.uScale.value=H*PR/(2*TANH); G.starMat.uniforms.uPR.value=PR; computePoses(); goPose(poseNow(),0); drawSlotLinks(); }
+  haloMat.uniforms.uScale.value=H*PR/(2*TANH); G.starMat.uniforms.uPR.value=PR; computePoses(); applyDim(view); goPose(poseNow(),0); drawSlotLinks(); }
 function setLow(on,why){ low=!!on; lowWhy=why; pMesh.geometry=low?geoLo:geoHi; pulses.visible=!low; buildSun(); resize(); }
 var frameSamples=[], scriptSamples=[], warm=0, lastT=0, frameNo=0, diagOn=!!Q.diag, diagEl=$("diag"), lastDiag=0, drawn=0, lastInfo={calls:0,tris:0,points:0};
 function median(a){ if(!a.length) return 0; var s=a.slice().sort(function(x,y){ return x-y; }); return s[Math.floor(s.length/2)]; }
 function pct(a,p){ if(!a.length) return 0; var s=a.slice().sort(function(x,y){ return x-y; }); return s[Math.min(s.length-1,Math.floor(s.length*p))]; }
-function countDrawn(){ var r=mode==="game"?gameRect():{x0:0,y0:0,x1:W,y1:H}, n=0; for(var i=0;i<B.length;i++){ var b=B[i]; if(b.front&&b.sx>=r.x0&&b.sx<=r.x1&&b.sy>=r.y0&&b.sy<=r.y1) n++; } return n; }
+function countDrawn(){ var r=gameRect(), n=0; for(var i=0;i<B.length;i++){ var b=B[i]; if(b.vis&&b.front&&b.sx>=r.x0&&b.sx<=r.x1&&b.sy>=r.y0&&b.sy<=r.y1) n++; } return n; }
 function showDiag(){ diagEl.hidden=!diagOn; if(!diagOn) return; var shown=0; for(var i=0;i<labs.length;i++) if(labs[i].on) shown++;
   diagEl.textContent=["COLD WAR COSMIC diagnostics  "+BUILD,
    "frame ms  median "+median(frameSamples).toFixed(1)+"  worst-5% "+pct(frameSamples,0.95).toFixed(1)+"  ("+frameSamples.length+" frames)",
    "script ms median "+median(scriptSamples).toFixed(2),
    "draw calls "+lastInfo.calls+"   triangles "+lastInfo.tris+"   points "+lastInfo.points,
-   "planets drawn "+drawn+" of "+B.length+"   names shown "+shown+" of "+labs.length,
+   "planets drawn "+drawn+" of "+B.length+"   names shown "+shown+" of "+labs.length+"   unnamed "+lastMissing+"   placing "+lastSolveMs.toFixed(0)+" ms x"+lastTries,
    "low power: "+(low?"ON":"off")+"  ["+lowWhy+"]",
-   "view "+(mode==="start"?"start":view)+"   screen "+W+"x"+H+"  dpr "+(window.devicePixelRatio||1)+"  drawn at "+PR+"x",
+   "view "+view+"   type "+(fontClass||"f12")+"   stretch "+KX.toFixed(2)+"x"+KY.toFixed(2),
+   "screen "+W+"x"+H+"  dpr "+(window.devicePixelRatio||1)+"  drawn at "+PR+"x",
    "textures "+renderer.info.memory.textures+" ("+Math.round(texBytes/1024)+" KB)   geometries "+renderer.info.memory.geometries,
    "saving: "+(store.ok===true?"on":(store.ok===false?"blocked (page still works)":"?"))+"   page loads this tab: "+loads,
    "GPU: "+glInfo].join("\n"); }
@@ -767,7 +873,7 @@ function frame(now){
   projectBodies();
   if(mode==="game"){
     if(tw){ /* names stay hidden while the camera travels */ }
-    else if(moving){ followLabels(); if(now-lastSolve>180){ solveLabels(); lastSolve=now; } if(now-settleAt>260){ moving=false; solveLabels(); } }
+    else if(moving){ followLabels(); if(now-lastSolve>180){ solveLabels(); lastSolve=now; } if(now-settleAt>260){ moving=false; if(cutCount){ applyDim(view); projectBodies(); } solveLabels(true); hideUnnamed(); } }
   }
   renderer.render(scene,cam);
   lastInfo.calls=renderer.info.render.calls; lastInfo.tris=renderer.info.render.triangles; lastInfo.points=renderer.info.render.points;
@@ -778,16 +884,16 @@ var rzT=0; function onResize(){ clearTimeout(rzT); rzT=setTimeout(function(){ if
 window.addEventListener("resize",onResize); window.addEventListener("orientationchange",onResize);
 if(window.visualViewport) window.visualViewport.addEventListener("resize",onResize);
 
-store.probe(); buildLabels(); buildTray(); applyDim("whole"); resize(); showDiag();
+store.probe(); buildLabels(); buildTray(); trayH=$("tray").getBoundingClientRect().height; resize(); setView("whole"); goPose(poses.whole,0); showDiag();
 requestAnimationFrame(frame);
 
 /* test hook (read-only facts for the measuring scripts and the diagnostics; the game never uses it) */
 window.__cwc={build:BUILD,
   state:function(){ return {mode:mode,view:view,moving:moving||!!tw,low:low,lowWhy:lowWhy,W:W,H:H,PR:PR,chain:chain.slice(),slots:CHAIN_SLOTS,storeOk:store.ok,loads:loads,gl:glInfo,
     calls:lastInfo.calls,tris:lastInfo.tris,points:lastInfo.points,textures:renderer.info.memory.textures,texBytes:texBytes,geometries:renderer.info.memory.geometries,
-    frameMed:median(frameSamples),frameP95:pct(frameSamples,0.95),frames:frameSamples.length,scriptMed:median(scriptSamples),camDist:cur.dist,far:FAR,dmax:DMAX,sky:SKY,rect:mode==="game"?gameRect():startRect(),solves:solveCount}; },
-  bodies:function(){ return B.map(function(b){ return {id:b.id,kind:b.kind,label:b.label,x:b.sx,y:b.sy,r:b.sr,front:b.front,dim:b.dim}; }); },
-  labels:function(){ return labs.map(function(L){ return {id:L.b.id,kind:L.b.kind,on:L.on,x:L.x,y:L.y,w:L.w,h:L.h,form:L.form,text:L.b.label}; }); },
+    frameMed:median(frameSamples),frameP95:pct(frameSamples,0.95),frames:frameSamples.length,scriptMed:median(scriptSamples),camDist:cur.dist,kx:KX,ky:KY,font:fontClass||"f12",far:FAR,dmax:DMAX,sky:SKY,rect:gameRect(),solves:solveCount,solveTries:lastTries,missing:lastMissing,cut:cutCount,solveMs:lastSolveMs,look:[look.yaw,look.pitch,look.zoom]}; },
+  bodies:function(){ return B.map(function(b){ return {id:b.id,kind:b.kind,label:b.label,x:b.sx,y:b.sy,r:b.sr,front:b.front,dim:b.dim,vis:b.vis}; }); },
+  labels:function(){ return labs.map(function(L){ return {id:L.b.id,kind:L.b.kind,on:L.on,x:L.x,y:L.y,w:L.w,h:L.h,form:L.form,lead:L.lead,text:L.b.label}; }); },
   world:function(){ return B.map(function(b){ return {id:b.id,kind:b.kind,x:b.p.x,y:b.p.y,z:b.p.z,r:b.r}; }); },
   probe:function(pts){ renderer.render(scene,cam); var gl=renderer.getContext(), out=[], px=new Uint8Array(4*9);
     for(var i=0;i<pts.length;i++){ var x=Math.round(pts[i][0]*PR)-1, y=Math.round((H-pts[i][1])*PR)-1; gl.readPixels(x,y,3,3,gl.RGBA,gl.UNSIGNED_BYTE,px);
