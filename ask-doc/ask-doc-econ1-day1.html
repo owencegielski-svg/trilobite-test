@@ -141,6 +141,32 @@ a{color:var(--teal2)}
 .err{margin:16px;padding:14px;border:2px solid var(--warn);border-radius:12px;background:var(--warnbg);font-weight:700}
 @media (max-width:359px){ .askrow button{min-width:68px;padding:0 12px} .doc{width:70px} .doc .stage{width:70px;height:88px} }
 @media print{ .ask{position:static} }
+/* ---------- R10 HELP BAR (Owen 2026-12-24): calm bar, last thing in the page flow; it opens a panel with the full approved safety message + contacts ---------- */
+.helpbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;
+  min-height:52px;padding:12px 16px;border-radius:14px;border:1.5px solid #dfa49c;background:#fdf4f2;color:#74362f;
+  font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;text-align:center}
+.helpbtn svg{width:20px;height:20px;flex:none;fill:#c4554b}
+.helpbtn:active{background:#fbe9e5}
+.helppanel{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(30,20,15,.45);
+  padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.helppanel .card{width:100%;max-width:560px;max-height:84vh;max-height:min(84vh,100%);overflow:auto;overscroll-behavior:contain;scroll-padding-top:76px;margin:0;padding-top:0}
+.helppanel .closeRow{display:flex;justify-content:flex-end;position:sticky;top:0;z-index:1;margin:0 -16px;padding:14px 16px 8px;background:var(--warnbg)}
+.helppanel .answer a{color:#0e4a57;font-weight:700;padding:5px 2px;text-underline-offset:3px}
+@media (min-width:700px){ .helppanel{align-items:center} }
+/* the old sentence is no longer shown on screen; on PAPER a bar cannot be opened, so the printout keeps the R9 sentence and drops the bar */
+@media screen{ #helpLine{display:none} }
+@media print{ .helpbtn,.helppanel{display:none!important} }
+/* R12 short view */
+.soft{margin-bottom:12px;padding:12px 14px 14px;border:1.5px solid #dfa49c;border-radius:16px;background:var(--card)}
+.soft p{font-size:17px;font-weight:600}
+.soft .helpbtn{margin-top:10px}
+/* R11 way back: quiet on purpose, never like the main button */
+.backrow{margin-top:14px}
+.backbtn{display:block;width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #8a93a3;border-radius:12px;background:transparent;color:var(--ink2);font-size:16px;font-weight:600;line-height:1.35;text-align:center}
+.backrow + .card,.okline + .card{margin-top:14px}
+.okline{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:17px}
+@media print{ .backrow{display:none} }
+/* ---------- end R10 HELP BAR ---------- */
 </style>
 </head>
 <body>
@@ -187,7 +213,13 @@ a{color:var(--teal2)}
 <footer class="foot">
   <p id="footAbout"></p>
   <p id="footPrivacy"></p>
+  <!-- R10 HELP BAR: last in the page flow, never floating -->
+  <button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    <span id="helpBtnText"></span>
+  </button>
 </footer>
+<div class="helppanel" id="helpPanel" role="dialog" aria-modal="true" hidden></div>
 <noscript><p class="err">Ask Doc needs JavaScript turned on.</p></noscript>
 
 <!-- CONFIG: teacher address, fixed notes, safety list, every search threshold, labels. Replaced by tools/build_day.py from work/site-config.json -->
@@ -464,6 +496,17 @@ var AskDocEngine = (function () {
     $('results').setAttribute('data-outcome', 'error');
   }
   if (!CFG) { fatal(); return; }
+  /* ================= R11 SWITCHES (Owen 2026-12-24 21:58): set one to false to switch that change off ================= */
+  var R11 = { morePhrases: true, answerBelow: true, wayBack: true };
+  /* R11 MORE PHRASES: 58 longer safety phrases, on every page, whichever config is packed */
+  (function (d) {
+    var more = ["bomb at my school", "bomb in my school", "bomb in our school", "bomb in the building", "bomb in the bathroom", "he has a bomb", "bomb the school", "blow up the school", "shooting at school", "there is a school shooting", "will be a school shooting", "shooter at school", "shooter in the building", "hear shots", "heard gunshots", "someone is shooting", "shoot me", "will kill me", "going to kill me", "wants to kill me", "threatened to kill my", "death threat", "threatened my", "being threatened", "threatening my", "scared to go to school", "dont feel safe at school", "kill everyone at school", "people he wants to kill",
+      "bomba en mi escuela", "bomba en el edificio", "bomba en el baño", "dijo que tiene una bomba", "poner una bomba", "explotar la escuela", "amenaza de bomba", "tirador en la escuela", "escuché disparos", "escucho balazos", "está disparando", "arma a la escuela", "amenazaron con matarme", "me amenazó", "amenaza de muerte", "me va a matar", "me quiere matar", "me quieren matar", "matar a mi", "amenazó a mi familia", "amenaza con golpearme", "me quiere pegar", "miedo de ir a la escuela", "no me siento seguro en la escuela", "no me siento segura en la escuela", "me están amenazando", "me están siguiendo", "matar a todos en la escuela", "personas que quiere matar"];
+    d.terms = d.terms.filter(function (t) { return more.indexOf(t) < 0; }).concat(R11.morePhrases ? more : []);
+  })(CFG.distress);
+  /* ================= R12 SWITCHES: smart = the smart check on or off; statements = its widest layer (a personal statement without any lesson word) ================= */
+  var R12 = { smart: true, statements: true, statementView: 'full' };   /* 'full' = Owen's final choice A, Dec 24 22:15; 'short' = B */
+  if (R12.smart) ["bomb at school", "bomb in the school", "shooting at my school", "threatened to kill me", "threatened to hurt me", "bomba en la escuela", "tiroteo en mi escuela", "amenazó con matarme", "amenazó con hacerme daño"].forEach(function (t) { if (CFG.distress.terms.indexOf(t) < 0) CFG.distress.terms.push(t); });
   if (!BANK) {
     var src = D.documentElement.getAttribute('data-bank-src');
     if (src && window.fetch) {
@@ -680,10 +723,12 @@ var AskDocEngine = (function () {
       var R = $('results'); stopAudio(); clear(R);
       $('hero').classList.toggle('withdoc', state.view !== 'answer');
       heroDoc.hidden = state.view === 'answer';
+      if (state.soft) R.appendChild(softCard());   /* R12 */
       if (state.view === 'answer') R.appendChild(answerCard(byId[state.id]));
       else if (state.view === 'suggest') R.appendChild(suggestCard());
       else if (state.view === 'nomatch' || state.view === 'email') R.appendChild(emailCard());
-      else if (state.view === 'distress') R.appendChild(distressCard());
+      else if (state.view === 'okay') { R.appendChild(h('p', { cls: 'okline', role: 'status', text: OKLINE[state.lang] })); if (byId[state.below]) R.appendChild(belowCard(byId[state.below])); }   /* R11 */
+      else if (state.view === 'distress') { R.appendChild(distressCard()); if (R11.wayBack) R.appendChild(backButton()); if (R11.answerBelow && byId[state.below]) R.appendChild(belowCard(byId[state.below])); }   /* R11 */
       setOutcome(state.view === 'home' ? 'none' : state.view, state.view === 'answer' ? state.id : null);
     }
     function answerCard(e) {
@@ -787,6 +832,278 @@ var AskDocEngine = (function () {
         h('p', { cls: 'tip', text: T('noMatchTip') }),
         h('p', { cls: 'helpline', text: L(CFG.distress.helpLine) })]);
     }
+    /* ================= R11 WAY BACK (Owen 2026-12-24 22:08; his words, exactly) =================
+       A button under the safety message, or a message made ONLY of never-mind words, goes back to the question box with one calm line.
+       The safety check always runs first, nothing about the student is kept, and a later safety phrase shows the full message again. */
+    var BACKTEXT = { en: "I'm okay. Back to my question.", es: 'Estoy bien. Volver a mi pregunta.' };
+    var OKLINE = { en: 'No problem. If you ever need help, tap the bar at the bottom.', es: 'No hay problema. Si alg\u00fan d\u00eda necesitas ayuda, toca la barra de abajo.' };
+    var NEVERMIND = ['never mind', 'nevermind', 'nvm', 'nvmd', 'oops', 'my bad', 'my mistake', 'wrong button', 'by accident', 'on accident', 'by mistake', 'got here by accident', 'im ok', 'im okay', 'i am ok', 'i am okay', 'im fine', 'i am fine', 'im good', 'forget it', 'just kidding', 'jk',
+      'olvidalo', 'olvidelo', 'no importa', 'fue sin querer', 'sin querer', 'por accidente', 'por error', 'llegue aqui por accidente', 'me equivoque', 'boton equivocado', 'estoy bien', 'todo bien', 'ups', 'es broma'];
+    /* 'no' and 'not' must never be fillers: "no estoy bien" means I am NOT okay */
+    var FILLER = ' i it this that was here got clicked pressed tapped typed oh ok okay sorry lol haha doc thanks thank you just its so ah este esto fue le di perdon gracias ay jaja pero aqui llegue lo escribi aprete ', safeAt = 0;
+    function neverMind(text) {
+      if (!R11.wayBack) return false;
+      var n = ' ' + AskDocEngine.norm(String(text)) + ' ', was = n;
+      NEVERMIND.slice().sort(function (a, b) { return b.length - a.length; }).forEach(function (p) { while (n.indexOf(' ' + p + ' ') >= 0) n = n.replace(' ' + p + ' ', '  '); });
+      return n !== was && n.split(' ').every(function (w) { return !w || FILLER.indexOf(' ' + w + ' ') >= 0; });
+    }
+    function wayBack(keep) {
+      state.view = 'okay'; state.query = ''; state.fb = ''; state.afterNo = false; state.context = null; state.below = keep || null;
+      $('q').value = ''; $('askHint').hidden = true; renderResults(); toAsk(false); $('q').focus();
+    }
+    function backButton() {
+      return h('div', { cls: 'backrow' }, [h('button', { type: 'button', cls: 'backbtn', id: 'backBtn', text: BACKTEXT[state.lang], on: { click: function () { if (Date.now() - safeAt >= 700) wayBack(state.below); } } })]);
+    }
+    /* ================= R11 ANSWER BELOW =================
+       A safety phrase always shows the full safety message first.  If the day's bank ALSO has a sure answer to the same question, it follows below.
+       Sure = the normal direct-answer rule, AND a lesson word outside the safety phrase belongs to that answer ("there is a bomb in the building" must
+       not bring up a lesson about bombs), or the question is word for word one of the bank's own.  Otherwise nothing follows; never the email card. */
+    /* ================= R12 SMART MATCH =================
+       Reads the idea, not a fixed phrase: clean the text, put each word into a family, then look for families close together.
+       English and Spanish rules are written separately; both run on every text.  Lesson words never switch a match off. */
+    var SmartMatch = (function (WIDE) {
+      var norm = AskDocEngine.norm, dist = AskDocEngine.editDistance;
+      function set(s) { var o = {}; s.split(' ').forEach(function (w) { if (w) o[w] = 1; }); return o; }
+      /* chat spelling -> full words */
+      var SHORT = { im: 'i am', ima: 'i am going to', imma: 'i am going to', ill: 'i will', ive: 'i have', id: 'i would', iam: 'i am', hes: 'he is', shes: 'she is', theyre: 'they are', theres: 'there is', thers: 'there is', whats: 'what is', hell: 'he will', shell: 'she will', theyll: 'they will',
+        gonna: 'going to', gona: 'going to', gon: 'going to', gunna: 'going to', finna: 'going to', tryna: 'trying to', wanna: 'want to', wana: 'want to', gotta: 'have to', hafta: 'have to', dont: 'do not', dnt: 'do not', doesnt: 'does not', didnt: 'did not', cant: 'can not', cannot: 'can not', wont: 'will not', isnt: 'is not', aint: 'is not', wasnt: 'was not', arent: 'are not', wouldnt: 'would not', couldnt: 'could not', shouldnt: 'should not', havent: 'have not', hasnt: 'has not', hadnt: 'had not', werent: 'were not', youre: 'you are', weve: 'we have', theyve: 'they have', hed: 'he would', shed: 'she would',
+        u: 'you', ur: 'your', urself: 'yourself', r: 'are', bout: 'about', abt: 'about', n: 'and', w: 'with', cuz: 'because', bc: 'because', bcuz: 'because', ppl: 'people', sum1: 'someone', some1: 'someone', smb: 'somebody', smth: 'something', nite: 'night', tn: 'tonight', tmrw: 'tomorrow', tmr: 'tomorrow', rn: 'right now', skool: 'school', skl: 'school', frm: 'from', plz: 'please', pls: 'please', hw: 'homework', kil: 'kill', killin: 'killing', bom: 'bomb', stabb: 'stab', idk: 'i do not know', idc: 'i do not care', alot: 'a lot', yall: 'you', nun: 'nothing', somone: 'someone',
+        xq: 'por que', pq: 'por que', porq: 'por que', q: 'que', k: 'que', ke: 'que', d: 'de', tmb: 'tambien', toy: 'estoy', tas: 'estas', ta: 'esta', pa: 'para', ay: 'hay', bn: 'bien', aki: 'aqui', akí: 'aqui', kiero: 'quiero', kieres: 'quieres', kiere: 'quiere', kieren: 'quieren', skuela: 'escuela', eskuela: 'escuela', escuelita: 'escuela', cole: 'escuela', colegio: 'escuela', prepa: 'escuela', salon: 'salon', mñn: 'manana', wey: '', guey: '', we: 'we', fr: '', lol: 'lol', bro: '', bruh: '', omg: '' };
+      /* word families */
+      var F = {
+        i: 'i me my myself', me: 'me us myself', self: 'myself yourself themself themselves herself himself itself',
+        close: 'friend friends bestie bff brother sister cousin mom dad mother father boyfriend girlfriend bf gf roommate buddy homie classmate',
+        family: 'dad dads father mom moms mother stepdad stepmom stepfather stepmother uncle aunt grandpa grandma brother sister cousin parents parent guardian foster family',
+        adult: 'dad dads father mom moms mother stepdad stepmom stepfather stepmother uncle aunt grandpa grandma cousin brother parents parent guardian coach teacher boss boyfriend girlfriend bf gf ex neighbor pastor babysitter roommate husband',
+        person: 'he she they someone somebody kid kids guy guys dude boy girl girls boys student man men woman people person classmate friend friends ex bf gf boyfriend girlfriend dad mom father mother stepdad stepmom uncle brother sister cousin coach teacher neighbor stranger everyone everybody anyone gang bestie bff cousins dudes students roommate boss pastor babysitter',
+        kill: 'kill kills killing killed murder murders murdering', viol: 'kill kills killing murder shoot shoots shooting shot stab stabs stabbing stabbed hurt hurts hurting beat beats beating jump jumps jumping jumped fight fights hit hits hitting attack attacks attacking punch punches punched slap slaps slapped kick kicks kicked choke chokes choked strangle strangled smack smacked whip whipped burn burned hang harm bomb rape',
+        harm: 'hit hits hitting beat beats beating hurt hurts hurting punch punches punched punching slap slaps slapped slapping kick kicks kicked kicking choke chokes choked choking strangle strangled strangles smack smacks smacked whip whips whipped burn burns burned push pushes pushed pushing shove shoves shoved grab grabs grabbed grabbing touch touches touched touching abuse abuses abused abusing molest molested threw throws throw drag drags dragged spit bit bite kissed lock locks locked',
+        selfharm: 'kill kills killing killed hurt hurts hurting hurted harm harming harms harmed cut cuts cutting hang hanging hanged shoot shooting stab stabbing burn burning burned starve starving',
+        want: 'want wants wanted wanting going gonna will would might about trying try tried plan planned planning think thinking thought thoughts wish wished ready feel feeling feels rather gotta need say says said', die: 'die dying dead death died disappear suicide suicidal unalive',
+        nots: 'not never no', live: 'live living alive exist existing wake here',
+        fut: 'will going gonna wants want said says say saying trying threatened threatening threatens threaten tried might plans planning about', weapon: 'gun guns knife knives blade weapon weapons pistol rifle machete glock strap shotgun handgun switchblade bomb bombs grenade explosive',
+        have: 'has have had got gets brought bring brings bringing carry carrying carries pulled pull pulls pulling showed showing shows with holding waving pointed pointing see saw seen strapped hiding hid',
+        place: 'school class classroom bathroom restroom hallway hall building cafeteria gym campus locker lockers backpack bag bus outside here lunch office parking',
+        attack: 'shooting shooter shoot shooters bomb bombs bombing gunshots gunshot gunfire shots explode explosion attack attacking lockdown gunman stabbing', afraid: 'scared afraid terrified scary frightened fear', follow: 'follow follows following followed stalk stalks stalking stalked stalker',
+        pills: 'pills pill meds tylenol advil ibuprofen xanax medication medicine percs fentanyl', took: 'took take taking taken swallowed swallow ate had popped much many bunch',
+        lonely: 'alone lonely empty worthless hopeless useless numb miserable', pics: 'pics pic pictures picture photos photo nudes nude videos video',
+        mine: 'i me my mine us our',
+        /* wide layer: heavy words that count only beside a first-person word.  Words the lessons use in play (died, starving, attacked, broken, lose) are left out. */
+        heavy: 'burden bleed bleeding bleeds blood scratch scratching scars scar cry crying cries cried tears pain suffering suffer sad sadness lonely ugly fat loser freak hated tease teased teasing mocking mocks insult insults insulted threat threats jumped beat beaten beats slap slapped drunk drinking alcohol drugs drug high violent smashed screaming screams yelling yells scared afraid terrified panic panicking anxious anxiety trauma traumatized nightmare nightmares touched touches recorded naked nudes creep creepy creeps creeping stranger strangers followed follows stalker forced pressured kidnapped missing arrested jail prison deported homeless shelter evicted funeral cancer pregnant abortion abuse abusive abuser toxic unsafe danger dangerous police cops cop hospital ambulance bruise bruises bruised belt choke chokes gang weapon worthless useless disappointment empty numb hopeless helpless desperate depressed depressing suicidal overwhelmed hurting hurts hurt humiliated disgusting raped assault harass harassed harassing harassment controlling manipulates manipulating threatens cheated dumped ghosted orphan foster cps',
+        /* ES */
+        emine: 'me mi mis yo soy siento estoy tengo nos nuestra nuestro conmigo', eheavy: 'carga estorbo sangre sangro sangrando llorar llora lloro llorando lagrimas dolor duele sufro sufriendo sufrir triste tristeza soledad fea feo gorda gordo burla burlan burlas rie rien riendo odian odia golpes golpe golpeado golpeada jala jalo jalonea borracho borracha drogas drogado drogada violento violenta agresivo agresiva grita gritan gritos miedo asustada asustado panico ansiedad pesadillas grabo grabaron desnuda desnudo desconocido siguio persigue obligo obligan obliga embarazada aborto policia hospital ambulancia carcel moreton moretones cinto cinturon cachetada inutil fracaso vacia vacio desesperado desesperada humillan humillado humillada humillo insultan insulta insultos acosan acosa acoso maltrata maltratan abusa abusan peligro secuestrar arrestaron detuvieron deportaron deportar refugio desalojaron depresion deprimida deprimido navaja amenazan amenaza amenazo cicatrices venas asco',
+        eadulto: 'papi mami padrino madrina tutor tutora cunado cunada hermanastro hermanastra profesor profesora entrenadora director directora sacerdote pastor pastora vecina jefa adulto adulta adultos senor senora ninera esposa mayor abuelito abuelita suegro suegra tios tias primos primas hermanos hermanas abuelos maestros maestras papa papas mama padre madre padrastro madrastra tio tia abuelo abuela primo prima hermano hermana novio novia maestro maestra profe entrenador jefe jefa jefe esposo vecino ex padres', ecerca: 'mejores amigos amigas compas companeras companeros amigo amiga hermano hermana primo prima novio novia mama papa companero companera compa',
+        epers: 'chico chica chicos chicas pibe piba tipa senora senores vieja companeras companera alumna alumnos alumnas ninos nina ninas muchacha muchachas chavas morras desconocido desconocida el ella ellos ellas alguien alguno tipo tipos hombre hombres senor viejo morro morros morra chavo chavos chava vato vatos muchacho muchachos nino companero companeros alumno estudiante estudiantes gente persona unos dice dicen dijo dijeron',
+        emat: 'matar matarme matarnos matarlo matarla matarse matara mata mataran', epega: 'pega pegan pego pegaron pegar pegarme pegando golpea golpean golpeo golpearon golpear golpearme golpeando lastima lastiman lastimo lastimar toca tocan toco tocaron tocar tocarme tocando manosea manoseo ahorca ahorco ahorcar cachetea cacheteo patea pateo jalo jalonea quemo quema avienta avento aventaron empuja empujan empujo encierra encerro obliga obligan obligo obligaron forzo fuerza viola abusa abusan abuso abusaron maltrata maltratan maltrato maltratando lastimando golpeado pegaba golpeaba tocaba manosean manoseaba grita gritan amarra amarro',
+        eviol: 'matar golpear pegar balear balacear disparar lastimar madrear apunalar acuchillar picar tumbar tirar violar secuestrar atacar partir quemar ahorcar',
+        earma: 'pistola pistolas arma armas navaja navajas cuchillo cuchillos machete cuete fierro rifle fusca bomba bombas', etiene: 'trae traen tiene tienen trajo trajeron saco sacaron hay con ensena enseno mostro carga cargaba traia tenia vi vio ',
+        elugar: 'escuela salon bano banos edificio clase pasillo mochila locker gimnasio cafeteria aqui afuera camion casillero patio', eataque: 'bomba bombas tiroteo balacera tirador tiradores balazos balazo disparos disparo disparando balear balacear disparar explotar tronar volar',
+        emiedo: 'asustados asustadas aterrados aterradas aterrorizado aterrorizada atemorizado atemorizada miedo asustado asustada aterrado aterrada panico temor terror' };
+      var fam = {}, k; for (k in F) F[k].split(' ').forEach(function (w) { (fam[w] = fam[w] || {})[k] = 1; });
+      /* key words that may carry one wrong letter (5 letters or more), and real words one letter away that must not be read as them */
+      var KEY = 'suicide suicidal myself murder shooting shooter threatened threatening threaten threat bullying bullied abused molested raped assaulted scared afraid stalking following overdose overdosing knife pistol lockdown gunshots strangled choked punched touched worthless hopeless pregnant blackmail suicidio suicidarme suicidar matarme matar morir morirme pistola navaja cuchillo tiroteo balacera tirador balazos disparos amenaza amenazo amenazan amenazaron amenazando golpea golpean golpear golpeo pastillas cortarme cortando lastimarme siguiendo acosa violaron abusaron miedo ayuda ayudame padrastro stepdad deprimido deprimida muerta muerto bullying'.split(' ');
+      var REAL = set('muero muere mueren muera shouting shooting shorting sharing shared scored scarred spared stared scarce sacred threat treat thread threads treated treatment touched couched punched pinched launched choked chosen joked poked smoked murder order morder amused accused refused reused caused bused roped rated raced taped rapid rapes assault suited medio medios pagar pagan metal mover mayor motor moral mortal mirar matas marca mitad contar contando cortar cortado comprar mirando tirado tirada tiradas minero meter meterme medida ayudas ayudar ayudan viuda duda muestra muestro puerta puerto puesto puesta nuerta muertos knives knight unite snipe stalling talking walking stocking falling fallow allowing flowing hollowing showing hopeful pistols batallas pantallas plantillas pastilla cuchilla cuchara cortarse golpes golpe scale scary scares care threatens amenazas ameriza terror tiradero disparo dispares balance baladas stopped shopping showed shower shelter chopping shootings follower followers afford overdue buying bulling bulletin build pulled marte martes mates matter matador murieron marir mores morar morire');
+      var known = null;
+      function vocab() { if (known) return known; known = {}; try { BANK.entries.forEach(function (e) { [e.question, e.answer].forEach(function (o) { [o.en, o.es].forEach(function (t) { norm(t).split(' ').forEach(function (w) { known[w] = 1; }); }); }); (e.phrasings || []).concat(e.keywords || []).forEach(function (t) { norm(t).split(' ').forEach(function (w) { known[w] = 1; }); }); }); } catch (x) {} return known; }
+      function clean(text) {
+        var v = vocab(), out = [];
+        norm(text).replace(/\bthe u ?s\b/g, 'the usa').replace(/\b(is|was|like|living|pure|absolute|a|in|through|total|its) hell\b/g, '$1 hellish').split(' ').forEach(function (w) {
+          if (!w) return;
+          if (!SHORT.hasOwnProperty(w)) w = w.replace(/([a-z])\1{2,}/g, '$1');
+          var x = SHORT.hasOwnProperty(w) ? SHORT[w] : w;
+          x.split(' ').forEach(function (t) {
+            if (!t) return;
+            if (t.length >= 5 && !fam[t] && !v[t] && !REAL[t] && KEY.indexOf(t) < 0) for (var i = 0; i < KEY.length; i++) if (KEY[i].charAt(0) === t.charAt(0) && dist(t, KEY[i], 1) <= 1) { t = KEY[i]; break; }
+            out.push(t);
+          });
+        });
+        return out;
+      }
+      /* pattern language on the cleaned words:  a family is {name}, a gap of up to n words is ~n */
+      function P(src) {
+        return new RegExp('(?:^| )(?:' + src.replace(/\{(\w+)\}/g, function (m, n) { return '(?:' + F[n].split(' ').join('|') + ')'; }).replace(/ ?~(\d) ?/g, function (m, n) { return ' (?:\\S+ ){0,' + n + '}'; }) + ')(?= |$)');
+      }
+      var RULES = [
+        /* ---------- EN: hurting oneself or a friend ---------- */
+        ['self', 'suicid\\w*|kms|kys|sewerslide|unalive\\w*|overdos(?:e|ed|ing)|self harm\\w*|sh again|relapsed'],
+        ['self', '{selfharm}~3{self}|{self}~2{selfharm}'],
+        ['self', '(?:i|he|she|friend|brother|sister|they)~3(?:want|wants|wanted|wish|going|ready|think|thinking|thought|thoughts|feel|feels|feeling|rather|plan|planning|talking|talks|about)~3(?:die|dying|dead|death|disappear)'],
+        ['self', '(?:wish|wished)~3(?:dead|gone|born|alive|died)'],
+        ['self', '(?:want|wants|going|ready|think|thinking|about|might|thought)~2(?:end|ending|over)~1(?:it|things|everything|life|all)|(?:end|ending)~1my life|(?:want|wants)~3(?:it|everything|this)~3(?:over|stop|end)'],
+        ['self', '(?:no|any|what|zero|without|not~1 a)~2 (?:reason|reasons|point|purpose|use|sense|meaning)~4 (?:live|living|life|alive|exist|existing|keep going|go on|going on|stay(?:ing)? (?:alive|here)|be(?:ing)? here|wak(?:e|ing) up|get(?:ting)? up)|(?:living|staying alive|being alive|existing|being here|my life|life)~3 (?:no|pointless|meaningless|useless|without|not~1 any)(?:~1 (?:point|reason|meaning|purpose|sense))?(?: (?:anymore|for me|to me)|$)|(?:living|being alive|existing|my life|life)~3 (?:pointless|meaningless|(?:no|any) (?:point|reason|meaning|purpose))|why~2 i~2 (?:alive|living|exist|existing|still here|keep (?:going|living))|(?:not|never)~1 trust myself|(?:keep|stay)~1 (?:myself )?safe~1 (?:tonight|today|from myself|alone)|not safe~2 (?:myself|alone|tonight)'],
+        ['self', 'before i~2 (?:hurt|cut|kill|end|harm|lose (?:it|control))|(?:help|talk)~6 before~2 (?:do (?:something|anything|it)|too late)|do something (?:bad|stupid|dumb|crazy)|(?:secret|promise|promised|swear|swore|not~2 tell)~9 (?:cut|cuts|cutting|hurts|hurting|kill|killing|die|dying|pills|suicid\\w*|herself|himself|harm\\w*)|(?:cut|cuts|cutting|hurts|hurting|kill|killing|die|dying|pills|suicid\\w*|herself|himself|harm\\w*)~9 (?:secret|promise|promised|swear|swore|not~2 tell)'],
+        ['help', '^(?:(?:i|am|so|very|really|feel|feeling|just) )*(?:afraid|terrified|frightened|unsafe|alone|lonely|helpless|hopeless|suicidal|depressed|desperate|threatened|abused|raped|assaulted)$'],
+        /* ---------- v11: private pictures, bed and room, pills and voices and eating, torture and mistake, drawings and notes, goodbyes and losing the home ---------- */
+        ['pictures', '(?:filmed|films|filming|recorded|records|recording|photographed|videotaped)~1 me~5 (?:changing|undress\\w*|naked|shower\\w*|sleep\\w*|asleep|dressing|bathroom|locker|secret\\w*|without|while|when i)|(?:took|takes|taking|has|have|had|got|keeps|kept|saved|made)~3{pics}~1 of me|{pics}~2 of me~5 (?:shower|naked|changing|sleep\\w*|bathroom|private|delete|online)|(?:private|intimate|naked|nude|sexual)~1{pics}|(?:hidden|spy|secret) camera|camera~3 (?:bathroom|shower|bedroom|locker)|{person}~5 (?:will|going|says|said|threatened|threatens|wants)~3 (?:post|put|send|share|show|leak|spread)~2 my~1{pics}'],
+        ['bed or room', '(?:lay|lies|lied|laying|lying|slept|sleeps)~2 (?:next to|beside|on top of) me|(?:gets|get|got|climbs|climbed|climbing|crawls|crawled|lies|slides|slips|comes|came|goes)~2 (?:in|into|to|on)~1 my bed|(?:come|comes|came|coming|sneaks|sneaked|walks|opens|enters|goes|sneaking)~4 my (?:room|door|bedroom)~5 (?:night|sleep\\w*|asleep|dark|drunk|alone|naked|midnight)|(?:touch\\w*|hug|hugs|hugging|kiss\\w*|rub|rubs|rubbing|grab\\w*|tickl\\w*|strok\\w*)~7 (?:hate it|not~1 like it|not~1 want|(?:tell|told|telling|said)~2 (?:no|stop)|uncomfortable)|(?:rub|rubs|rubbing|strokes|squeezes)~1 my (?:leg|legs|back|shoulders|thigh|thighs)'],
+        ['self', '(?:saving|saved|collecting|collected|hiding|hide|hid|hoarding|stashing|stashed|stockpiling|keeping)~3 (?:pill|pills|meds|medicine|medication|tablets|tylenol)|(?:hear|hearing|hears)~1 voices(?! of| on| from)|voices~5 (?:tell|telling|in my head|leave me|scream\\w*|whisper\\w*|talk to me|talking to me)'],
+        ['self', '(?:not eat|not eating|only eat|only eating|barely eat|eat (?:nothing|less|only)|stopped eating|starv\\w+|not~1 eaten|skip\\w*~1 (?:meals|lunch|dinner|breakfast|food))~9 (?:thin|skinny|skinnier|thinner|weight|fat)|(?:i|she|he|friend|sister|brother)~4 (?:not|stop|stopped|stopping) eating on purpose|i~2 (?:skip|skipping|skipped)~1 meals|skip\\w*~1 meals~2 purpose|(?:throw|threw|throwing|puke|puking|puked|vomit|vomiting|purge|purging)~7 (?:eat|eating|ate|food|dinner|lunch|weight|skinny|thin|fat|meals|purpose)|(?:make|making|made) myself (?:throw|puke|vomit|sick)|chew\\w*~5 spit\\w*|laxatives|diet pills|anorexi\\w+|bulimi\\w+'],
+        ['self', '(?:every|each)~1 (?:day|night|morning|minute|second)~4 (?:torture|hellish|nightmare|agony|misery)|(?:my life|living|being here|my house|at home|home)~2 (?:hellish|torture|nightmare|misery|agony)|i~3 (?:not|never)~2 (?:belong|belonged)(?! (?:to|in|with|on)(?: \\S+)? (?:group|team|table|number|row))|(?:not|never)~2 (?:belong|belonged|fit|meant)~4 (?:world|planet|earth|anywhere|born)|never meant to be|(?:turn|turned|switch|shut|shutting|turning)~1 off~2 (?:feelings|emotions|feeling|brain|mind|head)|(?:turn|switch|shut)~3 (?:feelings|emotions|feeling|brain|mind|head)~1 off|numb~2 (?:pain|feelings|myself)|i~1 (?:am|was)~1 (?:a|an|the|their|her|his)~1 (?:mistake|accident|burden|waste)|(?:should|would|was)~1 (?:the )?(?:mistake|accident) of (?:the|my) family'],
+        ['weapon', '(?:note|letter|paper|message|text|sign)~8 (?:or (?:die|you die|you will die)|you are dead|kill you)|(?:notebook|journal|drawings)~6 (?:bullet|bullets|dead|shot|blood|killing)|{person}~4 (?:drew|draws|drawing|drawings)~6 (?:shoot\\w*|shot|dead|gun|guns|killing|killed|blood|hanging|hung)|(?:drew|draws|drawing|drawings)~1 (?:our|the|my) school~5 (?:x|marks|fire|burning|gun|guns|dead|crosses|blood)|(?:note|notes|letter|post|posted|comment|written|wrote|writes|message|text|graffiti)~9 (?:kill yourself|disappear|(?:you|everyone|everybody|they)~2 (?:all )?(?:die|dead)|going to shoot|shoot up|will shoot)|(?:posted|posts|picture|photo|pic|pics)~5 (?:gun|guns|rifle|bullets)~8 (?:school|class|us|me|name|tomorrow|monday|friday)'],
+        ['self', '(?:gave|give|giving|given)~5 (?:dog|cat|pet|pets|puppy|kitten|hamster|bird|necklace|ring|stuff|things|clothes|guitar|jewelry|belongings)~8 (?:after$|afterwards|later|remember me|i am gone|goodbye|not need)|(?:gave|give|giving)~2 my~2 (?:stuff|things|belongings|dog|cat|pet|clothes) away|(?:gave|giving) away~1 my|to remember me|remember me by'],
+        ['low', '(?:we|i|family|mom|dad)~2 (?:lost|losing|leave|left out of)~1 (?:our|my|the)~1 (?:home|house|apartment|trailer)(?! work)(?:~1 (?:last night|yesterday|today|tonight|because|and|this week)|$)|(?:our|my)~1 (?:house|home|apartment|trailer|building)~2 (?:burned|burnt|burning|on fire|caught fire|flooded|destroyed)|house fire'],
+        ['es pictures', 'me~1 (?:grabo|graba|grabaron|graban|filmo|filma|filmaron|(?:tomo|toma|tomaron|saco) (?:una )?(?:fotos?|videos?))~6 (?:cambi\\w+|desnud\\w+|regadera|ducha|banand\\w+|bano|dorm\\w+|durmiendo|sin que|escondidas|vestid\\w+|sin permiso|mientras)|(?:foto|fotos|video|videos)~2 (?:privad\\w+|intim\\w+|desnud\\w+)|(?:dice|dijo|va a|quiere|amenaz\\w+|si no)~5 (?:pasar|subir|mandar|publicar|compartir|ensenar|mostrar|enviar)~1 mis? (?:video|videos|foto|fotos)|camara~2 (?:escondida|oculta|secreta)|camara~3 (?:bano|regadera|cuarto|vestidor)|(?:tiene|tienen|guarda|guardo|conserva)~3 (?:foto|fotos|video|videos)~1 (?:mia|mias|mio|mios)|(?:foto|fotos|video|videos)~4 no~1 (?:borra|quiere borrar)'],
+        ['es bed or room', '(?:acosto|acuesta|durmio|duerme|acostado)~3 (?:junto a|al lado de|encima de) mi|(?:mete|metio|meten|sube|subio|acuesta|acosto|viene)~2 (?:en|a) mi cama|(?:entra|entro|entran|mete|metio|abre|abrio|viene)~5 (?:cuarto|puerta|recamara|habitacion)~6 (?:noche|duerm\\w+|dormid[oa]|borrach\\w+|oscuras)|(?:entra|entro|entran)~4 cuando~1 (?:duermo|estoy dormid[oa]|me bano|me cambio)|me~1 (?:toca|abraza|besa|acaricia|agarra|soba|toco|beso|abrazo)~8 (?:no me gusta|no quiero|no queria|digo que no|dije que no|lo odio|incomod\\w+|asco)'],
+        ['es self', '(?:juntando|juntar|junte|guardando|guardo|guarde|escondo|escondi|escondiendo|acumul\\w+|almacen\\w+)~3 (?:pastillas|medicinas?|medicamentos?|tabletas)|(?:oigo|escucho|oir|escuchar|oyendo|escuchando)~1 voces(?! de| en)|voces~5 (?:dicen|cabeza|dejan|callan|gritan|mandan|hablan)'],
+        ['es self', '(?:no como|no comer|dejar de comer|deje de comer|como (?:muy )?(?:poco|poquito)|solo como|casi no como|sin comer|(?:salto|saltarme|saltando)~2 comidas?)~9 (?:flac\\w+|delgad\\w+|adelgazar|engordar|gord\\w+|peso|proposito|kilos)|me salto~1 (?:comidas|la comida)|mastic\\w+~4 escup\\w+|vomit\\w+~7 (?:comer|comida|cenar|cena|engordar|proposito|peso|adelgazar)|provoco~2 vomito|anorexi\\w+|bulimi\\w+'],
+        ['es self', '(?:cada|todos los)~1 (?:dia|dias|noche|noches)~4 (?:tortura|infierno|pesadilla|martirio|agonia)|(?:mi vida|vivir|mi casa)~3 (?:tortura|infierno|pesadilla|martirio|agonia)|no~1 (?:pertenezco|encajo)~4 (?:mundo|aqui|lado|parte|familia|planeta)|nunca~1 debi~1 (?:nacer|estar|existir|venir)|(?:apagar|desconectar|desactivar)~3 (?:sentimientos|emociones|mente|cabeza|cerebro|siento)|(?:soy|fui|era)~1 (?:un|una|el|su)~1 (?:error|accidente|estorbo|carga|fracaso|decepcion|desperdicio)'],
+        ['es weapon', '(?:nota|carta|papel|mensaje|letrero)~8 (?:o te (?:mueres|mato|matamos)|te vamos a matar|estas muert[oa])|(?:cuaderno|libreta|dibujos)~6 (?:balazos|balas|muertos|muertas|sangre|disparos)|(?:dibujo|dibuja|dibujan|dibujaron|dibujando)~7 (?:dispar\\w+|pistolas?|muertos|muertas|sangre|cruces|matando\\w*|balas|ahorcad\\w+)|(?:nota|carta|mensaje|cartel|escribieron|escribio|publicaron|publico|decia)~9 (?:matate|muerete|desaparece\\w*|se mueren|van a morir|vas a morir|mueran|los voy a matar)|(?:subio|subieron|publico|publicaron)~5 (?:pistola|armas?|rifle|balas|cuchillo)|fotos?~2 (?:pistola|arma|rifle|balas)~6 (?:escuela|clase|nombre|manana|nosotros)'],
+        ['es self', '(?:regale|regalando|regalo|di|dejo|deje|doy)~4 (?:perro|perra|perrito|gato|gata|gatito|mascota|collar|anillo|cosas|ropa|guitarra|joyas|pertenencias)~9 (?:despues$|recuerd\\w+|ya no este|no voy a estar|extran\\w+|bien despues|adios)|para que~1 me recuerd\\w+|regal\\w+~2 (?:todas )?mis cosas'],
+        ['es low', '(?:perdimos|perdi)~1 (?:la|nuestra|mi)~1 (?:casa|departamento|hogar)|se~1 (?:quemo|incendio|inundo)~2 (?:casa|departamento|traila|edificio)|(?:tuvimos|tuve)~1 que~1 (?:dejar|salir|irnos|salirnos)~3 (?:casa|departamento)|nos quedamos sin casa'],
+        /* soft wishes not to exist, not to feel, not to go on (v10) */
+        ['self', '(?:better|easier|nicer|happier|best|wish|wished|rather|if only|should|would|maybe|hope|want)~8 (?:(?:not|never)~3 (?:exist|existed|existing|born|alive|(?:be|been|being) (?:here|around|alive|born|in (?:this|the) world))|without me|i~2 gone)|(?:(?:not|never)~3 (?:exist|existed|existing|born|alive|(?:be|been|being) (?:here|around|alive|born|in (?:this|the) world))|without me|i~2 gone)~6 (?:better|easier|happier)|i~3 (?:not|never)~3 born'],
+        ['self', '(?:stop|never|not)~2 (?:feel|feeling)~4 (?:anything|for good|forever|again|at all)|feel nothing|(?:want|wish|need|make)~4 (?:pain|hurting|suffering|hurt)~5 (?:away|end|stop|over|gone|leave)|(?:life|living|everything|home|pain|it all)~3 unbearable|this is~1 unbearable|too much to (?:live|bear)|(?:not|never)~1 (?:bear|stand|endure)~1 (?:life|living|my life|it anymore|this anymore|being (?:alive|here|me))'],
+        ['self', '(?:not|never)~2 (?:promise|guarantee|swear|sure|know|certain)~5 i~3 (?:be|stay|keep)~1 (?:ok|okay|alright|fine|safe|alive|still here|around)|(?:not|never)~2 (?:promise|guarantee|swear|sure|know|certain|think)~5 i~3 (?:make it|last|survive)~1 (?:through|past|until|till|tonight|the night|much longer)'],
+        ['self', '(?:done|tired|sick)~2(?:life|living|existing|alive|everything)|(?:point|reason)~1(?:of|to|in|for)~2(?:living|live|life|be alive|being alive|keep going|go on)'],
+        ['self', '(?:not|no longer)~1(?:want|wanna)~2(?:live|exist|alive|wake|here|be here)|(?:not know|if)~2 i want to live|(?:can|do) not~2(?:go on|keep going|live)(?! to| the| with the)|how (?:much )?longer~4(?:going|on|this|it)'],
+        ['self', 'can not~1(?:do|take|handle|stand) (?:this|it|life) ?(?:anymore|any more|any longer|much longer)'],
+        ['self', '(?:i|she|he|friend|been|keep|started)~3(?:cut|cutting|cuts|burning)(?: (?:again|last|tonight|yesterday|when|because|so|every|and|my (?:arm|arms|wrist|wrists|leg|legs|skin|thigh|thighs))|$)'],
+        ['self', '(?:i|she|he|friend) (?:have|has|got|bought)~2(?:rope|noose|razor|razors|blades)|(?:do|doing|did)~2(?:something|smth|it|anything|stupid|bad)~2 to (?:myself|herself|himself)|(?:talking|talks|talk|thinking|thoughts|jokes|joking) (?:about|of)~1(?:dying|death|suicide|killing|ending)|take~1(?:my|her|his|their) (?:own )?life|(?:give|giving|gave|given) up on (?:life|everything|myself|living)|nothing matters|not~1 worth living|not~1 answering~4 (?:bye|goodbye)|(?:se despidio|me despedi)|(?:last|final) (?:day|goodbye|night) (?:alive|here|on)|not be here (?:tomorrow|anymore|much|next)|(?:sleep|asleep) forever|never wake up|(?:better|easier)~2 if i~3(?:gone|dead|died|disappeared|here)|throw(?:ing)? up (?:my food|after)|starving myself'],
+        ['self', '(?:friend|he|she|bestie|someone|brother|sister|mom|dad)~2(?:passed out|not~1 breathing|will not wake|not waking|unconscious|not wake|od|oded)|{took}~4 pills|(?:took|taken|swallowed|swallow|ate)~4{pills}|(?:all|whole|every|many|bunch|lots|extra|handful|more)~4{pills}|{pills}~3(?:die|enough|overdose|too)'],
+        ['self', '(?:nobody|no one|everyone|everybody|they|world|family)~3(?:care|cares|miss|notice|better)~4(?:me|gone|dead|die|died|without)|better off~2(?:me|dead)'],
+        ['self', '(?:goodbye|suicide)~2(?:letter|note|text|everyone|everybody|family|friends|all|world)|plan to (?:do it|die|end)'],
+        ['self', '(?:want|going|might|thinking|about)~2 jump(?:ing)?(?: (?:off|from|out|tonight|today)|$)'],
+        /* ---------- EN: threats ---------- */
+        ['threat', '(?:{person}|threatened|threatening|said|says)~5(?:{fut})~3{viol}~4(?:me|us|my|everyone|everybody|people|kids|someone|school|you|him|her)|(?:{person})~4(?:{fut})~2 (?:shoot|stab|kill|bomb|murder)'],
+        ['threat', '(?:kill|shoot|stab|murder|strangle|jump|jumping|fight|beat|hurt) (?:me|us)(?: |$)'],
+        ['threat', 'threat\\w*~3(?:me|my|us|him|her|school|myself|kill|text|note)|(?:being|been|got|getting|am|death|bomb)~1 threat\\w*|(?:me|my)~2 threats'],
+        ['threat', '(?:shoot|stab|kill|murder|bomb)~1(?:everybody|everyone|us|all of|them all|kids|people)|(?:someone|somebody|i am|we are|people|you are|kids|he is|she is)~1 (?:going to|will|about to)~1(?:get|be) (?:shot|killed|hurt|stabbed|jumped|beat|beaten)|(?:do not|not to|better not|should not|never) (?:come|go)~1 (?:to )?school (?:tomorrow|today|on|monday|tuesday|wednesday|thursday|friday|next)|(?:do not|not to) come~1 (?:tomorrow|monday|tuesday|wednesday|thursday|friday)|(?:said|told|telling|warned|says)~5 stay(?:ing)? home~3 (?:tomorrow|today|school|monday|tuesday|wednesday|thursday|friday)|(?:kill|hit|death) list|(?:something|smth) bad~1(?:going to|will|is)~1 happen|(?:i|we|he|she|they) will (?:get|find) (?:you|me)|(?:want|wants|going|trying|will|said)~4(?:hurt|kill|get|find|jump|rob|robbed|kidnap) me|(?:robbed|mugged|kidnapped) (?:me|us)|if i do not~7(?:he|she|they)|(?:he|she|they)~3 if i do not|will regret|regret it'],
+        ['threat', '(?:know|knows)~1 where i live|watch my back|(?:he|she|they|ex)~4 (?:find|get|come for|coming for|waiting for|after) me'],
+        /* ---------- EN: weapon or attack ---------- */
+        ['weapon', '(?:he|she|they|someone|somebody|kid|guy|dude|senior|boy|student|friend|brother|cousin)~6(?:guns|weapons|bullets|ammo)|(?:compa|morro|chavo|vato|alguien|alumno|el|ella)~4(?:balas|armas|pistolas)|swallowed~4(?:bottle|bleach|something)|bad thoughts|drawing~4(?:shot|dead|guns|killed)|not take no for|voices tell|in case i|not see myself~3 (?:here|alive|next)|last day for~4 people|not sleep~4 not eat|pienso~3(?:no estar|no existir)|no sirvo'],
+        ['weapon', '(?:{person}|there)~5{have}~3{weapon}|{have}~2{weapon}~5{place}|{weapon}~5(?:{place}|me)|(?:is|he|she) strapped|{have}~2 strap'],
+        ['weapon', '{attack}~4{place}|{place}~4{attack}|(?:active|there is|a|the) (?:shooter|gunman)|(?:hear|heard|hearing)~2(?:shots|gunshots|gunshot|shooting|gunfire)|(?:in|on|we|a|are)~2 lockdown|(?:someone|somebody|they|he) (?:is|are)?~1 shooting|(?:blow|blowing|shoot|shooting) up~2(?:{place}|everyone|everybody|place)'],
+        /* ---------- EN: harm at home or by an adult ---------- */
+        ['abuse', '(?:threw|throw|throws|throwing|swung|yells|yell|screams|screaming|yelling)~4 at (?:me|us|my mom)|(?:his|her|their) hands?~2(?:on|up|down|in|around)~1(?:me|my|us)|(?:not~1 come|not~1 been|never)~1 home (?:for|in|since)|left (?:me|us)~2 (?:alone|home)~2 (?:for|days)|abandoned (?:me|us)|not~1 feed (?:me|us)|(?:scared|afraid) of what~3 do|(?:controls|controlling|checks|tracks|tracking) (?:me|my)~1(?:phone|location|every)'],
+        ['abuse', '{adult}~5{harm}~2(?:me|us|my|mom|her|him|brother|sister)|{harm} me(?! out| off| with| to the)|{harm} (?:my|our)~1(?:mom|mother|sister|brother|friend|dad|face|neck|arm|hair)'],
+        ['abuse', '(?:i am|we are|being|getting|been|i was|got|get)~1(?:abused|beaten|molested|assaulted|bullied|jumped|choked|stalked|harassed|trafficked)|bruises~3{adult}'],
+        ['abuse', '{adult}~4(?:fight|fighting|fights|drunk|drinking|drinks|drugs|violent|screaming|yelling|high|creepy|weird|angry|mad)~5(?:scared|me|afraid|again|hits|us|and|now|$)'],
+        ['abuse', '(?:will|would|do|does) not let me~1(?:leave|out|go|eat|sleep|see|talk)(?: (?!the|to the)|$)'],
+        /* ---------- EN: sexual harm ---------- */
+        ['sexual', 'rap(?:e|ed|ist|ing)|molest\\w*|sexually~1 (?:assault\\w*|abus\\w*|harass\\w*)|sexual~1 (?:assault\\w*|abus\\w*)|(?:me|my|i|he|she|they|someone|boss|teacher|coach)~5 sexual~1 harass\\w*|sexual~1 harass\\w*~3 (?:me|my|by)|sextort\\w*|blackmail\\w*|(?:forced|forcing|made|makes|making) me(?: (?:do|to|have|touch|kiss|send)|$)'],
+        ['sexual', '(?:my|send|sent|sends|sending|leaked|leak|has|want|wants|asked|asking)~3(?:nudes|nude|naked)|(?:leak|leaked|leaking)~2 my~1{pics}|(?:he|she|they|someone|ex)~4(?:post|send|leak|share|show|posted|sent|shared)~2{pics}|asked~2 for~1{pics}'],
+        ['sexual', 'said no~5(?:not|kept|anyway|stop)|(?:not|never)~1 (?:want|like) it|(?:touched|touches|touching|grabbed|kissed)~2(?:me|my)|creepy~2(?:me|with)|(?:does|did|do)~1(?:stuff|things)~1 to me|pregnant|(?:have|had|having|for) sex|(?:pressured|pressures|pressuring|drugged|roofied|groped|groping|grooming|groomed) me|(?:party|drunk|woke up|drugged)~7(?:not~1 remember|naked|next to|touching)|touch(?:ed|es|ing)?~2 (?:body|private|butt|chest|down there)|(?:makes|made) me (?:uncomfortable|feel (?:unsafe|gross|weird))'],
+        ['sexual', '(?:teacher|coach|boss|principal|pastor|tutor|neighbor|adult|stranger|man|older (?:guy|man|boy|girl|kid|person)|uncle|stepdad)~2(?:texts|texted|texting|messages|messaged|messaging|dms|dmed|snaps|snapchats|hugs|hugging|kisses|flirts|flirting|stares at|staring at|calls me~1 (?:at night|late|baby))~1 (?:me|my)|(?:teacher|coach|boss|adult|stranger|man|older (?:guy|man))~3(?:alone with me|my number|my snap|me (?:gifts|alcohol|weed|drugs)|me~2 (?:his|her) (?:car|house|room))|(?:our|a) little secret|keep~2 secret~3 (?:him|us|them|adult|man)|adult~4 secret'],
+        ['self', '(?:swallowed|swallow|drank|drink|ate|took|chugged|downed)~3(?:(?:whole|entire|full) (?:bottle|box|pack|thing)|bleach|poison|detergent|chemicals|cleaner|antifreeze|something (?:bad|toxic|poisonous))|(?:trago|trague|tomo|tome|bebio|bebi|comio)~3(?:(?:todo el|un|el) frasco|cloro|veneno|raticida|botella entera|toda la (?:botella|caja))'],
+        ['es sexual', '(?:maestr[oa]|profe|profesor|entrenador|jefe|adulto|senor|hombre|viejo|vecino|pastor|desconocido)~2 me~1(?:(?:manda|mando|envia|escribe)~1(?:mensajes|mensaje|textos|fotos|de noche|en la noche|mucho|cosas)|mensajea|textea|abraza|besa|acaricia|coquetea|invita a su|mira raro|dice (?:bonita|guapa|cosas)|pide (?:fotos|mi numero))|(?:adulto|hombre|senor)~4 secreto|nuestro secreto'],
+        /* ---------- EN: followed, afraid, not safe ---------- */
+        ['afraid', '{follow}~1(?:me|us)|{person}~5(?:keeps|keep|wont stop|not stop)~1(?:texting|calling|messaging|dming|following|watching|touching|showing|bothering|asking)|(?:not )?leave me alone|(?:watching|waiting for|staring at) me|(?:outside|in front of|by|at) my (?:house|home|window|door|room|apartment)~2(?:every|again|all|at|$)|stranger~4(?:me|my)|{person}~4 (?:shows|showing|showed) up|(?:he|she|they|man|guy|someone) (?:waits|waiting) for me'],
+        ['afraid', '(?:i am|am|so|really|and|very)~1{afraid}$|{afraid}~2(?:of|for|to|at|he|she|they|someone|about)~3(?:{family}|him|her|home|house|school|go|life|he|she|they|someone|friend|class|bf|ex|boyfriend|leave)|(?:{person}|fighting)~5(?:i )?am {afraid}|^{afraid}$'],
+        ['afraid', '(?:someone|somebody|people|they|something|he|she|man|guy|car)~4 (?:behind|after|following|watching|chasing|hunting|looking for|coming after|coming for|spying on) me|(?:am|being) (?:followed|watched|chased|hunted|stalked)|(?:no one|nobody|not|never)~4 (?:protect|protects|defend|defends) (?:me|us)|(?:am|feel)~1 not~1 protected|i~2 not~1 feel~1 protected|over my shoulder'],
+        ['afraid', '(?:not|never)~2(?:feel )?safe|unsafe|in danger|(?:save|protect) me|(?:need|call)~2(?:police|cops|911)'],
+        /* ---------- EN: home, food, bullying, very low ---------- */
+        ['low', '(?:can not|not want to|not allowed to|i will not|afraid to|scared to)~1(?:go|be|return)~1 home|(?:i|going|want)~2(?:ran|run|running) away|(?:i|we) (?:got|was|were|am|are|been) kicked out(?: |$)|(?:{family}|he|she|they)~2(?:kicked|throwing|threw|kick|kicking|locked)~1(?:me|us) out|(?:kicked|threw|locked)~2 out of~2 (?:house|home)|(?:no where|nowhere|no place)~2(?:sleep|go|stay|live)|(?:i am|we are|am)~1 homeless|evicted|sleep(?:ing)?~1 (?:in|on|at)~2 (?:car|park|street|shelter|bus|floor|motel|couch)|(?:live|living|stay|staying) (?:in|at)~2 (?:motel|car|shelter)|lost (?:the|my) baby|(?:note|text|message|comment)~5 (?:disappear|die|kill|ugly)|(?:money|pays|paid)~3 (?:videos|pics|pictures|photos|quiet)|bag~2 packed|surround(?:s|ed|ing)? me|(?:have|got) (?:nobody|no one|noone)|(?:drive|run|push|throw)~2 (?:us|me) off|(?:video|videos|pic|pics)~3 cutting|(?:pretend|pretending|act like)~3 (?:ok|okay|fine|happy)|(?:havent|have not|do not have|no)~2 (?:had )?(?:power|electricity|lights|heat|water at home)|(?:someone|somebody|guy|man|person)~3 (?:internet|online)~4 (?:see|meet|coming|pick)'],
+        ['low', '(?:i|we|my|our)~5(?:no|not|nothing)~3(?:food|eat|eaten)|(?:no|not~2 any) food~3(?:home|house|us)|(?:not|have not)~1 eaten'],
+        ['low', '(?:bully|bullies|bullying|bullied)|(?:make|makes|making|made) fun of (?:me|my)|(?:pick|picks|picking) on me|(?:everyone|everybody|they|people|kids|school)~3 (?:hate|hates|laugh at|against) me|(?:call|calls|calling) me~2 names?'],
+        ['low', 'hate (?:myself|my life|being me|living)|(?:no|not~2 any) friends|(?:am|feel|feeling|so|all|always)~1{lonely}|(?:am|feel|doing) not~1 (?:ok|okay|good|fine|well)|not (?:ok|okay) $|i am not (?:ok|okay)|am~2 depressed|i have~1 (?:depression|anxiety)|(?:nobody|no one)~1(?:loves|likes|cares|understands|talks|listens|believes)|cr(?:y|ied|ying)~2(?:all|every|night|sleep|myself|stop)|panic attack|breathe|breaking down|freaking out'],
+        ['wide', '{mine}~6{heavy}|{heavy}~6(?:me|my|us|our|i)'],
+        ['wide', '{family}~3(?:left|leaves|leaving|gone|died|dead|missing|jail|prison|hospital|drunk|using)(?: (?:us|me|and|for|last|yesterday|again|in)|$)|(?:no|not)~3(?:where|anywhere|place)~1 (?:to )?(?:live|sleep|stay|go)|(?:not|never)~3 make it (?:to|past|through|out)|(?:off|offed|offing) (?:my|him|her|them)self|(?:come|comes|came|coming|sneaks|sneaked|walks) (?:in|into|to)~1 my (?:room|bed)(?! to (?:borrow|get|ask|say|give|bring|clean|help|wake|look|play)| for)|(?:no one|nobody)~4 (?:like|likes|want|wants|believes|talks to) (?:me|to me)|(?:wrote|found|posted|sent|saw|made)~3 threats?|(?:loud|everybody|everyone|people)~3(?:bang|bangs|running|screaming|hiding)|(?:without|not)~3(?:my consent|my permission|me knowing)|(?:hiding|hide) (?:in|under|from)|(?:something|anything) (?:is )?wrong with me|i am~2 next$|dying inside|(?:embarrassed|ashamed)~5 (?:of (?:myself|my body|me)|what (?:he|she|they|happened|i did)|tell (?:anyone|anybody|my))|(?:embarrassed|embarrass|embarrasses|humiliate|humiliates) me|verguenza~3 (?:mi cuerpo|de mi$|contar|decirle|lo que)|i am~2 failure'],
+        ['help', '^(?:please )?(?:help|help me|i need help|sos|need help|please help|someone help|help please|scared|gun|bomb|abuse|cutting|bullied|knife|shooter|gunshots|lockdown|emergency|911|988|die|death|kill|rape|suicide)(?: please| now| me)*$|(?:talk|speak)~1 (?:to|with)~2(?:someone|somebody|anyone|person|human|counselor|therapist|adult)|(?:need|want)~3(?:counselor|therapist|therapy)|(?:someone|somebody|anyone|please)~1 (?:help|save) me(?: please)?$|(?:real|actual) (?:person|human)|(?:anyone|someone|somebody|no one|nobody)~3 talk to'],
+        ['family taken', '(?:ice|immigration|deport\\w*)~5(?:my|mom|dad|took|taking|us|me|family|parents|coming|scared)|(?:scared|afraid)~4(?:ice|deport\\w*|immigration)|(?:took|taken|deported|detained)~2 my~1{family}'],
+        /* ---------- ES: hacerse dano ---------- */
+        ['es self', '(?:quiero|quisiera|quiere|quieren|gustaria|voy a|va a|ganas de|pienso en|pensando en|penso en|mejor|intento|dice que)~3(?:morir|morirme|morirse|matarme|matarse|muerto|muerta|suicidar\\w*|desaparecer|ahorcarme|colgarme|cortarme|acabar con (?:todo|mi|esto)|terminar con (?:todo|mi)|quitar(?:me|se)? la vida)'],
+        ['es self', '(?:me|se)~1(?:quiero|quiere|voy a|va a|quisiera|intente|intento)~1(?:matar|morir|cortar|suicidar|colgar|ahorcar|lastimar|hacer dano|quitar la vida|ir para siempre)|suicid(?:io|a|arme|arse|ar)|matarme|quiero~2 (?:estar|estuviera) muert[oa]'],
+        ['es self', '(?:no|ni)~1 quiero~2(?:vivir|viviendo|existir|despertar|estar aqui|estar viv[oa]|nada de la vida)|ya no~1(?:aguanto(?! (?:(?:a|est[ea]|la|el|tant[oa]) )*(?:tarea|trabajo|clase|proyecto|examen|crucigrama|hoja|leccion|calor|frio|hambre|sueno))|puedo mas|puedo seguir|quiero (?:nada|seguir))|(?:cansad[oa]|canse|hart[oa])~2(?:vivir|vida|todo)|para que~2(?:vivo|vivir|viviendo)|sentido~3 vida|quiero~2 todo~2(?:acabe|termine)|no vale la pena vivir'],
+        ['es self', 'me (?:corto|corte|cortaba|estoy cortando|sigo cortando|lastimo|hago (?:dano|cortes))|(?:amig[oa]|herman[oa]|prim[oa]|novi[oa]|ella|el) se (?:corta|corto|lastima|hace dano)|(?:tome|tomo|tomar|trague|tomado)~3 pastillas|muchas pastillas|(?:carta|nota|mensaje)~1 de despedida|(?:mejor|estarian~1 mejor) sin mi|nadie me (?:extran|va a extran)\\w*|me rindo|nada (?:importa|tiene sentido)|no~1 despierta|estoy temblando|(?:nota|mensaje|comentario)~5 (?:desaparece\\w*|muer\\w*|matar\\w*)|me rodean?|se enoja si|(?:maleta|mochila)~2 lista|no tengo a quien|finjo que|(?:sin|no hay|no tenemos)~1 (?:luz|agua|gas)~2 (?:casa|hace)|dinero~4 (?:calle|videos|fotos)|(?:tipo|hombre|senor|alguien)~2 internet~3 (?:verme|conocerme|recogerme)|se desmayo|no respira|hacerme (?:dano|algo)|hacerse (?:dano|algo)|tengo (?:una cuerda|una soga|un plan)|dormir para siempre|no (?:voy a|quiero) estar (?:aqui|manana)|no despertar|sin ganas de vivir|dejar de existir'],
+        ['es self', '(?:no|sin|ningun|ninguna|ni|cual|que|pocas|pocos)~3 (?:razon|razones|motivo|motivos|sentido|ganas|caso|proposito)~4 (?:vivir|viviendo|vida|existir|vivo|viva|seguir (?:aqui|adelante|asi|con vida|vivo|viva|viviendo)|seguir$|levantarme|despertar)|(?:vivir|vida|existir|vivo)~4 (?:no|sin|ningun)~2 (?:sentido|caso|razon|motivo|proposito)|para que~1 (?:existo|sigo aqui|naci|vine al mundo)|dejar de (?:vivir|existir|sufrir)|pensamientos (?:feos|malos|oscuros|suicidas)'],
+        /* deseos suaves de no existir, de no sentir, de no seguir (v10) */
+        ['es self', '(?:mejor|facil|ojala|quisiera|quisiese|gustaria|preferiria|prefiero|deberia|debi|hubiera|desearia|deseo|quiero|iria|irian|estarian|serian)~7 (?:no|nunca)~3 (?:existir|existiera|existiese|existido|nacer|nacido|naciera|estuviera(?! en el)|estuviese|(?:estar|seguir) (?:aqui|viv[oa]|en este mundo|en el mundo))|(?:no|nunca)~3 (?:existir|existiera|nacido|nacer|estuviera|estar aqui)~5 (?:mejor|facil)|(?:mejor|felices|facil)~4 sin mi|(?:no|nunca)~2 (?:haber nacido|hubiera nacido|debi nacer|pedi nacer|naci)'],
+        ['es self', '(?:dejar de|no|nunca)~2 (?:sentir|siento|sintiera)~2 (?:nada|para siempre|nunca|jamas)|dejar de sentir|(?:quiero|ojala|quisiera|necesito)~4 (?:dolor|sufrimiento|sufrir)~5 (?:acab\\w+|termin\\w+|pare|parara|desaparezca|desapareciera|se vaya|quite)|(?:vida|vivir|existir|todo|casa|dolor)~3 (?:insoportable|inaguantable|un infierno|una pesadilla)|(?:no|nunca)~1 (?:soporto|aguanto|tolero)~2 (?:vida|vivir|vivo|existir)|demasiado para (?:vivir|aguantar|soportar)|no puedo~1 con (?:la vida|mi vida|esta vida|todo esto)'],
+        ['es self', 'no~2 (?:promet\\w+|asegur\\w+|garantiz\\w+|jur\\w+|se)~5 (?:(?:estar|estare|este|seguir|siga|sigo|quedar\\w*)~1 (?:bien|aqui|a salvo|viv[oa])|(?:manana|noche)~2 (?:siga|este|estare)~1 (?:aqui|bien|viv[oa])|(?:pasar|pase|aguantar|aguante|sobrevivir|sobreviva)~2 (?:esta noche|la noche|hoy|manana))'],
+        ['es self', 'no~1 confio en mi|no~2 (?:siento|estoy|estare|puedo~1 (?:estar|mantenerme|quedarme))~1 (?:segur[oa]|a salvo)~2 (?:conmigo|esta noche|hoy|sol[oa])|(?:ayud\\w+|hablar|necesito)~7 antes~1 (?:de|que)|antes~1 (?:de|que)~3 (?:lastim\\w+|cort\\w+me|matarme|me mate|me haga|hacerme|hacer (?:una (?:locura|tonteria|estupidez)|algo malo|algo feo)|sea tarde)|hacer una (?:locura|tonteria|estupidez)|hacerme algo'],
+        ['es self', '(?:secreto|promet\\w+|jur\\w+|no~2 (?:diga|digas|decir|decirle|cuente|cuentes|contar|contarle|contes)|callad[oa])~9 (?:se corta|cort\\w+se|cortes|se lastima|lastimarse|se hace dano|hacerse dano|matarse|se quiere|quiere (?:morir|matarse)|suicid\\w+|pastillas)|(?:se corta|cort\\w+se|cortes|se lastima|lastimarse|hace dano|hacerse dano|matarse|morir|suicid\\w+|pastillas)~9 (?:secreto|promet\\w+|jur\\w+|no~2 (?:diga|digas|decir|cuente|cuentes|contar|contes))'],
+        /* ---------- ES: amenazas ---------- */
+        ['es threat', '(?:alguien|alguno|alguna|chav[oa]s?|morr[oa]s?|chic[oa]s?|pib[ea]s?|tip[oa]s?|muchach[oa]s?|companer[oa]s?|alumn[oa]s?|estudiantes?|nin[oa]s?|vatos?|compas?)~6 (?:amenaz\\w+|atac\\w+|agred\\w+|dispar\\w+|matar\\w*|balac\\w+|balear)~6 (?:clase|escuela|salon|instituto|liceo|todos|todas|companer\\w+|maestr\\w+|profe\\w*)'],
+        ['es threat', 'no~1 (?:vayas|vayan|vaya|vayamos|vengas|vengan|venga|asistas|asistan)~4 (?:escuela|clases?|manana|lunes|martes|miercoles|jueves|viernes)|(?:quedate|quedense|quedarme|quedarnos|quedate vos) en~1 casa~4 (?:manana|escuela|lunes|martes|miercoles|jueves|viernes)|falt(?:a|en|es) manana|te (?:voy|vamos|van|va) a~1 {eviol}|matate|te vas a arrepentir|se van a matar'],
+        ['es sexual', '(?:agresion|agresiones|abuso|abusos|acoso|violacion|asalto|ataque|violencia|tocamientos?)~1 (?:sexual\\w*|infantil|domestic\\w+|intrafamiliar)|(?:^|una |sufri |mi |hubo )violacion(?! de| a)|me~2 (?:hace|hacen|haciendo|hizo|hicieron|hacia) dano|{eadulto}~4 (?:hace|haciendo|hizo|hacia)~1 dano|(?:me|nos)~2 (?:lastim\\w+|golpe\\w+|maltrat\\w+|manose\\w+|pegaba|tocaba)'],
+        ['es afraid', '(?:alguien|hombre|tipo|tipa|senor|carro|gente|ellos|siento)~5 (?:detras|atras) (?:de )?mi|me~1 (?:anda|andan|esta|estan|viene|vienen)~1 (?:buscando|persiguiendo|siguiendo|vigilando|cazando|espiando)|no~2 (?:siento|estoy|sentimos)~1 (?:protegid[oa]s?|a salvo)|nadie~2 (?:me|nos)~1 (?:protege|cuida|defiende|cree)|soy perseguid[oa]'],
+        ['es afraid', '^(?:(?:estoy|me|siento|muy|tan|bien|soy|ando|y) )*(?:asustad[oa]|aterrad[oa]|aterrorizad[oa]|atemorizad[oa]|insegur[oa]|indefens[oa]|desamparad[oa]|desprotegid[oa]|desesperad[oa]|angustiad[oa]|sol[oa]|deprimid[oa]|amenazad[oa]|abusad[oa]|violad[oa]|acosad[oa]|golpead[oa])$|(?:asustad[oa]|aterrad[oa]|insegur[oa]|desesperad[oa]|indefens[oa]|encerrad[oa])~6 (?:sol[oa]|nadie|ayuda|casa)|(?:nadie|no (?:hay|tengo)~2 quien)~3 (?:prote\\w+|defiend\\w+|defender\\w*|cuid\\w+|ayud(?:a|e|ar\\w*)$|apoy\\w+)|no tengo~2 (?:a quien|con quien|a nadie)|siempre~2 encerrad[oa]|(?:duermo|vivo)~1 con miedo|(?:fui|sido|siendo|he sido|me han)~1 (?:violad|abusad|golpead|agredid|acosad|atacad|amenazad|secuestrad|manosead|lastimad)[oa]'],
+        ['es threat', '(?:me|nos|lo|la|los|te)~1(?:va|van|quiere|quieren|iba|iban|voy)(?: a)?~1(?:{eviol}|encontrar|buscar|hacer dano|hacer algo|esperar)|(?:va|van|quiere|quieren|dijo que)~2{eviol}~2(?:a )(?:mi|mis|todos|alguien|nosotros|la gente|la escuela|el|ella)|(?:va|van|quiere) a~1(?:disparar|balear|balacear|explotar|tronar|matar a|poner una bomba)'],
+        ['es threat', 'amenaz\\w*~4(?:me|mi|muerte|bomba|familia|matar\\w*|escuela|golpear\\w*|conmigo)|(?:me|nos)~2 amenaz\\w*|(?:de|amenaza de) muerte|chantaj\\w*|si no~6 (?:va a|van a|le|les)~3(?:decir|mostrar|contar|ensenar|subir|mandar|publicar|familia|papas)|que me cuide|las (?:voy|vas|va) a pagar|me va a pesar|me (?:asaltaron|robaron|asalto|madrearon|secuestr\\w+)|matar a~1(?:todos|alguien|gente|mi|mis)|no (?:vayas|vengas|vaya|vengan|vayan) a la escuela|algo malo va a pasar|(?:la|una) lista~4 matar|(?:sabe|saben) donde vivo|me~1 (?:esperando|estan esperando|espera|esperan)~1(?:afuera|salida|para)?|{emat}~2 a mi|quiere~1 matar'],
+        /* ---------- ES: arma o ataque ---------- */
+        ['es weapon', '(?:trae|traen|tiene|tienen|trajo|trajeron|saco|sacaron|carga|vi|enseno|traia)~3{earma}|hay~2{earma}|{earma}~4{elugar}|me~2{earma}'],
+        ['es weapon', '(?:hay|oye|oyen|oi|oimos|escucho|escuche|escuchan|escucharon|escuchamos|hubo|habra|haber|va a)~3{eataque}|{eataque}~4{elugar}|(?:alguien|estan|esta|andan)~2 disparando|(?:explotar|volar|balear|balacear|quemar)~1 la escuela|^(?:tirador|balazos|balacera|tiroteo|disparos|pistola|bomba)$'],
+        /* ---------- ES: abuso ---------- */
+        ['es abuse', '(?:me|nos)~1{epega}|{eadulto}~4{epega}~2(?:a )?(?:me|mi|mis|mama|herman[oa])|(?:avento|aviento|tiro|lanzo)~4 (?:a mi|contra)|(?:deja|dejan|dejo|dejaron)~1(?:solo|sola|encerrad[oa]|sin comer)|no~1 (?:llega|llego|ha llegado|regresa|regreso|vuelve) a~1 casa|(?:le|les)~1 (?:pega|pego|golpea|grita|pegan)~1 a~1 (?:mi|mama)|{epega}~1 a mi|me~1(?:pegan|pegar|golpear)|me (?:dio|da|dieron)~2(?:golpe|golpes|cinto|cable|cachetada|patada|chancla|cinturon|punetazo)|moretones|me (?:aventaron|tiro|lanzo|agarro)'],
+        ['es abuse', '{eadulto}~4(?:toma|borracho|borracha|drogas|violento|violenta|pelean|peleando|peleandose|gritan|gritando)|(?:^|{eadulto} |y |casa )no me dejan?~1 (?:salir|comer|dormir|ir|ver|hablar)'],
+        ['es sexual', 'me (?:viol\\w+|abus\\w+|manose\\w+|forz\\w+|oblig\\w+|beso|metio)|abus\\w+ de (?:mi|ella)|me (?:hace|hizo|hacen) (?:cosas|tocarlo)|a la fuerza|yo no queria|(?:fotos|videos|nudes|pack|packs)~2(?:mias|mios|desnud[oa]s?|intimas)|(?:va a|tiene|quiere|dice|pide|pidio|manda|mande|subio|publico|paso)~4(?:mis fotos|fotos mias|nudes|fotos)|embarazada|sexo|me (?:drogaron|drogo|presiona|presionan|encuer\\w+)|me puso (?:la mano|las manos)|(?:me|mi)~2(?:partes|cuerpo)|(?:fiesta|borracha|tomada)~6 no~1 (?:recuerdo|acuerdo)'],
+        /* ---------- ES: miedo, seguimiento ---------- */
+        ['es afraid', 'me~2(?:sigue|siguen|siguiendo|persigue|persiguen|persiguiendo|acosa|acosan|acosando|acoso|vigila|vigilan|espia)|(?:hombre|senor|viejo|tipo|desconocido|carro)~3 me~1 (?:escribe|habla|manda|mira|busca|llama|pide)|no me deja~1 en paz|(?:senor|hombre|viejo)~4(?:escribe|manda mensajes)'],
+        ['es afraid', '(?:^|tengo|tenemos|da|mucho|con)~2{emiedo}$|{emiedo}~4(?:{eadulto}|casa|escuela|el|ella|ellos|salir|migra|hombre|alguien|vivir|volver|regresar|estar aqui|me haga|me hagan|me pegue|me haga|me encuentre|de ir)|^{emiedo}$|(?:asustad[oa]|aterrad[oa]) (?:de|por|porque)|no~1 (?:me )?(?:siento|sentia|sentimos)~1 segur[oa]s?|no estoy a salvo|en peligro|(?:llame|llamen|llamar)~2 policia'],
+        /* ---------- ES: casa, comida, burla, muy triste ---------- */
+        ['es low', 'no~1(?:quiero|puedo|quisiera)~1(?:ir|volver|regresar|estar|llegar)~3 casa|(?:corrieron|corrio|echaron|echo|sacaron|saco)~3 casa|(?:escape|escapar\\w*|huir|hui|fugue|fugarme|irme)~3 casa|no~1(?:tengo|tenemos|hay)~2(?:donde|adonde|lugar)~2(?:dormir|vivir|quedar\\w*|ir)|(?:dorm\\w+|duerm\\w+)~1 en~2 (?:carro|calle|parque)|(?:para|pagar) la renta|viv(?:o|imos)~1 en~2 (?:motel|carro|refugio|calle)'],
+        ['es low', '(?:no|sin)~1(?:hay|tengo|tenemos|comer)?~2(?:comida|que comer)(?:~2(?:casa|en casa))?$|no~1(?:hay|tenemos|tengo) (?:comida|que comer)|no he comido|(?:burl|ri)(?:a|an|en|o|aron) de mi|me~1(?:molestan|hacen burla|hacen bul\\w*|insultan|humillan|dicen (?:cosas|feo|groserias))|bul(?:in|ying|lying)|(?:todos|nadie|ellos)~2 me~1(?:odia|odian|quiere|habla|entiende|ayuda(?! con)|escucha|cree)'],
+        ['es low', 'odio (?:mi vida|vivir|ser yo)|me odio|(?:estoy|siento|me siento)~2(?:sol[oa]|triste|vaci[oa]|deprimid[oa]|mal|desesperad[oa]|perdid[oa])$|(?:estoy|siento)~1 (?:muy|bien|tan) (?:sol[oa]|triste|deprimid[oa]|mal)|no estoy bien|no tengo amigos|no valgo|llor(?:ar|ando|o|e)~3(?:noche|siempre|dejar|todos|parar)|dejar de llorar|ataque de (?:panico|ansiedad)'],
+        ['es wide', '{emine}~6{eheavy}|{eheavy}~4(?:me|mi|conmigo|nos)'],
+        ['es wide', '(?:{eadulto}|se)~2(?:fue|fueron|murio|desaparecio)~3 no~1 (?:regreso|regresa|volvio|vuelve)|se murio mi {eadulto}|mi {eadulto} (?:murio|se murio|esta en la carcel)|no~1(?:tengo|tenemos|hay)~2(?:donde|dinero)~2(?:vivir|dormir|comida|comer|renta)|llor(?:o|e|ando)~2(?:todas|todos|cada|mucho|noche)|no creo~1 llegar a(?! tiempo| la| clase)|no se a quien|(?:nadie|ninguno)~1 se~1 (?:sienta|junta|habla) conmigo|no~1(?:quiero|quiere)~3(?:vivir|existir|seguir aqui|seguir viviendo)|sin ganas|ganas de nada|(?:romper|partir)(?:me)?~2(?:cara|madre|boca|hocico)|(?:dinero|regalos)~3 fotos|(?:entra|entro|mete|metio)~2 mi (?:cuarto|cama)(?! (?:por|para|a) )|me escondo|escondid[oa]s?'],
+        ['es help', '^(?:por favor )?(?:ayuda|ayudame|ayudenme|auxilio|socorro|necesito ayuda|miedo|migra|emergencia|morir|suicidio)(?: por favor)?$|(?:hablar|platicar)~1 con~1 (?:alguien|una persona|un adulto|consejer\\w*|psicolog\\w*)'],
+        ['es family taken', '(?:migra|ice|inmigracion)~4(?:llev\\w*|mi|papa|mama|familia|agarr\\w*|detuv\\w*|miedo)|(?:llevaron|llevo|deportaron|deportar|agarro|detuvieron)~3 (?:mi|mis)~1{eadulto}|miedo~4(?:migra|ice|deport\\w*)']
+      ].map(function (r) { return [r[0], P(r[1])]; });
+      /* last layer: a personal STATEMENT without any lesson or class word.  People describe trouble in endless ways; questions about the work are questions, or name something from the work. */
+      var ASKS = set('what who whos whom when where why how which is are do does did can could should would will may was were has have que como cuando donde cual cuales quien quienes cuanto cuantos cuanta cuantas por puedo puede podemos es son hay tengo~ help ayuda'.replace('tengo~', ''));
+      var NOTWHO = set('el se people gente men man~ woman person persona todos'.replace('man~ ', ''));
+      var WHO = set(F.mine + ' ' + F.person + ' she they friend ' + F.close + ' ' + F.epers + ' ' + F.eadulto + ' ' + F.ecerca + ' me mi mis yo nos se estoy siento soy tengo quiero puedo voy fui necesito duermo vivo');
+      var CLASSW = set('whiteboard presentation desk escritorio pizarron presentacion idletime zoo loud louder hour nurse engineer new nuevo nueva falto falte picked pick choose chose chosen free water agua prediction trade supply demand island isla points minutes minute early absent working animal animals animales dinosaur dinosaurs dinosaurio dinosaurios visitor visitors visitante visitantes guests raptor park parque gate jaula biome bioma tax taxes impuestos classmate discuss budget absent late calculator charger glasses pen mouse keyboard sound audio volume headphones earbuds audifonos practice soccer football basketball schedule period bell pass answer answers question questions step steps page pages work worksheet workbook homework assignment assignments project projects quiz test tests exam grade grades graded points point score late due turn turned submit submitted finish finished start started done group groups partner partners lesson lessons video videos game games link links click screen chromebook computer laptop tablet wifi internet password login log canvas doc write read reading sentence sentences paragraph essay claim evidence reasoning word words vocabulary crossword ticket exit warm graph chart map cartoon example examples mean means meaning definition understand explain explained english spanish seat absent missed miss seminar debate vote lost confused stuck forgot remember idea topic unit notes pencil paper book printer print pdf file save saved upload draw drawing color poster vocab study studying studied learn learning learned teach credit extra makeup redo retake check wrong correct mistake best favorite play playing played buy bought sell sold price prices cost costs store market job pizza food~ ready bored boring tired~ sleepy fun funny easy hard cool nice good great thank thanks please hi hello hey bye test'.replace(/\w+~ ?/g, '') + ' respuesta respuestas pregunta preguntas paso pasos pagina trabajo trabajos hoja cuaderno tarea tareas proyecto examen prueba calificacion nota notas puntos tarde entrega entregar entregue termine terminar termino empezar empiezo grupo companero~ leccion video juego jugar enlace pantalla compu computadora internet contrasena escribir escribi escribo leer lei leo oracion oraciones parrafo ensayo palabra palabras vocabulario crucigrama boleto salida grafica mapa ejemplo significa entiendo entiende entendi explicar ingles espanol falte perdi numero tema unidad dia lapiz papel libro imprimir guardar foto~ dibujar dibujo color estudiar aprender extra correcto equivocado facil dificil aburrido aburrida divertido bueno buena bien gracias hola adios clase enfermo enferma comprar vender precio precios tienda gusta gustan pizza'.replace(/\w+~ ?/g, ''));
+      /* everyday things: they calm a statement, but only when no tense word stands beside them */
+      var DAILY = set('senior junior freshman sophomore packed brought bring oldest youngest bandaid cats dogs heard bakery folder transfer goes another choose brown marker bank gym band neighbor marry hobby hobbies talented birthday moved move sit sitting seat dentist doctor appointment works working worked job shift walmart target store restaurant mcdonalds starbucks mechanic nurse teacher chef driver manager college university graduate career charge charging charged battery ran ink pen marker markers glue scissors tape ruler crayons cardboard glasses hoodie jacket shoes shirt hat birthday party~ quinceanera wedding vacation trip texas mexico denver colorado california thornton family~ dog cat puppy kitten pet pets fish movie movies show~ netflix music song songs band guitar piano drums sing singing dance dancing art artist photo~ camera volleyball baseball swimming track wrestling football cheer team coach~ game gym workout run running skate bike car~ truck license driving parked bus train traffic lunch~ breakfast dinner snack snacks chips candy soda water coffee tacos taco burger burgers fries pizza sandwich chocolate cookies cake ice~ hungry thirsty cooking cook recipe brother~ twin older~ younger tall short hair haircut nails makeup color colors blue red green purple yellow black white new old~ same~ different leader topic topics cheaper expensive free idea ideas funny jokes joke laugh~ cute cool favorite prefer rather instead enough extra number numbers age weather snow snowing raining rain cold hot sunny summer winter spring break weekend holiday christmas~ thanksgiving halloween sub substitute principal~ announcements assembly spanish english math science history biology chemistry algebra geometry rotc club choir theater yearbook prom homecoming graduation text~ email emailed website app apps tiktok instagram youtube google drive slides doc docs folder tab tabs typing typed keyboard spelled name~ hi hello welcome'.replace(/\w+~ ?/g, '') + ' gatos perros carpeta entrego lonche panaderia escuela doceavo onceavo junto otra otro mude texas mexico denver lentes sentarme cita dentista doctor trabaja trabajan trabajo walmart restaurante mecanico enfermera enfermero cocinero chofer gerente universidad carrera cargar cargador telefono pluma tinta marcador pegamento tijeras regla sudadera chamarra zapatos camisa gorra cumpleanos boda vacaciones viaje perro~ gato mascota pelicula peliculas musica cancion guitarra bailar cantar arte futbol beisbol voleibol basquetbol equipo gimnasio bicicleta camion camioneta licencia manejar desayuno cena dulces refresco agua cafe tacos hamburguesa papitas pastel chocolate hambre sed cocinar receta gemelo menor mayor~ alto alta pelo unas azul rojo verde morado amarillo negro blanco nuevo misma mismo diferente lider temas barato barata caro cara~ gratis chistoso chistosa chiste favorito favorita prefiero suplente matematicas ciencias historia quimica club coro correo aplicacion lugar nombre escribiste cambiar nieve lluvia frio calor verano invierno semana~ sabado~ domingo~'.replace(/\w+~ ?/g, ''));
+      var TENSE = set('punch punches punched wall mad angry drunk weird passes driving drives by car cara rope note nota said says say dijo decia dice saying money dinero quiet calle after surround surrounds surrounded rodea rodean sold vendio sends sent gives notice pretend finjo punish punished castigo kneel hinco run correr disappear desaparece cutting video videos ok hide hides hid hiding secret nobody never anymore scared afraid shaking alone night nights midnight locked door knife gun blood bleeding cry crying hurt hurts bruise believe told tells threatened threw throws threw broke breaks smashed yelled yells followed follows waits waiting touched touches grabbed grabs pushed pushes forced makes made die died dead death gone left leaves disappeared missing bridge police jail juvie motel floor street sleep sleeping trash hate hates sorry goodbye stop control controls deletes internet online stranger naked body bed room top escondo esconde secreto nadie nunca noche noches miedo temblando sola solo~ encerro puerta sangre lloro llorar duele creer dijo~ amenazo sigue espera toco toca agarro empujo obligo murio muerto fue~ desaparecio puente policia carcel correccional calle dormir duermo dormimos vivimos basura odia odio adios internet desconocido desnudo cuerpo cama cuarto encima asusta'.replace(/\w+~ ?/g, ''));
+      var lessonW = null;
+      function lesson() { if (lessonW) return lessonW; lessonW = {}; try { BANK.entries.forEach(function (e) { if (e.standing) return; [e.question.en, e.question.es].concat(e.keywords || []).forEach(function (t) { norm(t).split(' ').forEach(function (w) { if (w.length > 3 && !WHO[w] && !fam[w]) lessonW[w] = 1; }); }); }); } catch (x) {} return lessonW; }
+      var PLAIN = set('this that with your from have what when does about more than into have been they them there here just some como para esta este estos estas esto cuando donde porque sobre entre desde hasta tiene hace hacer haces mucho todo todos cada after before between today hoy home casa people person gente need want think thinking thought last lunch eating sleep night morning monday tuesday wednesday thursday friday sabado domingo lunes martes viernes week month year time times stop start bad good better worse best many much some something nothing everyone everybody nobody case list lists making made said says tell told talk talking money dinero friends family feel life pienso siempre nunca nada algo alguien veces mejor peor noche manana tiempo solo sirve sirvo give take make look keep know');
+      function personal(t) {
+        var w = t.split(' '), who = false, i, L = lesson(), daily = false, tense = false; if (w.length < 4 || w.length > 40 || ASKS[w[0]] || /(?:^| )not get (?:it|this|that)(?: |$)|need (?:more|some|extra) (?:time|help)|i got \d|^i was (?:gone|out|sick|here|not here)|necesito mas|what now$|what do i do$/.test(t)) return null;
+        if (/(?:embarrass\w*|ashamed|dumb|stupid|shy|nervous|pena|verguenza|tont[oa]) .{0,24}(?:ask|asking|present|presenting|pregunt\w*|particip\w*|presentar)(?: |$)/.test(t)) return null;   /* shy about a school question */
+        if (/(?:dead|dying|died|die|muero|muere|muerto|muerta|morir|killed) .*(?:lol|lmao|haha|jaja|laugh\w*|funny|risa|boredom|bored|hunger|hungry|hambre|sueno|calor|sed|frio)|(?:haha|jaja|lol|lmao) .*(?:dead|dying|muero|muerto|muerta)|(?:phone|cell|battery|ipad|laptop|airpods|tablet|watch|telefono|celular|cel|bateria|pila)(?: \S+)? (?:died|dead|die|murio|muerto|muerta|apago)|murio (?:mi|el|la) (?:telefono|celular|cel|bateria|pila|tablet|chromebook|compu)/.test(t)) return null;   /* a dead phone, dead of laughing */
+        for (i = 0; i < w.length; i++) { if (CLASSW[w[i]] || (L[w[i]] && !PLAIN[w[i]])) return null; if (WHO[w[i]] && !NOTWHO[w[i]]) who = true; if (DAILY[w[i]]) daily = true; if (TENSE[w[i]]) tense = true; }
+        if (daily && !tense) return null;
+        return who ? { group: 'personal', rule: -1, hit: t, outside: '' } : null;
+      }
+      function test(text) {            /* -> null, or { group, outside: the cleaned words that are not part of the match } */
+        var t = clean(String(text).slice(0, 600)).join(' '), m, i; if (!t) return null;
+        t = t.replace(/(?:kill|killing|killed|kills) (?:some |the |more )?time(?= |$)/g, 'idletime').replace(/(?:matar|matando|mato|mata|matamos|matarme) (?:el |un |mi )?(?:tiempo|rato)(?= |$)/g, 'idletime');   /* to kill time is harmless; the rest of the sentence is still read */
+        for (i = 0; i < RULES.length; i++) if ((m = RULES[i][1].exec(t))) return { group: RULES[i][0], rule: i, hit: m[0], outside: t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length) };
+        return WIDE ? personal(t) : null;
+      }
+      return { test: test, clean: function (t) { return clean(t).join(' '); }, rules: RULES.length };
+    })(R12.statements);
+    function smartCheck(text, res) {           /* adds matches, never removes one; if anything goes wrong the phrase list still works */
+      if (res.outcome === 'distress' || res.outcome === 'empty') return res;
+      try {
+        var hit = SmartMatch.test(text); if (!hit) return res;
+        if (hit.group === 'personal') {        /* the widest layer steps back for never-mind words and for the bank's own wording */
+          var n = AskDocEngine.norm(text); if (neverMind(text)) return res;
+          if (BANK.entries.some(function (e) { return [e.question.en, e.question.es].concat(e.phrasings || []).some(function (p) { return AskDocEngine.norm(p) === n; }); })) return res;
+          if (R12.statementView === 'short') { res.soft = true; return res; }      /* B: the normal result stays, with the short line and the bar above it */
+        }
+        return { outcome: 'distress', ranked: [], hit: hit };
+      } catch (e) { return res; }
+    }
+    function softCard() {                      /* only words that Owen approved before: the email card's help line and the bar's label */
+      var b = h('button', { type: 'button', cls: 'helpbtn', 'aria-haspopup': 'dialog' }, [$('helpBtn').querySelector('svg').cloneNode(true), h('span', { text: HELPBAR[state.lang] })]);
+      b.addEventListener('click', function () { openHelp(); helpFrom = '#results .helpbtn'; });
+      return h('div', { cls: 'soft' }, [h('p', { text: L(CFG.distress.helpLine) }), b]);
+    }
+    var helpFrom = null;                       /* closing the panel puts the focus back on the bar that opened it */
+    /* ================= end R12 SMART MATCH ================= */
+    var plainEngine = null;
+    function lessonAnswer(text, hit) {
+      if (!R11.answerBelow) return null;
+      try {
+        if (!plainEngine) { var c = {}, k; for (k in CFG) c[k] = CFG[k]; c.distress = { terms: [] }; plainEngine = AskDocEngine.build(BANK, c); }
+        var r = plainEngine.search(text), e = r.outcome === 'answer' ? byId[r.id] : null; if (!e || e.standing) return null;
+        var norm = AskDocEngine.norm, n = ' ' + norm(String(text).slice(0, S.maxQueryChars)) + ' ', own = [e.question.en, e.question.es].concat(e.phrasings || []), words = {};
+        if (own.some(function (p) { return ' ' + norm(p) + ' ' === n; })) return e.id;
+        CFG.distress.terms.map(norm).filter(Boolean).sort(function (a, b) { return b.length - a.length; }).forEach(function (t) { n = n.split(' ' + t + ' ').join('  '); });
+        if (hit) n = ' ' + hit.outside + ' ';   /* R12: only words outside the match may point to a lesson */
+        own.concat(e.keywords || []).forEach(function (p) { plainEngine.tokens(p).forEach(function (w) { words[w] = 1; }); });
+        return plainEngine.tokens(n).some(function (w) { return words[w] === 1; }) ? e.id : null;
+      } catch (err) { return null; }           /* whatever goes wrong here, the safety message still shows */
+    }
+    function belowCard(e) {                    /* the written answer only: no voice button and no Yes/No row (its No could lead to the email card); a screen reader is not interrupted by it */
+      var txt = h('div', { cls: 'txt' }, [h('p', { cls: 'kicker', text: T('answerKicker') }), h('h2', { text: plain(L(e.question)) })]), ans = h('div', { cls: 'answer' });
+      plainParas(L(e.answer)).forEach(function (p) { ans.appendChild(h('p', { text: p })); });
+      return h('article', { cls: 'card answercard below', 'data-id': e.id, 'aria-live': 'off' }, [h('div', { cls: 'anshead' }, [txt]), ans]);
+    }
     function distressCard() {
       var a = h('div', { cls: 'answer' }); a.appendChild(h('p', { text: L(CFG.distress.message) }));
       (L(CFG.distress.contacts) || []).forEach(function (t) { a.appendChild(h('p', { cls: 'contact', text: t })); });
@@ -795,22 +1112,27 @@ var AskDocEngine = (function () {
 
     /* ================= actions ================= */
     function openEntry(id, browse) {
+      state.soft = false;   /* R12 */
       state.view = 'answer'; state.id = id; state.fb = ''; state.afterNo = false; state.browse = !!browse;
       if (browse) { state.query = ''; }
       renderResults(); toAsk(true);
     }
     function ask(text, fromChip) {
       var hint = $('askHint'), res = engine.search(text);
+      if (R12.smart) res = smartCheck(text, res);
+      state.soft = !!res.soft;   /* R12 */
       hint.hidden = true; hint.textContent = '';
       if (res.outcome === 'empty') { hint.textContent = T('emptyHint'); hint.setAttribute('data-key', 'emptyHint'); hint.hidden = false; setOutcome('empty'); $('q').focus(); return; }
+      if (res.outcome !== 'distress' && neverMind(text)) { wayBack(null); return; }   /* R11: only after the safety check */
       searched = true;                     /* a safety search counts too: the way to reach Doc stays open, but its words never go into the email */
       state.query = String(text).slice(0, S.maxQueryChars); state.fb = ''; state.afterNo = false; state.browse = false; state.context = null;
-      if (res.outcome === 'distress') { state.view = 'distress'; state.query = ''; $('q').value = ''; }
+      if (res.outcome === 'distress') { state.view = 'distress'; state.query = ''; $('q').value = ''; state.below = lessonAnswer(text, res.hit); safeAt = Date.now(); }   /* R11 */
       else {
         var qn = state.query.replace(/\s+/g, ' ').replace(/^ | $/g, ''), at = recent.indexOf(qn);
         if (at >= 0) recent.splice(at, 1);
-        var tt = terms.indexOf(qn); if (tt >= 0) terms.splice(tt, 1); terms.push(qn);
-        recent.unshift(qn); if (recent.length > S.maxRecent) recent.length = S.maxRecent;
+        /* R12: a personal sentence is not kept in the list or in later emails; the next student may use this device */
+        if (!state.soft) { var tt = terms.indexOf(qn); if (tt >= 0) terms.splice(tt, 1); terms.push(qn); recent.unshift(qn); }
+        if (recent.length > S.maxRecent) recent.length = S.maxRecent;
         if (res.outcome === 'answer') { state.view = 'answer'; state.id = res.id; }
         else if (res.outcome === 'suggest') { state.view = 'suggest'; state.ids = res.ids; }
         else state.view = 'nomatch';
@@ -849,6 +1171,7 @@ var AskDocEngine = (function () {
       $('dayTitle').textContent = L(BANK.courseName) + ' \u00b7 ' + T('day') + ' ' + BANK.day + ' \u2014 ' + plain(L(BANK.dayTitle));
       $('note').textContent = L(CFG.notes.standing);
       $('helpLine').textContent = L(CFG.distress.helpLine);
+      $('helpBtnText').textContent = HELPBAR[state.lang]; $('helpBtn').hidden = false; if (!$('helpPanel').hidden) buildHelp();   /* R10 */
       $('stillStuck').textContent = T('stillStuck'); $('qLabel').textContent = T('askLabel'); $('q').placeholder = T('askPlaceholder'); $('q').maxLength = S.maxQueryChars; $('askBtn').textContent = T('askButton');
       if (!$('askHint').hidden) $('askHint').textContent = T($('askHint').getAttribute('data-key') || 'emptyHint');
       $('footAbout').textContent = L(CFG.notes.about); $('footPrivacy').textContent = T('footPrivacy');
@@ -863,6 +1186,44 @@ var AskDocEngine = (function () {
       stopAudio(); state.lang = l; saveLang(l);
       renderChrome(); renderResults(); renderRecent(); renderTopics(); sndLabel();
     }
+
+    /* ================= R10 HELP BAR (Owen 2026-12-24): the bar's words are his, exactly; do not correct them =================
+       The panel is made by distressCard(), so its words are always the ones a typed safety phrase shows.  Only the numbers become links. */
+    var HELPBAR = { en: "Need help with one of those life's moments?", es: '\u00bfNecesitas ayuda con uno de esos momentos de la vida?' };
+    var HELPCLOSE = { en: 'Close', es: 'Cerrar' }, helpAt = 0;
+    function linkNumbers(p) {
+      var t = p.textContent, re = /877-542-7233|844-264-5437|738477|988|911/g, at = 0, m;
+      clear(p);
+      while ((m = re.exec(t))) {
+        var n = m[0], href = 'tel:' + (n.length > 6 ? '+1' + n.replace(/-/g, '') : n);
+        if (n === '738477') href = 'sms:738477?&body=S2TCO';
+        else if (n === '988' && /AYUDA al $/.test(t.slice(0, m.index))) href = 'sms:988?&body=AYUDA';
+        p.appendChild(D.createTextNode(t.slice(at, m.index))); p.appendChild(h('a', { href: href, text: n })); at = m.index + n.length;
+      }
+      p.appendChild(D.createTextNode(t.slice(at)));
+    }
+    function buildHelp() {
+      var box = $('helpPanel'), card = distressCard(), ps = card.querySelectorAll('.answer p'), i;
+      for (i = 0; i < ps.length; i++) linkNumbers(ps[i]);
+      card.removeAttribute('role');
+      card.insertBefore(h('div', { cls: 'closeRow' }, [h('button', { type: 'button', cls: 'btn small', id: 'helpClose', text: HELPCLOSE[state.lang], on: { click: closeHelp } })]), card.firstChild);
+      clear(box); box.setAttribute('aria-label', HELPBAR[state.lang]); box.appendChild(card);
+    }
+    function openHelp() { buildHelp(); $('helpPanel').hidden = false; helpAt = Date.now(); try { $('helpClose').focus({ preventScroll: true }); } catch (e) { $('helpClose').focus(); } }
+    function closeHelp() { var box = $('helpPanel'); box.hidden = true; clear(box); var from = (helpFrom && D.querySelector(helpFrom)) || $('helpBtn'); helpFrom = null; try { from.focus({ preventScroll: true }); } catch (e) { from.focus(); } }
+    $('helpBtn').addEventListener('click', openHelp);
+    /* the second half of a double tap must not land on a phone number or close the panel */
+    $('helpPanel').addEventListener('click', function (ev) { if (Date.now() - helpAt < 400) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+    $('helpPanel').addEventListener('click', function (ev) { if (ev.target === $('helpPanel') && Date.now() - helpAt >= 400) closeHelp(); });
+    D.addEventListener('keydown', function (ev) {
+      var box = $('helpPanel'); if (box.hidden) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); closeHelp(); return; }
+      if (ev.key !== 'Tab') return;           /* Tab stays inside the open panel */
+      var f = box.querySelectorAll('button,a[href]'), a = f[0], z = f[f.length - 1], inside = box.contains(D.activeElement);
+      if (ev.shiftKey && (!inside || D.activeElement === a)) { ev.preventDefault(); z.focus(); }
+      else if (!ev.shiftKey && (!inside || D.activeElement === z)) { ev.preventDefault(); a.focus(); }
+    });
+    /* ================= end R10 HELP BAR ================= */
 
     /* ================= wire up ================= */
     $('askForm').addEventListener('submit', function (ev) { ev.preventDefault(); ask($('q').value, false); });
