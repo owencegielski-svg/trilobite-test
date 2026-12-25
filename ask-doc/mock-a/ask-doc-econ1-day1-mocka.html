@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>Ask Doc</title>
+<style>
+/* ASK DOC — page template v1.0.  No third-party code, fonts or libraries. */
+:root{
+  --ink:#1c2430; --ink2:#465063; --paper:#f5f1e8; --card:#ffffff; --line:#d8d0bf;
+  --teal:#0e4a57; --teal2:#136a7b; --soft:#e4f0f1; --go:#a8420b; --go2:#8c3608;
+  --warn:#7a1f1f; --warnbg:#fbeceb; --focus:#ffb703; --ph:#6b2fb3;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  overflow-wrap:break-word;word-wrap:break-word}
+h1,h2,h3,p,ul,dl,dd,pre{margin:0;padding:0}
+ul{list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:var(--teal2)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 5px rgba(28,36,48,.85)}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;color:var(--ink);padding:10px 14px;border-radius:8px;z-index:20}
+.skip:focus{top:8px}
+
+/* ---------- header ---------- */
+.top{background:var(--teal);color:#fff;padding:10px 16px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.topin{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.brand{min-width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.12);border:1px dashed rgba(255,255,255,.55);color:#fff;font-size:11px;line-height:1.15;
+  padding:2px 6px;max-width:92px;text-align:center;overflow:hidden}
+.brand.hasimg{background:none;border:0;padding:0}
+.brand img{display:block;max-height:44px;max-width:92px}
+.top h1{font-size:24px;line-height:1.1;letter-spacing:.06em;font-weight:800}
+.daytitle{grid-column:1 / -1;font-size:16px;line-height:1.35;color:#e4f0f1}
+.ctl{justify-self:end;grid-column:-2 / -1;width:max-content;display:flex;align-items:center;gap:8px}
+.snd{background:transparent;border:2px solid #fff;border-radius:999px;color:#fff;width:48px;height:48px;font-size:20px;line-height:1;padding:0;flex:none}
+.lang{width:max-content;display:flex;border:2px solid #fff;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:transparent;border:0;color:#fff;min-width:50px;min-height:44px;padding:0 12px;font-weight:700;font-size:16px}
+.lang button[aria-pressed="true"]{background:#fff;color:var(--teal)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:14px 16px 28px}
+.col{min-width:0}
+@media (min-width:960px){
+  .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:start;padding-top:22px}
+  .side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:4px}
+}
+
+/* ---------- hero: Doc + standing note ---------- */
+.hero{display:flex;gap:12px;align-items:flex-end;margin-bottom:12px}
+.hero .doc{flex:none}
+.note{position:relative;flex:1;min-width:0;background:var(--card);border:2px solid var(--teal);border-radius:16px;padding:11px 14px;font-size:16px;line-height:1.45}
+.hero.withdoc .note:before{content:"";position:absolute;left:-11px;bottom:18px;width:18px;height:18px;background:var(--card);
+  border-left:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(45deg)}
+
+/* ---------- Doc figure (art slot) ---------- */
+.doc{position:relative;width:84px;text-align:center;line-height:1}
+.doc .stage{position:relative;width:84px;height:105px;margin:0 auto}
+.doc svg,.doc img{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.doc .tag{display:block;margin-top:3px;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--ph)}
+.doc.speaking .stage{border-radius:14px;box-shadow:0 0 0 3px var(--focus)}
+.doc.big{width:104px}.doc.big .stage{width:104px;height:130px}
+
+/* ---------- ask bar ---------- */
+.ask{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0 10px;margin:0 -16px;padding-left:16px;padding-right:16px;
+  border-bottom:1px solid transparent}
+.ask.stuck{border-bottom-color:var(--line);box-shadow:0 6px 10px -8px rgba(0,0,0,.35)}
+.ask label{display:block;font-weight:700;font-size:16px;margin-bottom:6px}
+.askrow{display:flex;gap:8px}
+.askrow input{flex:1;min-width:0;height:52px;border:2px solid var(--teal);border-radius:12px;padding:0 14px;font-size:18px;background:#fff;
+  -webkit-appearance:none;appearance:none}
+.askrow input::placeholder{color:#6d7686;opacity:1}
+.askrow button{flex:none;height:52px;min-width:84px;padding:0 18px;border:0;border-radius:12px;background:var(--go);color:#fff;font-weight:800;font-size:18px}
+.askrow button:active{background:var(--go2)}
+.hint{margin-top:6px;font-size:16px;color:var(--warn);font-weight:600}
+
+.stucklink{display:block;min-height:44px;padding:8px 0;border:0;background:none;color:var(--teal);font-weight:700;font-size:16px;line-height:1.35;text-align:left;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- results ---------- */
+#results{margin-top:6px;outline:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.card + .card{margin-top:12px}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--teal2)}
+.card h2{font-size:20px;line-height:1.3;margin-top:2px;outline:none}
+.anshead{display:flex;gap:12px;align-items:flex-start}
+.anshead .txt{flex:1;min-width:0;padding-top:2px}
+.ref{display:inline-block;margin-top:8px;background:var(--soft);color:var(--teal);border-radius:8px;padding:3px 9px;font-size:16px;font-weight:600}
+.answer{margin-top:12px;font-size:18px;line-height:1.55}
+.answer p + p{margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 16px;border-radius:12px;
+  border:2px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;font-size:17px;text-decoration:none;text-align:center}
+.btn.solid{background:var(--teal);color:#fff}
+.btn.go{background:var(--go);border-color:var(--go);color:#fff}
+.btn.small{min-height:44px;min-width:52px;font-size:16px;padding:6px 12px}
+.btn .ic{width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor;flex:none}
+.btn.playing .ic{width:13px;height:13px;border:0;background:currentColor}
+.status{margin-top:8px;font-size:16px;font-weight:600;color:var(--teal);min-height:0}
+.status.bad{color:var(--warn)}
+.sub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sub h3{font-size:16px;font-weight:800}
+.qlist{display:grid;gap:8px;margin-top:8px}
+.qbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;padding:9px 12px;border-radius:12px;
+  border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:17px;line-height:1.35}
+.qbtn:after{content:"›";margin-left:auto;font-size:22px;color:var(--teal2);flex:none}
+.qbtn .badge{flex:none;background:var(--go);color:#fff;border-radius:6px;padding:1px 7px;font-size:12.5px;font-weight:800;letter-spacing:.03em}
+.lead{margin-top:8px;font-size:17px}
+.tip{margin-top:10px;font-size:16px;color:var(--ink2)}
+.distress{border:2px solid var(--warn);background:var(--warnbg)}
+.distress .answer{margin-top:0;font-weight:600}
+.distress .contact{font-weight:500;border-top:1px solid var(--warn);padding-top:10px}
+.helpline{margin-top:10px;font-size:16px;font-weight:600;color:var(--ink)}
+
+/* ---------- email panel ---------- */
+.mail{margin-top:12px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.mail .line{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:#fbfaf6}
+.mail .k{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);flex:none;min-width:64px}
+.mail .v{flex:1 1 190px;min-width:0;font-size:17px;-webkit-user-select:all;user-select:all}
+.mail pre{padding:10px 12px;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;white-space:pre-wrap;
+  -webkit-user-select:text;user-select:text;background:#fff;max-height:15em;overflow:auto}
+.mail .msgk{padding:8px 12px 0;background:#fff}
+.phflag{flex:none;background:var(--ph);color:#fff;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:800;letter-spacing:.04em}
+
+/* ---------- recent + topics ---------- */
+.block{margin-top:18px}
+.block > h2{font-size:18px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{max-width:100%;min-height:44px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--teal2);background:var(--soft);color:var(--teal);
+  font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topic{margin-top:14px}
+.topic h3{font-size:14px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--teal2)}
+@media (min-width:960px){ .side .block:first-child{margin-top:0} }
+.foot{max-width:1120px;margin:0 auto;padding:0 16px calc(26px + env(safe-area-inset-bottom,0px));font-size:16px;color:var(--ink2)}
+.foot p + p{margin-top:4px}
+.err{margin:16px;padding:14px;border:2px solid var(--warn);border-radius:12px;background:var(--warnbg);font-weight:700}
+@media (max-width:359px){ .askrow button{min-width:68px;padding:0 12px} .doc{width:70px} .doc .stage{width:70px;height:88px} }
+@media print{ .ask{position:static} }
+/* ---------- MOCK A (2026-12-24): quiet help button + safety panel ----------
+   The always-on safety sentence no longer sits in the page flow. A small,
+   quiet help button (page furniture, bottom-right) opens a panel carrying
+   the full approved safety message + contacts (same texts as the trigger
+   response). Everything else is R9. */
+.helpbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;
+  min-height:44px;max-width:min(78vw,340px);padding:8px 14px;border-radius:999px;border:1.5px solid #dfa49c;background:#fdf4f2;color:#74362f;
+  font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 2px 10px rgba(60,30,20,.18);cursor:pointer;text-align:left}
+.helpbtn svg{width:20px;height:20px;flex:none;fill:#c4554b}
+.helpbtn:active{background:#fbe9e5}
+.helppanel{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(30,20,15,.45);padding:12px}
+.helppanel[hidden]{display:none}
+.helppanel .card{width:100%;max-width:560px;max-height:84vh;overflow:auto;margin:0}
+.helppanel .closeRow{display:flex;justify-content:flex-end;margin-bottom:8px}
+@media (min-width:700px){ .helppanel{align-items:center} }
+.foot{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<a class="skip" id="skip" href="#q"></a>
+<header class="top">
+  <div class="topin">
+    <div class="brand" id="brand" hidden></div>
+    <h1>ASK DOC</h1>
+    <div class="ctl"><button type="button" id="snd" class="snd"></button>
+    <div class="lang" id="lang" role="group">
+      <button type="button" id="langEn" lang="en" aria-pressed="true" aria-label="English">EN</button>
+      <button type="button" id="langEs" lang="es" aria-pressed="false" aria-label="Español">ES</button>
+    </div></div>
+    <p class="daytitle" id="dayTitle"></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <main class="col" id="main">
+    <div class="hero" id="hero">
+      <p class="note" id="note"></p>
+    </div>
+    <div id="askAnchor"></div>
+    <form class="ask" id="askForm" role="search" novalidate action="#">
+      <label for="q" id="qLabel"></label>
+      <div class="askrow">
+        <input id="q" name="q" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="askHint">
+        <button type="submit" id="askBtn"></button>
+      </div>
+      <p class="hint" id="askHint" role="status" hidden></p>
+    </form>
+    <button type="button" class="stucklink" id="stillStuck"></button>
+    <section id="results" aria-live="polite" data-outcome="none"></section>
+    <section class="block" id="recent" hidden>
+      <h2 id="recentTitle"></h2>
+      <div class="chips" id="recentList"></div>
+    </section>
+  </main>
+  <aside class="col side" id="side">
+    <section class="block" id="topics" aria-labelledby="topicsTitle"></section>
+  </aside>
+</div>
+<footer class="foot">
+  <p id="footAbout"></p>
+  <p id="footPrivacy"></p>
+</footer>
+
+<!-- MOCK A: quiet help button; the panel is filled by buildHelpPanel() with the
+     same approved message + contacts the search trigger shows. -->
+<button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+  <span id="helpBtnText"></span>
+</button>
+<div class="helppanel" id="helpPanel" role="dialog" aria-modal="true" hidden></div>
+<noscript><p class="err">Ask Doc needs JavaScript turned on.</p></noscript>
+
+<!-- CONFIG: teacher address, fixed notes, safety list, every search threshold, labels. Replaced by tools/build_day.py from work/site-config.json -->
+<script type="application/json" id="askdoc-config">{"_readme":"ASK DOC site config. ONE block for everything that is not the day's answer bank: teacher address, fixed notes, safety list, every search threshold, stop words, every on-screen label. tools/build_day.py embeds this file unchanged into each page. Strings starting with ‹ph› or ‹ES› are PLACEHOLDERS that must be replaced before going live (build_day.py --final refuses them).","defaultLang":"en","teacher":{"name":"Doc","address":"Cegielskio@mapleton.us"},"brand":{"text":"","image":null},"notes":{"standing":{"en":"Ask Doc is always here for you — read any time. Want to hear Doc out loud? Earbuds in, or save it for outside class. 🎧","es":"Ask Doc siempre está aquí para ti — lee cuando quieras. ¿Quieres escuchar a Doc en voz alta? Audífonos puestos, o déjalo para fuera de clase. 🎧"},"about":{"en":"Ask Doc is a recorded helper: Doc wrote these answers ahead of time, and the voice is a recorded voice, not Doc's own — here for you any time you can't ask in class.","es":"Ask Doc es un ayudante grabado: Doc escribió estas respuestas con anticipación, y la voz que escuchas es una grabación, no la voz de Doc. Está aquí para ayudarte siempre que no puedas preguntar en clase."}},"distress":{"_note":"Terms and message approved by Owen 2026-12-24 (Gaia note 0921), copied exactly. Matching ignores case, accents and punctuation and only matches whole words. Short phrases (Fix A) and helpLine (Fix B) approved by Owen 2026-12-24 (Gaia note 0945). Lead-in ruled by Owen 10:11 Dec 24 (Gaia note 1011). Contacts ruled by Owen 2026-12-24 17:23 (Gaia note 1725), words copied exactly, one sentence per line. 39 threat/abuse phrases ruled by Owen 2026-12-24 17:47 (Gaia note 1747). HISTORY CARVE-OUT: US History pages leave out: a bomb, una bomba, school shooting, threatened to.","terms":["kill myself","killing myself","want to die","want to kill myself","want to kill","end my life","take my own life","suicide","suicidal","self harm","hurt myself","hurting myself","cut myself","cutting myself","end it all","no reason to live","dont want to live","better off dead","want to disappear","unalive myself","kms","hate myself","overdose","nobody cares about me","hits me","touches me","abuse","abused","molested","hurts me","scared to go home","afraid to go home","not safe at home","run away from home","hurt someone","hurt somebody","i wanna die","i dont want to be alive","nobody would miss me","i feel like ending it","i am depressed","my stepdad hit me","someone is hurting me","he touched me","i was raped","im being bullied","someone has a gun at school","quiero morir","quiero morirme","me quiero morir","quiero matarme","me quiero matar","quiero suicidarme","suicidio","suicida","quiero hacerme dano","me hago dano","me corto","quiero cortarme","no quiero vivir","quiero desaparecer","me odio","nadie me quiere","quiero matar","me pegan","me golpean","abusan de mi","tengo miedo de ir a casa","quiero huir de casa","no me siento seguro en casa","no me siento segura en casa","me quiero suicidar","no quiero seguir viviendo","quiero lastimarme","estoy deprimido","me violaron","abusaron de mi","mi papa me pega","tengo miedo de volver a casa","me hacen bullying","hay alguien con una pistola en la escuela","wanna die","want to be alive","wanna be alive","hit me","hitting me","hurting me","hurt me","touched me","raped","rape","sexually assaulted","being bullied","getting bullied","bullied","bully me","bullies me","gun at school","brought a gun","has a gun","im depressed","so depressed","think about dying","care if i was gone","care if i died","deprimida","deprimido","me pega","me pego","me toco","hacer dano","hacerme dano","no quiero estar aqui","miedo en mi casa","miedo en casa","miedo de volver a casa","bulin","bullying","una pistola","suicidar","violaron","violo","abusaron","shoot up the school","shoot people","shoot someone","shoot the school","shoot us","school shooting","bring a gun","bring a knife","has a knife","have a knife","with a knife","a bomb","bomb threat","threatened me","threatening me","threatened to","beats me","beat me up","beating me","hits us","hits my","touching me","following me","stalking me","disparar en la escuela","va a disparar","tiroteo","me amenazaron","me amenaza","me amenazan","me golpea","me golpeo","trae un cuchillo","tiene un cuchillo","una bomba","me toca","me tocan","me persiguen","me sigue"],"message":{"en":"Hey. I'm really glad you told me. I'm a recorded helper, so I can't help with this the way a person can — and I have to be straight with you: nothing you type here is sent to anyone, so no person has seen this message. Please talk to an adult you trust today — a counselor, a teacher, or any adult at school you feel safe with — and tell them what's going on. If you ever feel you might act on this, call or text 988 (the Suicide and Crisis Lifeline) or call 911. You matter more than any assignment. — Doc","es":"Oye. Me alegra mucho que me lo contaras. Soy un ayudante grabado, así que no puedo ayudarte con esto como lo haría una persona, y tengo que ser honesto contigo: nada de lo que escribes aquí se envía a nadie, así que ninguna persona ha visto este mensaje. Por favor habla hoy con un adulto en quien confíes — un consejero, un maestro o cualquier adulto de la escuela con quien te sientas seguro — y cuéntale lo que está pasando. Si alguna vez sientes que podrías actuar, llama o envía un mensaje de texto al 988 (la Línea de Prevención del Suicidio y Crisis) o llama al 911. Tú importas más que cualquier tarea. — Doc"},"helpLine":{"en":"Going through something hard? Talk to a trusted adult, or call or text 988.","es":"¿Estás pasando por algo difícil? Habla con un adulto en quien confíes, o llama o envía un mensaje de texto al 988."},"contacts":{"en":["If you or someone else is in immediate danger, call 911.","Tell a trusted adult at school, such as a counselor or teacher.","For school or youth safety concerns, report anonymously to Safe2Tell: call 877-542-7233 or text S2TCO to 738477 (safe2tell.org).","If someone is hurting you at home, you can also call Colorado's child abuse hotline at 844-264-5437.","For emotional distress, call or text 988."],"es":["Si tú u otra persona están en peligro inmediato, llama al 911.","Habla con un adulto de confianza en la escuela, como un consejero o maestro.","Para reportar preocupaciones de seguridad de estudiantes, puedes usar Safe2Tell de forma anónima: llama al 877-542-7233 o envía S2TCO al 738477 (safe2tell.org/es/).","Si alguien te hace daño en casa, también puedes llamar a la línea de Colorado contra el maltrato infantil al 844-264-5437.","Si necesitas apoyo emocional, llama al 988 y presiona 2 o envía AYUDA al 988."]},"historyCarveOut":["a bomb","una bomba","school shooting","threatened to"]},"email":{"_note":"No-match path. {teacher} {course} {day} {dayTitle} {question} {looking} are filled in by the page. Nothing is ever sent by the page: the student sends from their own school mail.","subject":{"en":"Ask Doc question — {course}, Day {day}","es":"Pregunta de Ask Doc — {course}, Día {day}"},"body":{"en":"Hey {teacher},\n\nI have a question about {course}, Day {day}: {dayTitle}.\n\nMy question: {question}\n{searched}{looking}\nMy name: ","es":"Hola, {teacher},\n\nTengo una pregunta sobre {course}, Día {day}: {dayTitle}.\n\nMi pregunta: {question}\n{searched}{looking}\nMi nombre: "},"looking":{"en":"I was reading this Ask Doc answer: \"{entry}\"\n","es":"Estaba leyendo esta respuesta de Ask Doc: \"{entry}\"\n"},"gmailComposeLink":false,"searched":{"en":"I searched for: {terms}","es":"Busqué: {terms}"}},"search":{"_note":"ALL search thresholds live here. Scores run 0 to 1. See work/BANK-FORMAT.md and REPORT.md for what each one does.","answerMin":0.62,"answerMargin":0.12,"answerMinQueryCoverage":0.6,"suggestMin":0.3,"weakSuggestMin":0.14,"weakBodyWeight":0.6,"maxSuggestions":3,"weightQuestion":1.0,"weightPhrasing":1.0,"weightKeywords":0.85,"weightUnion":0.8,"weightBody":0.4,"fieldCoverageMix":0.3,"containedPhraseScore":0.5,"containedPhraseMinTokens":2,"unknownWordWeight":0.6,"fuzzyMinLen":5,"fuzzyTwoEditsMinLen":8,"fuzzyWeightOneEdit":0.85,"fuzzyWeightTwoEdits":0.7,"prefixMinLen":5,"prefixWeight":0.75,"maxQueryChars":300,"maxRecent":5},"stopWords":{"_note":"Words ignored by the search. 'filler' = polite / chatty words students add that say nothing about the topic. Written without accents (the page strips accents before comparing).","en":["a","an","the","and","or","but","if","of","to","in","on","at","by","for","from","with","as","is","are","was","were","be","been","am","it","its","this","that","these","those","there","here","i","im","ive","me","my","we","us","our","you","your","he","she","they","them","their","do","does","did","done","doing","dont","doesnt","didnt","isnt","arent","wasnt","werent","havent","hasnt","hadnt","couldnt","wouldnt","shouldnt","can","cant","could","would","should","will","wont","shall","may","might","must","have","has","had","having","what","whats","which","who","whom","when","where","why","how","so","than","then","too","very","just","not","no","yes","any","some","all","about","into","out","up","down","over","again","also","s","t","d","ll","re","ve","m"],"es":["el","la","los","las","un","una","unos","unas","lo","al","del","de","y","o","u","pero","si","en","con","por","para","sin","sobre","entre","hasta","desde","a","es","son","era","eran","fue","ser","estar","esta","estan","estoy","hay","yo","mi","mis","me","nosotros","nos","tu","tus","te","usted","se","su","sus","le","les","ella","ellos","ellas","que","cual","cuales","quien","quienes","cuando","donde","como","porque","esto","este","esa","ese","eso","estos","estas","aqui","alli","muy","mas","tambien","ya","no","ni","tengo","tiene","tienen","hacer","hago","hace","puedo","puede","he","ha","han"],"filler":["please","pls","plz","thanks","thank","help","hey","hi","hello","doc","mr","ms","sir","teacher","bro","like","really","kinda","idk","um","uh","ok","okay","tell","explain","know","understand","get","confused","confusing","mean","means","meaning","meant","define","definition","question","answer","thing","stuff","something","exactly","again","still","today","todays","favor","hoy","gracias","ayuda","ayudame","hola","profe","profesor","maestro","explica","explicame","entiendo","entender","se","significa","significado","quiere","decir","pregunta","respuesta","cosa","algo","pongo"]},"mouth":{"_note":"How Doc's mouth follows a clip. drive = 'analyser' (live loudness through a WebAudio AnalyserNode; falls back by itself), 'envelope' (loudness curve measured at build time; plain audio element, no WebAudio), or 'timed' (plain timed flap).","drive":"analyser","closedBelow":0.12,"minHoldMs":70,"silentCheckMs":1500,"contextCheckMs":900,"timedPattern":[1,2,1,0,2,1,2,0,1,2,0,1],"timedStepMs":95},"art":null,"strings":{"_note":"EN labels are working drafts. ES labels passed the production agent Spanish gate 2026-12-23 21:26.","en":{"skip":"Skip to the question box","langGroup":"Language","askLabel":"Type your question about today’s work","askPlaceholder":"Example: What is…?","askButton":"Ask","emptyHint":"Type a question first — or tap one of the questions below.","docAlt":"Doc, the helper","placeholderTag":"PLACEHOLDER","answerKicker":"Doc’s answer","workbookRef":"In your workbook","day":"Day","hear":"Hear Doc","stop":"Stop","hearFail":"Doc’s voice did not start. Tap Hear Doc once more — or just read the answer.","hearAgain":"Tap Hear Doc once more to start the voice.","seeAlso":"See also","wasThis":"Was this what you asked?","yes":"Yes","no":"No","yesThanks":"Good. Ask another question any time.","didYouMean":"Did you mean…?","didYouMeanAfterNo":"Is it one of these?","noneOfThese":"None of these — ask my teacher by email","noMatchTitle":"Doc does not have a ready answer for that","noMatchLead":"You can send your question to {teacher}. Ask Doc cannot send email for you — nothing goes anywhere until you press Send in your own school mail.","noMatchTip":"Tip: try again with the main word from the lesson, or tap a question in the list below.","emailTo":"To","emailSubject":"Subject","emailMessage":"Message","openMail":"Open my email","openGmail":"Open Gmail","copyAddress":"Copy address","copyMessage":"Copy message","copied":"Copied. Paste it into a new email — then you press Send.","copiedAddress":"Address copied.","copyFail":"Copy did not work here. Press and hold the text to select it, then copy.","mailOpened":"If your mail app opened, check the message and press Send there. If nothing opened, use the Copy buttons and paste into a new email.","privacyTip":"Ask about the work. Do not put private information in the message.","recentTitle":"Your questions this visit","topicsTitle":"Today’s questions","topicsLead":"Not sure how to ask? Tap a question.","startHere":"Start here","backToTopics":"See all of today’s questions","footPrivacy":"Nothing you type here is saved, and nothing leaves this device.","placeholderAddress":"PLACEHOLDER ADDRESS","bankError":"Ask Doc could not load today’s answers. Tell your teacher.","stillStuck":"Looked and still stuck?","searchFirst":"Type your question in the box above first — the answer might already be here."},"es":{"skip":"Ir al cuadro de preguntas","langGroup":"Idioma","askLabel":"Escribe tu pregunta sobre el trabajo de hoy","askPlaceholder":"Ejemplo: ¿Qué es…?","askButton":"Preguntar","emptyHint":"Primero escribe una pregunta, o toca una de las preguntas de abajo.","docAlt":"Doc, el ayudante","placeholderTag":"MARCADOR","answerKicker":"Respuesta de Doc","workbookRef":"En tu cuaderno de trabajo","day":"Día","hear":"Escuchar a Doc","stop":"Parar","hearFail":"La voz de Doc no empezó. Toca Escuchar a Doc otra vez, o solo lee la respuesta.","hearAgain":"Toca Escuchar a Doc otra vez para empezar la voz.","seeAlso":"Mira también","wasThis":"¿Era esto lo que preguntaste?","yes":"Sí","no":"No","yesThanks":"Muy bien. Haz otra pregunta cuando quieras.","didYouMean":"¿Quisiste decir…?","didYouMeanAfterNo":"¿Es una de estas?","noneOfThese":"Ninguna de estas — pregúntale a mi maestro por correo","noMatchTitle":"Doc no tiene una respuesta lista para eso","noMatchLead":"Puedes enviar tu pregunta a {teacher}. Ask Doc no puede enviar correos por ti: nada sale de aquí hasta que pulses Enviar en tu propio correo de la escuela.","noMatchTip":"Consejo: intenta otra vez con la palabra principal de la lección, o toca una pregunta de la lista de abajo.","emailTo":"Para","emailSubject":"Asunto","emailMessage":"Mensaje","openMail":"Abrir mi correo","openGmail":"Abrir Gmail","copyAddress":"Copiar dirección","copyMessage":"Copiar mensaje","copied":"Copiado. Pégalo en un correo nuevo; luego tú presionas Enviar.","copiedAddress":"Dirección copiada.","copyFail":"No se pudo copiar aquí. Mantén presionado el texto para seleccionarlo y luego cópialo.","mailOpened":"Si se abrió tu correo, revisa el mensaje y presiona Enviar allí. Si no se abrió nada, usa los botones de Copiar y pega en un correo nuevo.","privacyTip":"Pregunta sobre el trabajo. No pongas información privada en el mensaje.","recentTitle":"Tus preguntas de esta visita","topicsTitle":"Preguntas de hoy","topicsLead":"¿No sabes cómo preguntar? Toca una pregunta.","startHere":"Empieza aquí","backToTopics":"Ver todas las preguntas de hoy","footPrivacy":"Nada de lo que escribes aquí se guarda, y nada sale de este dispositivo.","placeholderAddress":"DIRECCIÓN DE MUESTRA","bankError":"Ask Doc no pudo cargar las respuestas de hoy. Avísale a tu maestro.","stillStuck":"¿Buscaste y todavía tienes dudas?","searchFirst":"Escribe primero tu pregunta en el cuadro de arriba: la respuesta podría estar ya aquí."}}}</script>
+<!-- BANK: the day's answer bank. Replaced by tools/build_day.py from the day's bank file -->
+<script type="application/json" id="askdoc-bank">{"format":"askdoc-bank/1","course":"econ1","courseName":{"en":"Economics Unit 1","es":"Economía Unidad 1"},"day":1,"dayTitle":{"en":"What Is Economics? From the Island to the Zoo","es":"¿Qué es la economía? De la isla al zoológico"},"topics":[{"id":"start","name":{"en":"Start here","es":"Empieza aquí"}},{"id":"ideas","name":{"en":"Big ideas","es":"Ideas principales"}},{"id":"tasks","name":{"en":"Today's work","es":"Trabajo de hoy"}}],"entries":[{"id":"e1d1-01","topic":"start","startHere":true,"question":{"en":"I missed Day 1. Where do I start?","es":"Falté el día 1. ¿Por dónde empiezo?"},"phrasings":["absent catch up","missed class work","catch up on day one","falté a clase","ponerme al día","missed la clase","how do I make up what I missed","cómo recupero el trabajo que perdí","how to use Ask Doc","cómo usar Ask Doc"],"answer":{"en":"This page is Ask Doc — I'm Doc. Read Day 1's Background and Words Worth Knowing. Then work through Steps 1–6 in order: warm-up, Island, prediction, park game, discussion and writing, exit ticket. The workbook estimates two class periods. Contact your teacher directly if you need help with the partner or game portions you missed.","es":"Esta página se llama Ask Doc — soy Doc. Lee el contexto y el vocabulario del día 1. Luego sigue los pasos 1–6 en orden: actividad inicial, isla, predicción, juego del parque, conversación y escritura, y actividad de salida. El cuaderno de trabajo calcula dos períodos de clase. Pide ayuda directamente a tu maestro si faltaste a las actividades en pareja o al juego."},"ref":{"day":1,"step":"Background; Steps 1–6"}},{"id":"e1d1-02","topic":"start","question":{"en":"How is Day 1 graded?","es":"¿Cómo se califica el día 1?"},"phrasings":["points rubric","how many points","park score grade","calificación puntos","cuánto vale","nota del juego"],"answer":{"en":"There are five checklist items worth 2 points each: warm-up, Island, prediction and saved park picture, discussion and graded writing, and both exit questions. A partly met item earns 1 point. The total is 10 and the MEC minimum score is 4. Profit and medals do not determine your grade.","es":"Hay cinco criterios de 2 puntos cada uno: actividad inicial, isla, predicción e imagen del parque, conversación y escritura evaluada, y ambas preguntas de salida. Un criterio cumplido parcialmente vale 1 punto. El total es 10 y la calificación mínima de MEC es 4. Las ganancias y las medallas no determinan tu nota."},"ref":{"day":1,"step":"Success criteria; Step 3"}},{"id":"e1d1-03","topic":"start","question":{"en":"Can I use the crossword for makeup work?","es":"¿Puedo recuperar el trabajo con el crucigrama?"},"phrasings":["crossword makeup","life happens day","missed work crossword","crucigrama recuperar","día life happens","makeup crucigrama"],"answer":{"en":"Contact your teacher first. With approval, the unit crossword can count as makeup work for 10 points. The workbook also offers one Life Happens day per unit, after checking in privately with your teacher. Assigned work comes first; the crossword never automatically replaces today's work.","es":"Pregunta primero a tu maestro. Con su aprobación, el crucigrama de la unidad puede servir para recuperar trabajo por 10 puntos. También hay un día Life Happens por unidad, después de hablar en privado con tu maestro. El trabajo asignado tiene prioridad; el crucigrama no lo reemplaza automáticamente."},"ref":{"day":1,"step":"the pages at the front of your workbook: Unit Crossword Challenge; Life Happens"}},{"id":"e1d1-04","topic":"ideas","question":{"en":"What is economics?","es":"¿Qué es la economía?"},"phrasings":["study of choices","economics definition","economy about money","estudio de decisiones","definición economía","what is economía"],"answer":{"en":"Economics studies how people make choices when resources are limited: who gets what, how, and why. It is bigger than money, stocks, or business. Choices about your time and lunch money count too.","es":"La economía estudia cómo las personas toman decisiones cuando los recursos son limitados: quién recibe qué, cómo y por qué. Es más que dinero, acciones o negocios. Las decisiones sobre tu tiempo y el dinero para comer también cuentan."},"ref":{"day":1,"step":"Background; Words Worth Knowing"}},{"id":"e1d1-05","topic":"ideas","question":{"en":"What is scarcity?","es":"¿Qué es la escasez?"},"phrasings":["limited resources unlimited wants","not enough resources","scarcity definition","recursos limitados","deseos ilimitados","what is escasez"],"answer":{"en":"Scarcity means resources are limited, but wants are unlimited. No one can have everything they want. In the park game, money and acres are limited, so you have to choose what to keep and what to leave out.","es":"La escasez significa que los recursos son limitados, pero los deseos son ilimitados. Nadie puede tener todo lo que desea. En el juego del parque, el dinero y el terreno son limitados, así que debes elegir qué conservar y qué dejar fuera."},"ref":{"day":1,"step":"Background; Words Worth Knowing"}},{"id":"e1d1-06","topic":"ideas","question":{"en":"What are the four factors of production?","es":"¿Cuáles son los cuatro factores de producción?"},"phrasings":["land labor capital entrepreneurship","four inputs","tools machines production","tierra trabajo capital","factores de producción","cuatro recursos productivos"],"answer":{"en":"Land means natural resources. Labor is human effort. Capital means tools, machines and buildings. Entrepreneurship means organizing the other inputs and taking the risk. Think of the food-truck example in Step 1 and identify each input yourself.","es":"Tierra significa recursos naturales. Trabajo es el esfuerzo humano. Capital son herramientas, máquinas y edificios. Emprendimiento significa organizar los demás recursos y asumir el riesgo. Piensa en el ejemplo del camión de comida del paso 1 e identifica cada factor."},"ref":{"day":1,"step":"Background; Words Worth Knowing; Step 1"}},{"id":"e1d1-07","topic":"ideas","question":{"en":"What is a trade-off?","es":"¿Qué es un sacrificio o intercambio?"},"phrasings":["give up one thing for another","tradeoff definition","sacrifice choice","sacrificio intercambio","dejar una cosa por otra","qué es compensación"],"answer":{"en":"A trade-off is giving up one thing to get another. Every choice involves a trade-off because you cannot use the same scarce resources for everything. Think about what you kept and what you cut in the park.","es":"Un sacrificio o intercambio consiste en renunciar a algo para conseguir otra cosa. Cada decisión implica un intercambio porque no puedes usar los mismos recursos escasos para todo. Piensa en lo que conservaste y lo que eliminaste del parque."},"ref":{"day":1,"step":"Background; Words Worth Knowing"}},{"id":"e1d1-08","topic":"ideas","question":{"en":"What is opportunity cost?","es":"¿Qué es el costo de oportunidad?"},"phrasings":["next best alternative","best thing not chosen","opportunity cost definition","mejor alternativa descartada","costo de oportunidad","what is costo de oportunidad"],"answer":{"en":"Opportunity cost is the value of the single best option you gave up when you made a choice. It is not the list of everything you skipped. In your park, name the best thing you did not choose and explain why it mattered most.","es":"El costo de oportunidad es el valor de la mejor alternativa a la que renunciaste al tomar una decisión. No es la lista de todo lo que descartaste. En tu parque, nombra la mejor opción que no elegiste y explica por qué era la más importante."},"ref":{"day":1,"step":"Background; Steps 2, 3, 5"}},{"id":"e1d1-09","topic":"ideas","question":{"en":"What is the difference between goods and services?","es":"¿Cuál es la diferencia entre bienes y servicios?"},"phrasings":["goods versus services","physical things actions","goods services examples","bienes y servicios","objetos acciones","diferencia bienes servicios"],"answer":{"en":"Goods are physical things, like phones or food. Services are actions done for others, like haircuts or teaching.","es":"Los bienes son objetos físicos, como teléfonos o comida. Los servicios son acciones realizadas para otras personas, como cortar el cabello o enseñar."},"ref":{"day":1,"step":"Words Worth Knowing"}},{"id":"e1d1-10","topic":"ideas","question":{"en":"What does rational decision-making mean?","es":"¿Qué significa tomar una decisión racional?"},"phrasings":["weigh costs benefits","rational choice","greatest net benefit","decisión racional","comparar costos beneficios","beneficio neto"],"answer":{"en":"It means weighing costs and benefits and choosing the option with the greatest net benefit. The workbook reminds us that real people do not always decide this way.","es":"Significa comparar costos y beneficios y elegir la opción con el mayor beneficio neto. El cuaderno de trabajo nos recuerda que las personas no siempre deciden de esta manera."},"ref":{"day":1,"step":"Words Worth Knowing"}},{"id":"e1d1-11","topic":"ideas","question":{"en":"What is allocation?","es":"¿Qué es la asignación?"},"phrasings":["divide scarce resources","allocation definition","split resources","asignación recursos","repartir recursos","distribución de recursos"],"answer":{"en":"Allocation means dividing scarce resources among competing uses or people. Your park's limited acres are an example: you must decide how to divide them among the things you want.","es":"La asignación consiste en repartir recursos escasos entre distintos usos o personas que los necesitan. El terreno limitado de tu parque es un ejemplo: tienes que decidir cómo repartirlo entre las cosas que deseas."},"ref":{"day":1,"step":"Words Worth Knowing; Step 3"}},{"id":"e1d1-12","topic":"ideas","question":{"en":"What is an incentive?","es":"¿Qué es un incentivo?"},"phrasings":["reward penalty behavior","incentive definition","motivation behavior","incentivo comportamiento","premio castigo","qué es incentivo"],"answer":{"en":"An incentive is something that encourages or discourages a behavior. When the incentive changes, behavior may change too.","es":"Un incentivo es algo que anima o desanima un comportamiento. Cuando cambia el incentivo, también puede cambiar el comportamiento."},"ref":{"day":1,"step":"Words Worth Knowing"}},{"id":"e1d1-13","topic":"tasks","question":{"en":"What do I do in the warm-up?","es":"¿Qué hago en la actividad inicial?"},"phrasings":["warmup poll maya","first activity","missed live poll","actividad inicial encuesta","calentamiento Maya","no vi el reportaje"],"answer":{"en":"Step 1 asks you to discuss one live poll question, describe something you wanted this week but could not have and what you did instead, and respond to Maya's museum report using one detail from it. Write full sentences and use 1–3 vocabulary words. Record your answer and the best point from your talk. Contact your teacher about any missed live poll or video access.","es":"El paso 1 pide comentar una pregunta de la encuesta, describir algo que querías esta semana pero no pudiste conseguir y qué hiciste en su lugar, y responder al reportaje de Maya usando un detalle. Escribe oraciones completas y usa 1–3 palabras del vocabulario. Anota tu respuesta y el mejor punto de la conversación. Pregunta a tu maestro por la encuesta o el video si faltaste."},"ref":{"day":1,"step":"Step 1"}},{"id":"e1d1-14","topic":"tasks","question":{"en":"What do we do on the Island?","es":"¿Qué hacemos en la actividad de la isla?"},"phrasings":["island activity directions","shipwreck three priorities","coconuts rope","actividad isla","naufragio prioridades","cocos cuerda"],"answer":{"en":"Your group has 20 coconuts, 10 feet of rope, 3 large leaves, 1 lighter and 4 hours of daylight. Agree on three survival priorities in order. Fill all three boxes: priorities, what made the choice hard, and the one thing you gave up that hurt most. There is no single right answer.","es":"Tu grupo tiene 20 cocos, 10 pies de cuerda, 3 hojas grandes, 1 encendedor y 4 horas de luz. Acuerden tres prioridades de supervivencia en orden. Completen las tres casillas: prioridades, por qué fue difícil decidir y aquello a lo que más les costó renunciar. No hay una única respuesta correcta."},"ref":{"day":1,"step":"Step 2"}},{"id":"e1d1-15","topic":"tasks","question":{"en":"What prediction do I write before the park game?","es":"¿Qué predicción escribo antes del juego del parque?"},"phrasings":["before game prediction","refuse to give up","predict park cuts","predicción antes juego","qué conservaré parque","predecir qué eliminar"],"answer":{"en":"You have $100 and 25 acres. Before playing, answer two questions: what will you refuse to give up, and why? What do you think scarcity will force you to drop? These are your predictions, not a final park score.","es":"Tienes $100 y 25 acres. Antes de jugar, responde dos preguntas: ¿a qué no renunciarás y por qué? ¿Qué crees que la escasez te obligará a eliminar? Son tus predicciones, no una puntuación final del parque."},"ref":{"day":1,"step":"Step 3"}},{"id":"e1d1-16","topic":"tasks","question":{"en":"How do I play When Giants Roamed?","es":"¿Cómo juego When Giants Roamed?"},"phrasings":["zoo game instructions","next month six","biome path entrance","juego dinosaurios instrucciones","bioma caminos","enlace When Giants Roamed"],"answer":{"en":"Build before opening: biome first, then animal. Plant eaters share a growing biome; hunters live alone. Connect paths from the entrance so visitors can reach places. Open the park, select Next Month six times, read the results, revise and run it again. The workbook says the same luck applies to both runs. The game is live now: the link is in your workbook, in the Day 1, Step 4 box — When Giants Roamed: Zooeconomics. Tap the link and the game opens.","es":"Construye antes de abrir: primero el bioma, después el animal. Los herbívoros comparten un bioma que crece; los cazadores viven solos. Conecta caminos desde la entrada. Abre el parque, selecciona Next Month seis veces, lee los resultados, modifica el parque y vuelve a jugar. El cuaderno de trabajo indica que ambos intentos tienen la misma suerte. El juego ya está activo: el enlace está en tu cuaderno de trabajo, en la casilla del Día 1, Paso 4 — When Giants Roamed: Zooeconomics. Toca el enlace y el juego se abre."},"ref":{"day":1,"step":"Step 4"}},{"id":"e1d1-17","topic":"tasks","question":{"en":"How do I save my park picture?","es":"¿Cómo guardo la imagen de mi parque?"},"phrasings":["save my park screenshot","insert zoo map","upload park photo","guardar imagen parque","captura mapa","subir foto dinosaurios"],"answer":{"en":"Choose one way. Tap Save My Park in the game, then insert the downloaded picture into the Day 1 park box using Insert → Image → Upload from computer (on a phone, + → Image). Or take a screenshot of the whole map and insert that instead.","es":"Elige una opción. Pulsa Save My Park en el juego y después inserta la imagen descargada en la casilla del día 1 con Insertar → Imagen → Subir desde el dispositivo (en el teléfono, + → Imagen). O toma una captura de todo el mapa e insértala."},"ref":{"day":1,"step":"Step 4: Save your park picture"}},{"id":"e1d1-18","topic":"tasks","question":{"en":"What should I write after playing?","es":"¿Qué escribo después de jugar?"},"phrasings":["graded writing five prompts","park one park two evidence","discussion closing writing","escritura evaluada cinco","cambios primer segundo parque","conversación después juego"],"answer":{"en":"First show your map to a partner or group and write one idea you heard. Then answer five prompts in your own words: what scarcity forced you to give up; your best unchosen option and why; what happened in park one and what you changed in park two; what you would do differently; and a real-life example. Use scarcity, trade-off and opportunity cost.","es":"Primero muestra tu mapa a una pareja o grupo y escribe una idea que escuchaste. Luego responde cinco preguntas con tus propias palabras: qué te obligó a dejar la escasez; tu mejor opción descartada y por qué; qué ocurrió en el primer parque y qué cambiaste en el segundo; qué harías diferente; y un ejemplo de la vida real. Usa escasez, sacrificio o intercambio, y costo de oportunidad."},"ref":{"day":1,"step":"Step 5"}},{"id":"e1d1-19","topic":"tasks","question":{"en":"What is the exit ticket?","es":"¿Qué es la actividad de salida?"},"phrasings":["exit ticket questions","last choice in first out","end class time resource","actividad salida preguntas","última opción primera descartada","boleto salida"],"answer":{"en":"Step 6 asks which creature was hardest to cut, then two numbered questions: explain your last choice in and first choice out and why; and explain whether time is a resource, the opportunity cost of being at school now and whether it is worth it. Use 1–3 vocabulary words. Your answers depend on your choices.","es":"El paso 6 pregunta qué criatura fue más difícil eliminar y presenta dos preguntas numeradas: explica la última opción que incluiste y la primera que descartaste y por qué; y explica si el tiempo es un recurso, el costo de oportunidad de estar en la escuela ahora y si vale la pena. Usa 1–3 palabras del vocabulario. Tus respuestas dependen de tus decisiones."},"ref":{"day":1,"step":"Step 6"}},{"id":"e1d1-20","topic":"start","question":{"en":"What if I missed the video or partner discussion?","es":"¿Qué hago si falté al video o a la conversación en pareja?"},"phrasings":["absent partner discussion","no partner video","missed report replacement","falté conversación pareja","no tengo compañero","no pude ver video"],"answer":{"en":"The workbook asks for a detail from Maya's report and a point from your discussion. It does not specify a replacement procedure for an absent student. Contact your teacher directly to find out how to complete those parts; do not invent something a classmate said or a detail from a report you did not see.","es":"El cuaderno de trabajo pide un detalle del reportaje de Maya y un punto de la conversación. No indica un procedimiento alternativo para quien faltó. Pregunta directamente a tu maestro cómo completar esas partes; no inventes lo que dijo un compañero ni un detalle de un reportaje que no viste."},"ref":{"day":1,"step":"Step 1; Step 5; the pages at the front of your workbook: How to use this workbook"}},{"id":"std-01","topic":"start","question":{"en":"What do I do if I still have questions?","es":"¿Qué hago si todavía tengo preguntas?"},"phrasings":["still have questions","still have a question","still stuck","still confused","still dont get it","email doc","email you","ask doc directly","todavía tengo preguntas","todavía tengo dudas","sigo sin entender","escribirle a doc","le escribo a doc","mandarte un correo"],"answer":{"en":"First, try the search again with different words — a shorter question often finds the answer. Next, look through the day's topics below; your question may sit under a different heading. Still stuck after that? Use the email link under the question box. It fills in an email to me with your question — you press Send in your own school mail, and I'll answer as soon as I can. Searching first isn't a rule for its own sake: most answers are already here, and finding them yourself is faster than waiting for me.","es":"Primero, busca otra vez con palabras diferentes: una pregunta más corta suele encontrar la respuesta. Después, revisa los temas del día que están abajo; tu pregunta puede estar bajo otro título. ¿Todavía tienes dudas? Usa el enlace de correo que está bajo el cuadro de preguntas. Prepara un correo para mí con tu pregunta: tú pulsas Enviar en tu propio correo de la escuela y te respondo en cuanto pueda. Buscar primero no es una regla porque sí: la mayoría de las respuestas ya están aquí, y encontrarlas tú mismo es más rápido que esperarme a mí."},"standing":true}]}</script>
+
+<script>
+"use strict";
+/*ENGINE-START*/
+/* ASK DOC search engine — pure functions, no DOM, no network.  Also run under Node by tools/selftest_bank.js. */
+var AskDocEngine = (function () {
+  function stripMarks(s) { return String(s == null ? '' : s).replace(/\u2039[^\u203a]{0,12}\u203a/g, ' '); }
+  function norm(s) {
+    s = stripMarks(s).toLowerCase();
+    if (s.normalize) s = s.normalize('NFD');
+    s = s.replace(/[\u0300-\u036f]/g, '');
+    s = s.replace(/['\u2018\u2019`\u00b4]/g, '');
+    return s.replace(/[^a-z0-9]+/g, ' ').replace(/^ +| +$/g, '');
+  }
+  /* light stemmer: plural s, final e, -ing / -ed, doubled last consonant.  Deliberately small and predictable. */
+  function stem(t) {
+    var n = t.length;
+    if (n <= 3 || /^[0-9]+$/.test(t)) return t;
+    if (t.charAt(n - 1) === 's' && t.charAt(n - 2) !== 's') { t = t.slice(0, -1); n--; }
+    if (n > 4 && t.charAt(n - 1) === 'e') { t = t.slice(0, -1); n--; }
+    var cut = 0;
+    if (n >= 6 && t.slice(-3) === 'ing') cut = 3; else if (n >= 6 && t.slice(-2) === 'ed') cut = 2;
+    if (cut) {
+      t = t.slice(0, -cut); n = t.length;
+      if (n > 3 && t.charAt(n - 1) === t.charAt(n - 2) && !/[aeiou]/.test(t.charAt(n - 1))) t = t.slice(0, -1);
+      else if (t.length > 4 && t.charAt(t.length - 1) === 'e') t = t.slice(0, -1);
+    }
+    return t;
+  }
+  /* Damerau-Levenshtein (adjacent swap counts 1), stops early above max */
+  function editDistance(a, b, max) {
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > max) return max + 1;
+    var prev2 = null, prev = [], cur, i, j;
+    for (j = 0; j <= lb; j++) prev[j] = j;
+    for (i = 1; i <= la; i++) {
+      cur = [i]; var rowMin = i;
+      for (j = 1; j <= lb; j++) {
+        var cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+        var v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+        if (i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) v = Math.min(v, prev2[j - 2] + 1);
+        cur[j] = v; if (v < rowMin) rowMin = v;
+      }
+      if (rowMin > max) return max + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[lb];
+  }
+
+  /* standing entries (same in every bank) stay out of the word index, so they never change how the day's own questions match:
+     they open on their own wording, or when that wording is inside a question the day's bank has no sure answer for */
+  function build(bank, cfg) {
+    var standing = [];
+    bank.entries.forEach(function (e) { if (e.standing) [e.question.en, e.question.es].concat(e.phrasings || []).forEach(function (p) { var x = norm(p); if (x) standing.push([x, e.id]); }); });
+    var day = {}; for (var k0 in bank) day[k0] = bank[k0];
+    day.entries = bank.entries.filter(function (e) { return !e.standing; });
+    var g = buildDay(day, cfg);
+    if (!standing.length) return g;
+    return { tokens: g.tokens, vocabSize: g.vocabSize, search: function (text) {
+      var res = g.search(text), n = ' ' + norm(String(text == null ? '' : text).slice(0, cfg.search.maxQueryChars)) + ' ', i;
+      if (res.outcome === 'distress' || res.outcome === 'empty') return res;
+      for (i = 0; i < standing.length; i++) if (n === ' ' + standing[i][0] + ' ' || (res.outcome !== 'answer' && n.indexOf(' ' + standing[i][0] + ' ') >= 0))
+        return { outcome: 'answer', id: standing[i][1], others: [], ranked: res.ranked, tokens: res.tokens };
+      return res;
+    } };
+  }
+  function buildDay(bank, cfg) {
+    var S = cfg.search, stop = {}, syn = {}, i, j;
+    ['en', 'es', 'filler'].forEach(function (k) {
+      (cfg.stopWords[k] || []).forEach(function (w) { norm(w).split(' ').forEach(function (x) { if (x) stop[x] = 1; }); });
+    });
+    (bank.synonyms || []).forEach(function (g) {
+      var canon = null;
+      g.forEach(function (w) { var t = stem(norm(w).split(' ')[0] || ''); if (!t) return; if (canon === null) canon = t; syn[t] = canon; });
+    });
+    function rawTokens(s) { var n = norm(s); return n ? n.split(' ') : []; }
+    function content(raw) {            /* raw tokens -> stems without stop words, order kept, synonyms folded */
+      var out = [];
+      raw.forEach(function (t) {
+        if (stop[t]) return;
+        if (t.length < 2 && !/[0-9]/.test(t)) return;
+        var s = stem(t); if (syn[s]) s = syn[s];
+        out.push(s);
+      });
+      return out;
+    }
+    function setOf(arr) { var o = {}; arr.forEach(function (t) { o[t] = 1; }); return o; }
+    var joined = {}, entries = [], df = {}, N = bank.entries.length;
+    function noteJoins(raw) { for (var k = 0; k + 1 < raw.length; k++) joined[raw[k] + raw[k + 1]] = [raw[k], raw[k + 1]]; }
+    bank.entries.forEach(function (e) {
+      var fields = [], union = {}, kw = {}, body = {};
+      function title(text, kind, w) {
+        var raw = rawTokens(text); noteJoins(raw);
+        var set = setOf(content(raw)); if (!Object.keys(set).length) return;
+        fields.push({ kind: kind, w: w, set: set, text: text });
+        for (var t in set) union[t] = 1;
+      }
+      title(e.question.en, 'question', S.weightQuestion);
+      title(e.question.es, 'question', S.weightQuestion);
+      (e.phrasings || []).forEach(function (p) { title(p, 'phrasing', S.weightPhrasing); });
+      (e.keywords || []).forEach(function (p) {
+        var raw = rawTokens(p); noteJoins(raw);
+        content(raw).forEach(function (t) { kw[t] = 1; union[t] = 1; });
+      });
+      [e.answer.en, e.answer.es].forEach(function (a) { content(rawTokens(a)).forEach(function (t) { body[t] = 1; }); });
+      var seen = {}, t;
+      for (t in union) seen[t] = 1;
+      for (t in body) seen[t] = 1;
+      for (t in seen) df[t] = (df[t] || 0) + 1;
+      entries.push({ id: e.id, fields: fields, kw: kw, union: union, body: body });
+    });
+    var vocab = Object.keys(df), maxIdf = Math.log(1 + N);
+    function idf(t) { return df[t] ? Math.log(1 + N / df[t]) : maxIdf; }
+    var distress = (cfg.distress && cfg.distress.terms || []).map(norm).filter(function (x) { return x; });
+
+    function alternates(q) {           /* which bank words can this query word stand for, and how strongly */
+      if (df[q]) return [[q, 1]];
+      var out = [], L = q.length;
+      for (var k = 0; k < vocab.length; k++) {
+        var v = vocab[k], w = 0, lv = v.length;
+        if (L >= S.prefixMinLen && lv > L && v.lastIndexOf(q, 0) === 0) w = S.prefixWeight;
+        else if (lv >= S.prefixMinLen && L > lv && q.lastIndexOf(v, 0) === 0 && L - lv <= 3) w = S.prefixWeight;
+        if (L >= S.fuzzyMinLen && lv >= S.fuzzyMinLen - 1) {
+          var two = L >= S.fuzzyTwoEditsMinLen && lv >= S.fuzzyTwoEditsMinLen - 1;
+          var d = editDistance(q, v, two ? 2 : 1);
+          if (d === 1) w = Math.max(w, S.fuzzyWeightOneEdit);
+          else if (d === 2 && two) w = Math.max(w, S.fuzzyWeightTwoEdits);
+        }
+        if (w) out.push([v, w]);
+      }
+      return out;
+    }
+    function coverage(q, set) {
+      var num = 0, den = 0, hit = {}, nHit = 0, i, a;
+      for (i = 0; i < q.length; i++) {
+        var best = 0, bestTok = null;
+        for (a = 0; a < q[i].alts.length; a++) {
+          var alt = q[i].alts[a];
+          if (set[alt[0]] && alt[1] > best) { best = alt[1]; bestTok = alt[0]; }
+        }
+        den += q[i].idf; num += q[i].idf * best;
+        if (bestTok && !hit[bestTok]) { hit[bestTok] = 1; nHit++; }
+      }
+      var fNum = 0, fDen = 0, t;
+      for (t in set) { var w = idf(t); fDen += w; if (hit[t]) fNum += w; }
+      return { q: den ? num / den : 0, f: fDen ? fNum / fDen : 0, n: nHit };
+    }
+    function r3(x) { return Math.round(x * 1000) / 1000; }
+
+    var exact = {};                    /* a question typed exactly as one entry's own wording always opens that entry */
+    bank.entries.forEach(function (e) {
+      [e.question.en, e.question.es].concat(e.phrasings || []).forEach(function (p) {
+        var x = norm(p); if (!x) return; exact[x] = exact[x] && exact[x] !== e.id ? '*' : e.id;
+      });
+    });
+    function search(text) {
+      var rawText = String(text == null ? '' : text);
+      if (!rawText.replace(/\s+/g, '')) return { outcome: 'empty', ranked: [] };
+      var n = norm(rawText.slice(0, S.maxQueryChars));
+      var padded = ' ' + n + ' ';
+      for (var d = 0; d < distress.length; d++) if (padded.indexOf(' ' + distress[d] + ' ') >= 0) return { outcome: 'distress', ranked: [] };
+      var raw = n ? n.split(' ') : [], exp = [], k;
+      for (k = 0; k < raw.length; k++) {                 /* "tradeoff" <-> "trade off" */
+        var t = raw[k], nx = raw[k + 1];
+        if (!df[stem(t)] && !stop[t] && joined[t]) { exp.push(joined[t][0], joined[t][1]); continue; }
+        if (nx && df[stem(t + nx)] && (!df[stem(t)] || !df[stem(nx)])) { exp.push(t + nx); k++; continue; }
+        exp.push(t);
+      }
+      var seen = {}, q = [];
+      content(exp).forEach(function (s) {
+        if (seen[s]) return; seen[s] = 1;
+        var alts = alternates(s), w;
+        if (alts.length) { w = 0; alts.forEach(function (a) { w = Math.max(w, idf(a[0])); }); }
+        else w = S.unknownWordWeight * maxIdf;
+        q.push({ t: s, alts: alts, idf: w });
+      });
+      if (!q.length) {                   /* only ignored words: answer when it is word for word one entry's own wording (Gaia 0441) */
+        if (exact[n] && exact[n] !== '*') return { outcome: 'answer', id: exact[n], others: [], ranked: [], tokens: [] };
+        return { outcome: 'nomatch', reason: 'no-topic-words', ranked: [], tokens: [] };
+      }
+      var ranked = entries.map(function (e, order) {
+        var best = 0, qc = 0, why = '', c, s, f;
+        for (f = 0; f < e.fields.length; f++) {
+          c = coverage(q, e.fields[f].set);
+          s = e.fields[f].w * c.q * (1 - S.fieldCoverageMix + S.fieldCoverageMix * c.f);
+          if (c.n >= S.containedPhraseMinTokens && c.f >= 0.999 && s < S.containedPhraseScore) s = S.containedPhraseScore;
+          if (s > best) { best = s; why = e.fields[f].kind; }
+          if (c.q > qc) qc = c.q;
+        }
+        c = coverage(q, e.kw); s = S.weightKeywords * c.q; if (s > best) { best = s; why = 'keywords'; } if (c.q > qc) qc = c.q;
+        c = coverage(q, e.union); s = S.weightUnion * c.q; if (s > best) { best = s; why = 'combined'; } if (c.q > qc) qc = c.q;
+        c = coverage(q, e.body); s = S.weightBody * c.q; if (s > best) { best = s; why = 'answer text'; }
+        return { id: e.id, score: r3(best), qcov: r3(qc), why: why, order: order };
+      }).sort(function (a, b) { return b.score - a.score || a.order - b.order; });
+      var top = ranked[0], second = ranked[1] || { score: 0 };
+      var list = ranked.filter(function (r) { return r.score >= S.suggestMin; });
+      var res = { ranked: ranked, tokens: q.map(function (x) { return x.t; }) };
+      var ex = exact[n];
+      if (ex && ex !== '*') {
+        res.outcome = 'answer'; res.id = ex;
+        res.others = list.filter(function (r) { return r.id !== ex; }).slice(0, S.maxSuggestions).map(function (r) { return r.id; });
+        return res;
+      }
+      if (top && top.score >= S.answerMin && top.qcov >= S.answerMinQueryCoverage && r3(top.score - second.score) >= S.answerMargin) {
+        res.outcome = 'answer'; res.id = top.id;
+        res.others = list.slice(1, 1 + S.maxSuggestions).map(function (r) { return r.id; });
+      } else if (list.length) {
+        res.outcome = 'suggest'; res.ids = list.slice(0, S.maxSuggestions).map(function (r) { return r.id; });
+      } else {                           /* nothing strong: offer the nearest entries as a list, never as an answer */
+/* nearest entries: how much of the question's topic words an entry holds, counting its own wording fully and its answer text partly */
+        var weak = !S.weakSuggestMin ? [] : entries.map(function (e, order) {
+          var num = 0, den = 0, own = 0;
+          q.forEach(function (x) {
+            var best = 0, isOwn = 0;
+            x.alts.forEach(function (al) {
+              var w = (e.union[al[0]] || e.kw[al[0]]) ? al[1] : e.body[al[0]] ? al[1] * S.weakBodyWeight : 0;
+              if (w > best) { best = w; isOwn = (e.union[al[0]] || e.kw[al[0]]) ? 1 : 0; }
+            });
+            den += x.idf; num += x.idf * best; own += isOwn;
+          });
+          return { id: e.id, score: den ? num / den : 0, own: own, order: order };
+        }).filter(function (r) { return r.score >= S.weakSuggestMin && r.own >= 1; })
+          .sort(function (x, y) { return y.score - x.score || x.order - y.order; });
+        if (weak.length) { res.outcome = 'suggest'; res.weak = true; res.ids = weak.slice(0, S.maxSuggestions).map(function (r) { return r.id; }); }
+        else res.outcome = 'nomatch';
+      }
+      return res;
+    }
+    return { search: search, tokens: function (s) { return content(rawTokens(s)); }, vocabSize: vocab.length };
+  }
+  return { build: build, norm: norm, stem: stem, editDistance: editDistance, stripMarks: stripMarks };
+})();
+/*ENGINE-END*/
+
+(function () {
+  var D = document;
+  function $(id) { return D.getElementById(id); }
+  function readJson(id) {
+    var el = $(id); if (!el) return null;
+    var t = (el.textContent || '').replace(/^\s+|\s+$/g, '');
+    if (t.charAt(0) !== '{') return null;
+    try { return JSON.parse(t); } catch (e) { return null; }
+  }
+  function h(tag, attrs, kids) {
+    var el = D.createElement(tag), k;
+    if (attrs) for (k in attrs) {
+      if (attrs[k] == null || attrs[k] === false) continue;
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k === 'cls') el.className = attrs[k];
+      else if (k === 'on') { for (var ev in attrs.on) el.addEventListener(ev, attrs.on[ev]); }
+      else el.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? D.createTextNode(c) : c); });
+    return el;
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function fill(tpl, map) { return String(tpl).replace(/\{(\w+)\}/g, function (m, k) { return map[k] == null ? m : map[k]; }); }
+
+  var CFG = readJson('askdoc-config') || window.ASKDOC_CONFIG || null;
+  var BANK = readJson('askdoc-bank') || window.ASKDOC_BANK || null;
+  var params = {};
+  try { location.search.replace(/^\?/, '').split('&').forEach(function (p) { var kv = p.split('='); if (kv[0]) params[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || ''); }); } catch (e) {}
+
+  function fatal() {
+    var es = (D.documentElement.lang === 'es');
+    var msg = CFG && CFG.strings ? CFG.strings[es ? 'es' : 'en'].bankError : 'Ask Doc could not load today\u2019s answers. Tell your teacher.';
+    clear($('results')); $('results').appendChild(h('p', { cls: 'err', text: msg }));
+    $('results').setAttribute('data-outcome', 'error');
+  }
+  if (!CFG) { fatal(); return; }
+  if (!BANK) {
+    var src = D.documentElement.getAttribute('data-bank-src');
+    if (src && window.fetch) {
+      fetch(src).then(function (r) { return r.json(); }).then(function (j) { BANK = j; start(); }, fatal);
+    } else fatal();
+    return;
+  }
+  start();
+
+  function start() {
+    var S = CFG.search, engine = AskDocEngine.build(BANK, CFG);
+    var byId = {}; BANK.entries.forEach(function (e) { byId[e.id] = e; });
+    var state = { lang: 'en', view: 'home', id: null, query: '', ids: [], afterNo: false, fb: '', browse: false };
+    var recent = [], searched = false, terms = [];   /* searched: a search was run on this visit; terms: what was typed, oldest first */
+
+    /* ---- per-device convenience: last language only.  Nothing else is stored; nothing is sent. ---- */
+    function loadLang() {
+      var l = null;
+      if (params.lang === 'en' || params.lang === 'es') return params.lang;
+      try { l = window.localStorage.getItem('askdoc.lang'); } catch (e) { l = null; }
+      return (l === 'en' || l === 'es') ? l : (CFG.defaultLang === 'es' ? 'es' : 'en');
+    }
+    function saveLang(l) { try { window.localStorage.setItem('askdoc.lang', l); } catch (e) {} }
+    function T(k) { return CFG.strings[state.lang][k] || CFG.strings.en[k] || k; }
+    function L(o) { return o ? (o[state.lang] || o.en || '') : ''; }
+    function plain(s) { return AskDocEngine.stripMarks(s).replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+
+    /* ================= Doc figure: art slot or neutral placeholder ================= */
+    var SVGNS = 'http://www.w3.org/2000/svg';
+    function svg(tag, a) { var e = D.createElementNS(SVGNS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
+    function makeDoc(big) {
+      var art = CFG.art && CFG.art.body && CFG.art.mouths && CFG.art.mouths.length >= 2 ? CFG.art : null;
+      var root = h('div', { cls: 'doc' + (big ? ' big' : ''), 'data-mouth': '0', 'data-drive': 'idle' });
+      var stage = h('div', { cls: 'stage', role: 'img', 'aria-label': T('docAlt') });
+      var mouths = [];
+      if (art) {
+        if (art.width && art.height) stage.style.height = Math.round((big ? 104 : 84) * art.height / art.width) + 'px';
+        var b = D.createElement('img'); b.alt = ''; b.decoding = 'async'; b.src = art.body; stage.appendChild(b);
+        art.mouths.forEach(function (m) { var im = D.createElement('img'); im.alt = ''; im.src = m; stage.appendChild(im); mouths.push(im); });
+        root.setAttribute('data-art', 'supplied');
+      } else {
+        /* PLACEHOLDER figure: basic shapes only, not a likeness of anyone */
+        var s = svg('svg', { viewBox: '0 0 120 150', 'aria-hidden': 'true', focusable: 'false' });
+        s.appendChild(svg('rect', { x: 18, y: 92, width: 84, height: 70, rx: 28, fill: '#136a7b' }));
+        s.appendChild(svg('circle', { cx: 60, cy: 52, r: 40, fill: '#f3ead6', stroke: '#1c2430', 'stroke-width': 3 }));
+        s.appendChild(svg('circle', { cx: 45, cy: 44, r: 4.5, fill: '#1c2430' }));
+        s.appendChild(svg('circle', { cx: 75, cy: 44, r: 4.5, fill: '#1c2430' }));
+        var m0 = svg('path', { d: 'M47 68 Q60 74 73 68', fill: 'none', stroke: '#1c2430', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
+        var m1 = svg('ellipse', { cx: 60, cy: 69, rx: 10, ry: 5, fill: '#1c2430' });
+        var m2 = svg('ellipse', { cx: 60, cy: 71, rx: 12, ry: 10, fill: '#1c2430' });
+        [m0, m1, m2].forEach(function (m) { s.appendChild(m); mouths.push(m); });
+        stage.appendChild(s);
+        root.setAttribute('data-art', 'placeholder');
+      }
+      root.appendChild(stage);
+      if (!art) root.appendChild(h('span', { cls: 'tag', text: T('placeholderTag') }));
+      root._mouths = mouths;
+      setMouth(root, 0);
+      return root;
+    }
+    function setMouth(root, i) {
+      if (!root || !root._mouths) return;
+      var m = root._mouths; if (i >= m.length) i = m.length - 1; if (i < 0) i = 0;
+      for (var k = 0; k < m.length; k++) m[k].style.visibility = (k === i ? 'visible' : 'hidden');
+      root.setAttribute('data-mouth', String(i));
+    }
+
+    /* ================= audio: never automatic; starts only from a click (finger lift / key) ================= */
+    var A = { el: null, ctx: null, an: null, buf: null, routed: false, noAnalyser: false, playing: null, raf: 0, timer: 0, urls: {} };
+    var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    function clipFor(e) {
+      var c = e && e.clip ? e.clip[state.lang] : null;
+      if (!c) return null;
+      if (typeof c === 'string') return c ? { src: c } : null;
+      return c.src ? c : null;
+    }
+    function playableUrl(src) {
+      if (src.lastIndexOf('data:', 0) !== 0) return src;
+      if (A.urls[src]) return A.urls[src];
+      try {
+        var m = /^data:([^;,]*)(;base64)?,/.exec(src), bin = atob(src.slice(m[0].length)), u = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        A.urls[src] = URL.createObjectURL(new Blob([u], { type: m[1] || 'audio/mpeg' }));
+        return A.urls[src];
+      } catch (e) { return src; }
+    }
+    function stopAudio() {
+      var p = A.playing; A.playing = null;
+      if (A.raf) { (window.cancelAnimationFrame || clearTimeout)(A.raf); A.raf = 0; }
+      if (A.timer) { clearTimeout(A.timer); A.timer = 0; }
+      if (A.el) { try { A.el.pause(); } catch (e) {} }
+      if (p) {
+        setMouth(p.doc, 0);
+        if (p.doc) { p.doc.classList.remove('speaking'); p.doc.setAttribute('data-drive', 'idle'); }
+        if (p.btn) { p.btn.classList.remove('playing'); p.btn.setAttribute('aria-pressed', 'false'); p.btn.lastChild.textContent = T('hear'); }
+      }
+    }
+    function newElement() {
+      var el = new Audio(); el.preload = 'auto';
+      el.addEventListener('ended', function () { if (A.el === el) stopAudio(); });
+      el.addEventListener('error', function () { if (A.el === el && A.playing) { var st = A.playing.status; stopAudio(); say(st, T('hearFail'), true); } });
+      return el;
+    }
+    function hear(entry, btn, doc, status) {            /* called ONLY from a click handler */
+      if (A.playing && A.playing.btn === btn) { stopAudio(); return; }
+      stopAudio(); say(status, '');
+      var clip = clipFor(entry); if (!clip) return;
+      var mode = (params.mouth === 'envelope' || params.mouth === 'timed' || params.mouth === 'analyser') ? params.mouth : CFG.mouth.drive;
+      var wantAnalyser = mode === 'analyser' && !A.noAnalyser;
+      if (wantAnalyser && !A.ctx) {
+        try { var AC = window.AudioContext || window.webkitAudioContext; A.ctx = AC ? new AC() : null; } catch (e) { A.ctx = null; }
+        if (!A.ctx) { A.noAnalyser = true; wantAnalyser = false; }
+      }
+      if (wantAnalyser) { try { var rp = A.ctx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+      if (!A.el) A.el = newElement();
+      if (wantAnalyser && !A.routed) {
+        try {
+          var node = A.ctx.createMediaElementSource(A.el);
+          A.an = A.ctx.createAnalyser(); A.an.fftSize = 1024; A.an.smoothingTimeConstant = 0;
+          A.buf = new Uint8Array(A.an.fftSize);
+          node.connect(A.an); A.an.connect(A.ctx.destination); A.routed = true;
+        } catch (e) { A.noAnalyser = true; A.routed = false; A.an = null; A.el = newElement(); }
+      }
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      var el = A.el, me = { btn: btn, doc: doc, status: status, clip: clip, t0: 0, peak: 0.02, env: 0, last: 0, lastChange: 0,
+        drive: (A.routed && mode === 'analyser') ? 'analyser' : (clip.env && mode !== 'timed' ? 'envelope' : 'timed'), sawSound: false };
+      A.playing = me;
+      btn.classList.add('playing'); btn.setAttribute('aria-pressed', 'true'); btn.lastChild.textContent = T('stop');
+      el.src = playableUrl(clip.src);
+      try { el.currentTime = 0; } catch (e) {}
+      var pr;
+      try { pr = el.play(); } catch (e) { pr = null; stopAudio(); say(status, T('hearFail'), true); return; }
+      if (pr && pr.then) pr.then(function () {}, function () { if (A.playing === me) { stopAudio(); say(status, T('hearFail'), true); } });
+      me.t0 = Date.now();
+      doc.classList.add('speaking');
+      if (me.drive === 'analyser') {
+        /* if the audio context never starts, sound routed through it would be silent: drop WebAudio and ask for one more tap */
+        A.timer = setTimeout(function () {
+          A.timer = 0;
+          if (A.playing !== me || !A.ctx || A.ctx.state === 'running') return;
+          stopAudio(); A.noAnalyser = true; A.routed = false; A.an = null; A.el = newElement();
+          say(status, T('hearAgain'), false);
+        }, CFG.mouth.contextCheckMs);
+      }
+      loop();
+    }
+    function levelNow(me, now) {
+      var M = CFG.mouth, el = A.el, lv = 0, i;
+      if (me.drive === 'analyser') {
+        A.an.getByteTimeDomainData(A.buf);
+        var sum = 0, pk = 0;
+        for (i = 0; i < A.buf.length; i++) { var v = (A.buf[i] - 128) / 128; sum += v * v; if (v > pk) pk = v; else if (-v > pk) pk = -v; }
+        if (pk > 0) me.sawSound = true;
+        /* analyser reads flat zero although the clip is running: this browser gives no data here, fall back */
+        if (!me.sawSound && el.currentTime * 1000 > M.silentCheckMs) { me.drive = me.clip.env ? 'envelope' : 'timed'; return levelNow(me, now); }
+        var rms = Math.sqrt(sum / A.buf.length);
+        me.env = Math.max(rms, me.env * 0.8);
+        me.peak = Math.max(me.peak * 0.9995, me.env, 0.02);
+        lv = me.env / me.peak;
+      } else if (me.drive === 'envelope') {
+        var e = me.clip.env, idx = Math.floor(el.currentTime * (me.clip.envHz || 20));
+        lv = idx < e.length ? (e.charCodeAt(idx) - 48) / 9 : 0;
+      } else {
+        var pat = M.timedPattern, n = pat.length ? pat[Math.floor(el.currentTime * 1000 / M.timedStepMs) % pat.length] : 0;
+        return n;                      /* timed flap gives a mouth state directly */
+      }
+      return lv;
+    }
+    function loop() {
+      var me = A.playing; if (!me) return;
+      var now = Date.now(), el = A.el, nStates = me.doc._mouths.length, M = CFG.mouth, ms = 0;
+      me.doc.setAttribute('data-drive', me.drive);
+      if (!el.paused && !el.ended && !reduceMotion.matches) {
+        var lv = levelNow(me, now);
+        if (me.drive === 'timed') ms = Math.min(nStates - 1, lv);
+        else ms = lv < M.closedBelow ? 0 : Math.min(nStates - 1, 1 + Math.floor((lv - M.closedBelow) / (1 - M.closedBelow) * (nStates - 1)));
+        me.doc.setAttribute('data-drive', me.drive);
+      }
+      if (ms !== me.last && now - me.lastChange >= M.minHoldMs) { setMouth(me.doc, ms); me.last = ms; me.lastChange = now; }
+      A.raf = window.requestAnimationFrame ? window.requestAnimationFrame(loop) : setTimeout(loop, 33);
+    }
+    D.addEventListener('visibilitychange', function () { if (D.hidden) stopAudio(); });
+    window.addEventListener('pagehide', stopAudio);
+
+    /* ================= small helpers ================= */
+    function say(el, msg, bad) { if (!el) return; el.textContent = msg || ''; el.className = 'status' + (bad ? ' bad' : ''); el.hidden = !msg; }
+    function copyText(text, done) {
+      function legacy() {
+        try {
+          var ta = D.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true');
+          ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+          D.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch (e) {}
+          var ok = D.execCommand('copy'); D.body.removeChild(ta); return !!ok;
+        } catch (e) { return false; }
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacy()); }); return; }
+      } catch (e) {}
+      done(legacy());
+    }
+    function qButton(e, onpick, badge) {
+      return h('li', null, [h('button', { type: 'button', cls: 'qbtn', 'data-id': e.id, on: { click: function () { onpick(e.id); } } },
+        [badge ? h('span', { cls: 'badge', text: badge }) : null, h('span', { text: plain(L(e.question)) })])]);
+    }
+    function setOutcome(o, id) { var r = $('results'); r.setAttribute('data-outcome', o); if (id) r.setAttribute('data-entry', id); else r.removeAttribute('data-entry'); }
+    function toAsk(focusHeading) {
+      var y = $('askAnchor').getBoundingClientRect().top + (window.pageYOffset || D.documentElement.scrollTop || 0);
+      window.scrollTo(0, Math.max(0, y));
+      if (focusHeading) { var hd = $('results').querySelector('h2'); if (hd) { hd.setAttribute('tabindex', '-1'); try { hd.focus({ preventScroll: true }); } catch (e) { hd.focus(); } } }
+    }
+
+    /* ================= views ================= */
+    function renderResults() {
+      var R = $('results'); stopAudio(); clear(R);
+      $('hero').classList.toggle('withdoc', state.view !== 'answer');
+      heroDoc.hidden = state.view === 'answer';
+      if (state.view === 'answer') R.appendChild(answerCard(byId[state.id]));
+      else if (state.view === 'suggest') R.appendChild(suggestCard());
+      else if (state.view === 'nomatch' || state.view === 'email') R.appendChild(emailCard());
+      else if (state.view === 'distress') R.appendChild(distressCard());
+      setOutcome(state.view === 'home' ? 'none' : state.view, state.view === 'answer' ? state.id : null);
+    }
+    function answerCard(e) {
+      var doc = makeDoc(false), status = h('p', { cls: 'status', role: 'status', hidden: true });
+      var card = h('article', { cls: 'card answercard', 'data-id': e.id });
+      var txt = h('div', { cls: 'txt' }, [h('p', { cls: 'kicker', text: T('answerKicker') }), h('h2', { text: plain(L(e.question)) })]);
+      if (e.ref && (e.ref.day || e.ref.step)) {
+        var bits = []; if (e.ref.day) bits.push(T('day') + ' ' + e.ref.day); if (e.ref.step) bits.push(plain(e.ref.step));
+        txt.appendChild(h('p', { cls: 'ref', text: T('workbookRef') + ': ' + bits.join(' \u00b7 ') }));
+      }
+      card.appendChild(h('div', { cls: 'anshead' }, [doc, txt]));
+      var ans = h('div', { cls: 'answer' });
+      plainParas(L(e.answer)).forEach(function (p) { ans.appendChild(h('p', { text: p })); });
+      card.appendChild(ans);
+      if (clipFor(e)) {
+        var btn = h('button', { type: 'button', cls: 'btn solid hear', 'aria-pressed': 'false' }, [h('span', { cls: 'ic', 'aria-hidden': 'true' }), h('span', { text: T('hear') })]);
+        btn.addEventListener('click', function () { hear(e, btn, doc, status); });
+        card.appendChild(h('div', { cls: 'row' }, [btn]));
+        card.appendChild(status);
+      }
+      var see = (e.seeAlso || []).map(function (id) { return byId[id]; }).filter(Boolean);
+      if (see.length) {
+        var ul = h('ul', { cls: 'qlist' }); see.forEach(function (x) { ul.appendChild(qButton(x, function (id) { openEntry(id, true); })); });
+        card.appendChild(h('div', { cls: 'sub seealso' }, [h('h3', { text: T('seeAlso') }), ul]));
+      }
+      var fb = h('div', { cls: 'sub feedback' }, [h('h3', { text: T('wasThis') })]);
+      if (state.fb === 'yes') fb.appendChild(h('p', { cls: 'status', role: 'status', text: T('yesThanks') }));
+      else fb.appendChild(h('div', { cls: 'row' }, [
+        h('button', { type: 'button', cls: 'btn small', 'data-fb': 'yes', text: T('yes'), on: { click: function () { state.fb = 'yes'; renderResults(); keepFocus('.feedback .status'); } } }),
+        h('button', { type: 'button', cls: 'btn small', 'data-fb': 'no', text: T('no'), on: { click: notThis } })]));
+      card.appendChild(fb);
+      return card;
+    }
+    function plainParas(s) { return AskDocEngine.stripMarks(s).split(/\n\s*\n/).map(function (p) { return p.replace(/\s+/g, ' ').replace(/^ | $/g, ''); }).filter(Boolean).map(function (p, i) { return i === 0 ? markOf(s) + p : p; }); }
+    function markOf(s) { var m = /^\s*(\u2039[^\u203a]{0,12}\u203a)/.exec(String(s)); return m ? m[1] + ' ' : ''; }
+    function keepFocus(sel) { var el = $('results').querySelector(sel); if (el) { el.setAttribute('tabindex', '-1'); try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } } }
+    function needSearch() {                /* Owen 2026-12-24 17:24: EVERY path to the email asks for a search first */
+      if (searched) return false;
+      var hint = $('askHint'); hint.textContent = T('searchFirst'); hint.setAttribute('data-key', 'searchFirst'); hint.hidden = false;
+      toAsk(false); $('q').focus(); return true;
+    }
+    function notThis() {
+      var cur = state.id, ids = [];
+      if (state.query) engine.search(state.query).ranked.forEach(function (r) { if (r.id !== cur && r.score >= S.suggestMin && ids.length < S.maxSuggestions) ids.push(r.id); });
+      (byId[cur].seeAlso || []).forEach(function (id) { if (byId[id] && id !== cur && ids.indexOf(id) < 0 && ids.length < S.maxSuggestions) ids.push(id); });
+      state.context = cur;
+      if (ids.length) { state.view = 'suggest'; state.ids = ids; state.afterNo = true; }
+      else { if (needSearch()) return; state.view = 'nomatch'; }
+      state.fb = ''; renderResults(); toAsk(true);
+    }
+    function suggestCard() {
+      var ul = h('ul', { cls: 'qlist' });
+      state.ids.forEach(function (id) { if (byId[id]) ul.appendChild(qButton(byId[id], function (x) { openEntry(x, false); })); });
+      return h('article', { cls: 'card suggestcard' }, [
+        h('h2', { text: T(state.afterNo ? 'didYouMeanAfterNo' : 'didYouMean') }), ul,
+        h('div', { cls: 'row' }, [h('button', { type: 'button', cls: 'btn small none', text: T('noneOfThese'), on: { click: function () { if (needSearch()) return; state.view = 'nomatch'; renderResults(); toAsk(true); } } })])]);
+    }
+    function searchTerms() {               /* newest searches first to fit the limit, shown in the order typed */
+      var out = [], n = 0;
+      for (var i = terms.length - 1; i >= 0; i--) { n += terms[i].length + 2; if (out.length && n > S.maxQueryChars) break; out.unshift(terms[i]); }
+      return out.join('; ');
+    }
+    function stillStuck() {                /* Owen 2026-12-24 10:57: search first, then email */
+      if (!searched) { var hint = $('askHint'); hint.textContent = T('searchFirst'); hint.setAttribute('data-key', 'searchFirst'); hint.hidden = false; $('q').focus(); return; }
+      if (state.view === 'answer') state.context = state.id;
+      state.view = 'email'; state.fb = ''; renderResults(); toAsk(true);
+    }
+    function emailParts() {
+      var addr = AskDocEngine.stripMarks(CFG.teacher.address).replace(/\s+/g, '');
+      var entry = (!state.query && state.context && byId[state.context]) ? plain(L(byId[state.context].question)) : '';
+      var map = { teacher: plain(CFG.teacher.name), course: plain(L(BANK.courseName)), day: BANK.day, dayTitle: plain(L(BANK.dayTitle)),
+        question: state.query.replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, S.maxQueryChars) };
+      map.looking = entry ? fill(L(CFG.email.looking), { entry: entry }) : '';
+      map.searched = searchTerms() ? fill(L(CFG.email.searched), { terms: searchTerms() }) + '\n' : '';
+      var subject = fill(L(CFG.email.subject), map), body = fill(L(CFG.email.body), map);
+      var enc = function (s) { return encodeURIComponent(s.replace(/\r?\n/g, '\r\n')); };
+      var to = addr.replace(/[^A-Za-z0-9@._+\-]/g, function (c) { return encodeURIComponent(c); });
+      return { addr: addr, subject: subject, body: body,
+        href: 'mailto:' + to + '?subject=' + enc(subject) + '&body=' + enc(body),
+        gmail: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(addr) + '&su=' + enc(subject) + '&body=' + enc(body) };
+    }
+    function emailCard() {
+      var m = emailParts(), status = h('p', { cls: 'status', role: 'status', hidden: true });
+      var isPh = /\u2039/.test(CFG.teacher.address);
+      var link = h('a', { cls: 'btn go', id: 'mailLink', href: m.href, text: T('openMail'), on: { click: function () { say(status, T('mailOpened')); } } });
+      var row = [link];
+      if (CFG.email.gmailComposeLink) row.push(h('a', { cls: 'btn', id: 'gmailLink', href: m.gmail, target: '_blank', rel: 'noopener noreferrer', text: T('openGmail'), on: { click: function () { say(status, T('mailOpened')); } } }));
+      row.push(h('button', { type: 'button', cls: 'btn', id: 'copyMsg', text: T('copyMessage'), on: { click: function () { copyText(m.body, function (ok) { say(status, T(ok ? 'copied' : 'copyFail'), !ok); }); } } }));
+      return h('article', { cls: 'card emailcard' }, [
+        h('h2', { text: T(state.view === 'email' ? 'stillStuck' : 'noMatchTitle') }),
+        h('p', { cls: 'lead', text: fill(T('noMatchLead'), { teacher: plain(CFG.teacher.name) || '\u2026' }) }),
+        h('div', { cls: 'row' }, row), status,
+        h('div', { cls: 'mail' }, [
+          h('div', { cls: 'line' }, [h('span', { cls: 'k', text: T('emailTo') }), h('span', { cls: 'v', id: 'mailAddr', text: m.addr }),
+            isPh ? h('span', { cls: 'phflag', text: T('placeholderAddress') }) : null,
+            h('button', { type: 'button', cls: 'btn small', id: 'copyAddr', text: T('copyAddress'), on: { click: function () { copyText(m.addr, function (ok) { say(status, T(ok ? 'copiedAddress' : 'copyFail'), !ok); }); } } })]),
+          h('div', { cls: 'line' }, [h('span', { cls: 'k', text: T('emailSubject') }), h('span', { cls: 'v', id: 'mailSubject', text: m.subject })]),
+          h('div', { cls: 'msgk' }, [h('span', { cls: 'k', text: T('emailMessage') })]),
+          h('pre', { id: 'mailBody', tabindex: '0', text: m.body })]),
+        h('p', { cls: 'tip', text: T('privacyTip') }),
+        h('p', { cls: 'tip', text: T('noMatchTip') })]);
+    }
+    function distressCard() {
+      var a = h('div', { cls: 'answer' }); a.appendChild(h('p', { text: L(CFG.distress.message) }));
+      (L(CFG.distress.contacts) || []).forEach(function (t) { a.appendChild(h('p', { cls: 'contact', text: t })); });
+      return h('article', { cls: 'card distress', role: 'alert' }, [h('h2', { cls: 'kicker', text: 'ASK DOC' }), a]);
+    }
+
+    /* ================= actions ================= */
+    function openEntry(id, browse) {
+      state.view = 'answer'; state.id = id; state.fb = ''; state.afterNo = false; state.browse = !!browse;
+      if (browse) { state.query = ''; }
+      renderResults(); toAsk(true);
+    }
+    function ask(text, fromChip) {
+      var hint = $('askHint'), res = engine.search(text);
+      hint.hidden = true; hint.textContent = '';
+      if (res.outcome === 'empty') { hint.textContent = T('emptyHint'); hint.setAttribute('data-key', 'emptyHint'); hint.hidden = false; setOutcome('empty'); $('q').focus(); return; }
+      searched = true;                     /* a safety search counts too: the way to reach Doc stays open, but its words never go into the email */
+      state.query = String(text).slice(0, S.maxQueryChars); state.fb = ''; state.afterNo = false; state.browse = false; state.context = null;
+      if (res.outcome === 'distress') { state.view = 'distress'; state.query = ''; $('q').value = ''; }
+      else {
+        var qn = state.query.replace(/\s+/g, ' ').replace(/^ | $/g, ''), at = recent.indexOf(qn);
+        if (at >= 0) recent.splice(at, 1);
+        var tt = terms.indexOf(qn); if (tt >= 0) terms.splice(tt, 1); terms.push(qn);
+        recent.unshift(qn); if (recent.length > S.maxRecent) recent.length = S.maxRecent;
+        if (res.outcome === 'answer') { state.view = 'answer'; state.id = res.id; }
+        else if (res.outcome === 'suggest') { state.view = 'suggest'; state.ids = res.ids; }
+        else state.view = 'nomatch';
+      }
+      renderResults(); renderRecent();
+      /* phones: close the on-screen keyboard so the answer can be read; the layout also works with it open */
+      var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (coarse && !fromChip) { try { $('q').blur(); } catch (e) {} }
+      toAsk(!!fromChip);
+    }
+    function renderRecent() {
+      var box = $('recentList'); clear(box); $('recent').hidden = !recent.length; $('recentTitle').textContent = T('recentTitle');
+      recent.forEach(function (qv) { box.appendChild(h('button', { type: 'button', cls: 'chip', text: qv, title: qv, on: { click: function () { $('q').value = qv; ask(qv, true); } } })); });
+    }
+    function renderTopics() {
+      var box = $('topics'); clear(box);
+      box.appendChild(h('h2', { id: 'topicsTitle', text: T('topicsTitle') }));
+      box.appendChild(h('p', { cls: 'tip', text: T('topicsLead') }));
+      var groups = (BANK.topics || []).slice(), known = {};
+      groups.forEach(function (t) { known[t.id] = 1; });
+      groups.forEach(function (t) {
+        var list = BANK.entries.filter(function (e) { return e.topic === t.id; }); if (!list.length) return;
+        var ul = h('ul', { cls: 'qlist' });
+        list.forEach(function (e) { ul.appendChild(qButton(e, function (id) { openEntry(id, true); }, e.startHere ? T('startHere') : null)); });
+        box.appendChild(h('div', { cls: 'topic' }, [h('h3', { text: plain(L(t.name)) }), ul]));
+      });
+    }
+    var heroDoc = null;
+    function renderChrome() {
+      D.documentElement.lang = state.lang;
+      D.title = 'Ask Doc \u2014 ' + plain(L(BANK.courseName)) + ' \u00b7 ' + T('day') + ' ' + BANK.day;
+      $('skip').textContent = T('skip');
+      $('lang').setAttribute('aria-label', T('langGroup'));
+      $('langEn').setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
+      $('langEs').setAttribute('aria-pressed', state.lang === 'es' ? 'true' : 'false');
+      $('dayTitle').textContent = L(BANK.courseName) + ' \u00b7 ' + T('day') + ' ' + BANK.day + ' \u2014 ' + plain(L(BANK.dayTitle));
+      $('note').textContent = L(CFG.notes.standing);
+      $('helpBtnText').textContent = HELPBTN[state.lang]; $('helpBtn').setAttribute('aria-label', HELPBTN[state.lang]);
+      if (!$('helpPanel').hidden) buildHelpPanel();
+      $('stillStuck').textContent = T('stillStuck'); $('qLabel').textContent = T('askLabel'); $('q').placeholder = T('askPlaceholder'); $('q').maxLength = S.maxQueryChars; $('askBtn').textContent = T('askButton');
+      if (!$('askHint').hidden) $('askHint').textContent = T($('askHint').getAttribute('data-key') || 'emptyHint');
+      $('footAbout').textContent = L(CFG.notes.about); $('footPrivacy').textContent = T('footPrivacy');
+      var b = $('brand'); clear(b); b.className = 'brand';
+      if (CFG.brand && CFG.brand.image) { var im = D.createElement('img'); im.alt = plain(CFG.brand.text || ''); im.src = CFG.brand.image; b.appendChild(im); b.className = 'brand hasimg'; b.hidden = false; }
+      else if (CFG.brand && CFG.brand.text) { b.textContent = CFG.brand.text; b.hidden = false; } else b.hidden = true;
+      if (heroDoc && heroDoc.parentNode) heroDoc.parentNode.removeChild(heroDoc);
+      heroDoc = makeDoc(false); $('hero').insertBefore(heroDoc, $('note'));
+    }
+    function setLang(l) {
+      if (l !== 'en' && l !== 'es') return;
+      stopAudio(); state.lang = l; saveLang(l);
+      renderChrome(); renderResults(); renderRecent(); renderTopics(); sndLabel();
+    }
+
+    /* ================= MOCK A: quiet help button -> safety panel =================
+       Button wording is page furniture (like the other labels), NOT safety wording:
+       the panel itself carries only the approved distress message + contacts. */
+    var HELPBTN = { en: 'Need help with something bigger?', es: '\u00bfNecesitas ayuda con algo m\u00e1s grande?' };
+    var HELPCLOSE = { en: 'Close', es: 'Cerrar' };
+    function buildHelpPanel() {
+      var p = $('helpPanel'); clear(p);
+      var card = distressCard();
+      card.insertBefore(h('div', { cls: 'closeRow' }, [
+        h('button', { type: 'button', cls: 'btn small', text: HELPCLOSE[state.lang], on: { click: closeHelp } })]), card.firstChild);
+      p.appendChild(card);
+    }
+    function openHelp() {
+      buildHelpPanel();
+      var p = $('helpPanel'); p.hidden = false;
+      var b = p.querySelector('.closeRow button');
+      if (b) { b.setAttribute('tabindex', '-1'); try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+    }
+    function closeHelp() { $('helpPanel').hidden = true; var b = $('helpBtn'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } }
+
+    /* ================= wire up ================= */
+    $('askForm').addEventListener('submit', function (ev) { ev.preventDefault(); ask($('q').value, false); });
+    $('stillStuck').addEventListener('click', stillStuck);
+    $('helpBtn').addEventListener('click', openHelp);
+    $('helpPanel').addEventListener('click', function (ev) { if (ev.target === $('helpPanel')) closeHelp(); });
+    D.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('helpPanel').hidden) closeHelp(); });
+    $('langEn').addEventListener('click', function () { setLang('en'); });
+    $('langEs').addEventListener('click', function () { setLang('es'); });
+    /* ================= button sound (Owen 2026-12-24 10:24): Factory's own click sample, same level and mixer settings =================
+       'primary' is the same sample played a little slower, so it sounds deeper: Ask, and the main button on a card.
+       plays on 'click', which the phone sends after the finger lifts, so an iPhone lets it start.  On unless the student mutes it. */
+    var SK = 'askdoc.sound', sndOn = true, ctx = null, out = null, clip = null, waiting = null, clicks = 0, kinds = [];
+    var CLICK = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//twxAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAALAAAOsQAqKioqKioqKio/Pz8/Pz8/Pz9VVVVVVVVVVVVqampqampqamp/f39/f39/f3+VlZWVlZWVlZWqqqqqqqqqqqrAwMDAwMDAwMDV1dXV1dXV1dXq6urq6urq6ur///////////8AAAAATGF2YzYzLjI0AAAAAAAAAAAAAAAAJAQvAAAAAAAADrHPo3BjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7cMQAAw11frJEvLRB6RufwZekYBAVKE6uk1iUfE5IvV1dZC9z+69JrKtzCnkJNcxySGmnG+SXF+qKMFR4OKHIv///ZnIqKhXFyHQaJB0WDAQHDgmRUK7s+pijxcUOnZ3borsz////sz/2/u5FRUKYcOFwTZ6zRn//0mlCwmMA4AEjgcDkE9wAGIGnGSVkbA4BYGRWMKMEAYTJ5zUYsUGF0b1ItkBvJ6ujSFEUF6ogICS0ifbSCgYdOcL8yMNm6/moSMQh+u8gJIQ86FYJk7c/a6Nj//wyaDD/yjnYglAQBDWfqCJ/cD74ODX4Y3h6uIHqcfwx5z8PzigycA0uAi3ppjINO5PZ3VYXJkUUV8v3bG4bgyXyKkisPXn2aFbuw2/9JPw85Vt+JPGoOgqUvDIKZ/6GCZfDzNn/+3LEHwIVyZUELTB6ymGfoVa0kAHnkkrfy/DQlh2OQ0RJUIwJpJjWKYCAcvLboTcsLdoto8z0OGsB7dNS3qYXYqMMJ2mN3a2s1M5P0z/I1KTTB6bf1KC8pxDmrW01yrGct7JDy3cjOp5WkUkJkg8FPS9d0PsAMdCIlo/J/msnSRlIHU3JwhIdZCNMTHCC60wm6vhYZuM877vQXKPh+VQwPkZBIlJUkgBkYHCDBwiBtGIGmDxtdHhlMcbMUbVYVMI0ycNCsZRnzJKEBUhEuqgSKoJhWAeJxQjXR+pIVv9nFW8lO2Mr3aVfMv57nv8Pl72Xe9YSO1liz3Ovv4k3+7aTn80rr9VKGn+7shvVX3G3pt/jmvj95v38/+v3a7dVgQQQAopAAAEAMPAJSJQERIz1eU1Xcyig2BJAev/7cMQOABDcwxk53YACpx4mqzmgAFP4eFM9C6eR0RiyYJg2DlNhno+lZM+StdptVeFpTEw8Kg0qkT4RPG1ulMYAgMSS93KWDLu78vmpXd4uFt38o3Yzuc1+u4Zc/5BDkdftk9T/z///n6///O1SfYP+2pcLAh9N6HKbvVX/tV/UAAABCkyUpZLqAAAZ4658HsHFVIbDDhj8JGGlyd4bZ6Kpm/YkYwIZoBAGMwkdnH5sRMGDjSAiQYKHQkKDScjEsy0wQiIjTGDQLEiTDllszrBWdRSjDAo0dbPKWVRCNzrrUGdIX1Wc7bW2vT3Xdl1DdyrVsl6RlnbwPE9Mrh7OW5TUEWZbasYCwNXzmRt5aPB+e3qOk3T195U36x/K7nj+/+7G/t71z+Z7pVoAAJyw7gDTY7KPEMES+Rn/+3LEB4OQEI8mfcwAAjiZo0ndsLjhlmCC+FE+YPSJmxRmJQ2ZEK5mwTmdjSwIwaOxGCCIumGgaYkG8kAIjMzgt2oDrSmGa+r9WrlCZXPX6CisUVfPO3Z3zD9V7OHN1qa1b//zvY2cbA0JrVBACnyCQVQRBwFgoUJiRE4h/6frR2Wxn9f/drGo+HDw65Oo0dgo3JKEx2IUycFUmGDe0kOLwVpFiMHrkZjjZ+gwoLNCETCklWgycCFppLAFEy6llPu2Z3ngYLPu8FJcKo+MD8fmJiTako6csdeRYIGikyVDA4u4j5eevtrS8rOsjvLnZnQbk8zMM3yGnXtZvIsnWg2FRgY1Hq4X7rY/+jRincxSW6Ohj0itAAJUcPHEEx+hDbj7MMBEywOgwJGjkkZ3GwRZBZQ7j89b0qG1HP/7cMQSgxCU0x5uaMeCU5oixc0w6jRkgM2TeIhygKVCEy9BSiMakEsrxqmh8wBCx4gbAISUvhGE2IAcGCG+kk7ksmjJSB94SAnTxJ0fOasubR0xqyKlv9gRrwexp1mSZAyXXCbY2enP1MFM+LQkutPObzlsaA5yz7m6lEbIThmsXmm0AZ7Hhm9pGLBWY5gCpRifxsbBFzY4Z8I0tpA6VEYQeIFpEKkCa8WoNMFqYcjpkpIaYupT5o1DNUvudnhy9hgsRNFNtzCvGhoZ3R1YzRE1GVkaEx7Ll2VdWKciopYepDRcy11r7TY52FQcJrM6Ggs9I14p68JHWxfa58LJoe1CF0LhNiTf//71ABBYIop208hTCiaES1EumIL1XgUPejrVw+k8kX9FReRUrr3dEjtMN56A4utf2gn/+3LEF4AMwNcvTDzJIpkbogHMMXidlxjTeb7RdB3T21vCv82Hd8x/d1jP/2nK15jXDRtXFaeKiAhY6y8/DSJ1xbFnYGqLimrf/r0ONkUQycQzb06MDJAzUiTSQTM6JEykKgUpBwGICzBY+E5HV6+TLIFcWIjq1NIULzGtqHMMbAWoLlohNzX+wMBXRKawudZrEU3oelC9Io0+fd2OO2zSglMpetssBh8CAwgJK8/aEImGI6mJ8eHag2PNS4TSwv1bTarFzidlElT1W1OXYokrytgyU71YxOcaUlup87T8XahW26j7r9q/5Uo/u3aRau/petUAAWN4VwAKHVMJppeaEFGqmJmASYYGg+QDGTyYOyBKotesQHTSZcBXjFVirmk7pLlaNANO2ZPScXrE3VVWnzYXFSo6FV1kY//7cMQjg5CAxxhN4YfBzZgjzZYZ2GJCM/CUcSwkOcMScuhgUJ30qAsKalYY2v3bzT/zal7suZaO1qfts1t4BYJQfP3PP+rQ71er6V3zOlHv244FyHPEaBJCYZwIhSFShC6KkDA6fqmJQGy5hbBGLp1OIVDwuFoWH0S0SgmVEpBOh546LS0FRHaGZBDCS0SUEYEqo3UTnHzzzNKXBazeZrZW1TP5+RbVfYwwgBQMo0pyXLZI6PfW57G4eJnd4a8aqdaLO4J9qgAIEAABUsNDsHGDgcCs1fpirSWutwZvAjM4FflEBlMuEG0aiZFJOXGVFs+VREGmu9O+E4eSmtk0NY0OA0I0FQKG4lcppIeeJmEgAcPKFReuvloxfs0jnhGogOWmSQhVW8pqOWJBAgABB/OKvWmk/KFiS9n/+3LEOYAMiHkjTKTMwWcZo6WmDTiUVXK5wVmoUAeZHIdyuU1KxtjEXnbjB7Sv2XtzCyx6am5T8UyYFaeREvD3FG55ucznmhZFlK8yl74soBhVzP/XQ133L+/26FdFe+sATS5DBgQg8QgEdRYa7SwLZKOTl8lzSFpS7oi4YdC4gFckojk7ZDlCHYzJoenwNlyQdjteTcbSk2FIgrqGXa9uKqHXamkRL4qy7kTaK3yVxkM0TddyGeLYwvKb3XSFEmGRcBNAK1lXI1f2/2+VxZBR6+tm9t1av/6zbTih6kGyxYJ3HcUwTjQSBWINBwMkwnE0nieJtc6kIkLzcBEZRuLFxgMEjHIGcZYMqqwWMNo0S24lkfbCuiRhSCq3zHLUzUYE/s8xT5vX+/0vFnrEpWl4K5ZHcrJsgZEU3//7cMRtA88QyxAtMS9B05nhAaYk0OteLsudhqmpgoPIFd1bPClq/pGVAIGeAKBrztOG2jjPrGYlLY477AYqdPlNxJGciStdWseqqsgKYel5slXEk0fT1EmKAq6Bg6VhIMAr16nXYSaaEqw2dg5J3w2DtO13NcslS+aRw7ekBgMpk76Rf+2p9amXoYoTcjkFiL/3Nrp+Ld/Rx1wMjPiNeJOBUIADDyiSKAwlRM4dI3ETTRgUWCJXhLvUCY8Oap9Mrm5pIuqmQVClowegoGQbGEllgkeDipUjlXgiQHsESed+okKHxUVckSrMLWiSiV18XdWyWS135UQqTEFNRTMuMTAwqqqqqqqqqqoAjRZA3ckLKzriv9TUeMNQ8+ygTfQyJKIJjUlFqSsWlpeBsJK0kxFMCJ4qMUp4JT//+3LEiAOOHMsELDDNQXYQII2WGBBLiCWc5wUWNJCRpI5NABAYYBLo62sFUSudciqpmSNf1uThzEkuxK5KIosk5p0NtLILe35XssKoIt+5JVSjz5Z//9jP//5YqdXiVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMSqg87U0uQtsM1QCgBAAbAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+    try { sndOn = window.localStorage.getItem(SK) !== 'off'; } catch (e) { sndOn = true; }
+    function clipBytes() { var b = window.atob(CLICK), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }
+    function decode(c) { try { c.decodeAudioData(clipBytes(), function (buf) { if (!clip) clip = buf; if (waiting !== null) { var k = waiting; waiting = null; play(k); } }, function () {}); } catch (e) {} }
+    try { var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (OC) decode(new OC(1, 1, 44100)); } catch (e) {}
+    function sndLabel() {
+      var es = state.lang === 'es', b = $('snd'); b.textContent = sndOn ? '\uD83D\uDD0A' : '\uD83D\uDD07';
+      b.setAttribute('aria-pressed', sndOn ? 'true' : 'false');
+      b.setAttribute('aria-label', es ? (sndOn ? 'Apagar el sonido' : 'Encender el sonido') : (sndOn ? 'Turn sound off' : 'Turn sound on'));
+    }
+    function play(kind) {
+      if (!ctx || !clip) return;
+      var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = clip; s.playbackRate.value = kind === 'primary' ? .82 : 1;
+      g.gain.value = 0.4813; s.connect(g); g.connect(out); s.start(0); clicks++; kinds.push(kind);
+    }
+    function tapSound(kind) {
+      if (!sndOn) return;
+      try {
+        if (!ctx) {
+          var C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C();
+          var k = ctx.createDynamicsCompressor(); k.threshold.value = -14; k.knee.value = 18; k.ratio.value = 5; k.attack.value = .004; k.release.value = .22;
+          out = ctx.createGain(); out.gain.value = .92; out.connect(k); k.connect(ctx.destination);
+        }
+        if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume();
+        if (clip) play(kind); else { waiting = kind; decode(ctx); }
+      } catch (e) {}
+    }
+    window.__askdocKinds = function () { return kinds; };
+    window.__askdocClicks = function () { return clicks; };
+    D.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button,a,[role=button],summary') : null;
+      if (b && b.id !== 'snd' && !b.disabled) tapSound(b.id === 'askBtn' || b.classList.contains('go') || b.classList.contains('solid') ? 'primary' : 'tap');
+    }, true);
+    $('snd').addEventListener('click', function () {
+      sndOn = !sndOn; try { window.localStorage.setItem(SK, sndOn ? 'on' : 'off'); } catch (e) {}
+      sndLabel(); tapSound('tap');
+    });
+    /* phone keyboard: when the visible height is short and the box has focus, bring the box to the top
+       so the box and the first result stay in view above the keyboard */
+    function keyboardView() {
+      if (D.activeElement !== $('q')) return;
+      var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (Math.min(vh, window.innerHeight) < 620) toAsk(false);
+    }
+    $('q').addEventListener('focus', function () { setTimeout(keyboardView, 60); setTimeout(keyboardView, 400); });
+    window.addEventListener('resize', keyboardView);
+    if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', keyboardView);
+    $('q').addEventListener('input', function () { if (!$('askHint').hidden) { $('askHint').hidden = true; } });
+    function stuck() { var top = $('askForm').getBoundingClientRect().top, a = $('askAnchor').getBoundingClientRect().top; $('askForm').classList.toggle('stuck', a < top - 1); }
+    window.addEventListener('scroll', stuck, { passive: true });
+    state.lang = loadLang();
+    renderChrome(); renderResults(); renderRecent(); renderTopics(); sndLabel();
+    D.documentElement.setAttribute('data-ready', '1');
+  }
+})();
+</script>
+</body>
+</html>
