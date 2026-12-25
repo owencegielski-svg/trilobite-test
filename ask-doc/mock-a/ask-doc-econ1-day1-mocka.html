@@ -142,13 +142,14 @@ a{color:var(--teal2)}
 @media (max-width:359px){ .askrow button{min-width:68px;padding:0 12px} .doc{width:70px} .doc .stage{width:70px;height:88px} }
 @media print{ .ask{position:static} }
 /* ---------- MOCK A (2026-12-24): quiet help button + safety panel ----------
-   The always-on safety sentence no longer sits in the page flow. A small,
-   quiet help button (page furniture, bottom-right) opens a panel carrying
-   the full approved safety message + contacts (same texts as the trigger
-   response). Everything else is R9. */
-.helpbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;
-  min-height:44px;max-width:min(78vw,340px);padding:8px 14px;border-radius:999px;border:1.5px solid #dfa49c;background:#fdf4f2;color:#74362f;
-  font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 2px 10px rgba(60,30,20,.18);cursor:pointer;text-align:left}
+   The always-on safety sentence no longer sits in the page flow. A calm
+   help bar in the page flow at the very foot of the page (Owen ruling
+   2026-12-24 20:33: no floating button) opens a panel carrying the full
+   approved safety message + contacts (same texts as the trigger response).
+   Everything else is R9. */
+.helpbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;
+  min-height:52px;padding:12px 16px;border-radius:14px;border:1.5px solid #dfa49c;background:#fdf4f2;color:#74362f;
+  font:600 16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;text-align:center}
 .helpbtn svg{width:20px;height:20px;flex:none;fill:#c4554b}
 .helpbtn:active{background:#fbe9e5}
 .helppanel{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(30,20,15,.45);padding:12px}
@@ -156,7 +157,6 @@ a{color:var(--teal2)}
 .helppanel .card{width:100%;max-width:560px;max-height:84vh;overflow:auto;margin:0}
 .helppanel .closeRow{display:flex;justify-content:flex-end;margin-bottom:8px}
 @media (min-width:700px){ .helppanel{align-items:center} }
-.foot{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -202,14 +202,15 @@ a{color:var(--teal2)}
 <footer class="foot">
   <p id="footAbout"></p>
   <p id="footPrivacy"></p>
+  <!-- MOCK A: calm help bar, last in the page flow; the panel is filled by
+       buildHelpPanel() with the same approved message + contacts the search
+       trigger shows. -->
+  <button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    <span id="helpBtnText"></span>
+  </button>
 </footer>
 
-<!-- MOCK A: quiet help button; the panel is filled by buildHelpPanel() with the
-     same approved message + contacts the search trigger shows. -->
-<button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-  <span id="helpBtnText"></span>
-</button>
 <div class="helppanel" id="helpPanel" role="dialog" aria-modal="true" hidden></div>
 <noscript><p class="err">Ask Doc needs JavaScript turned on.</p></noscript>
 
