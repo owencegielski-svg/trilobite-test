@@ -63,12 +63,20 @@ p{font-size:15.5px;line-height:1.45;margin:6px 0}
 .chip{min-width:44px}                  /* SPEED chips "33/45/78" were ~40px wide */
 main{padding-bottom:130px}             /* last control clears a phone browser's bottom toolbar */
 .deepHi{animation:gramPulse 2.2s ease-in-out infinite}   /* deep-link "tap this" cue: the game's own gold pulse */
+/* R3 (Dec 26, Doc's phone test): text a student reads is cream on dark; dark ink on the selected gold record */
+.kicker,.card.dark .kicker{color:#f5e7bd}
+.card.dark .small{color:#f3ead8}
+.card.dark .recBtn.on .small{color:#241d05}
+.topbar{flex-wrap:wrap}
+.backBtn{flex:0 0 100%;order:9;display:flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;background:#3a4152;border:1px solid #6b7488;color:#f3ead8;font-size:16px;font-weight:bold;text-decoration:none}
+.backBtn:focus-visible{outline:3px solid #ffce5c;outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.deepHi{animation:none;outline:3px solid #ffce5c;outline-offset:2px}}
 </style></head><body>
 <div id="app">
  <div class="topbar"><div class="ttl">Pushing the Line: Korea 1950–53</div>
   <button class="pill" id="tbSound" onclick="toggleSound()">🔇 OFF</button>
   <button class="pill" id="tbLang" onclick="toggleLang()">Español</button>
+  <a class="backBtn" id="tbBack" onclick="backTap()" href="https://docs.google.com/forms/d/1fDsCS4jNAxnvHU9Ah3yCzRIdqgfYAk8O_k_oN48SYY8/viewform">← Back to the game</a>
  </div>
  <main id="main"></main>
 </div>
@@ -175,7 +183,14 @@ function deepScroll(){if(!DEEP)return;let sel=DEEP.kind==='rec'?'#gramNeedle':'#
 window.addEventListener('hashchange',()=>{if(deepApply()){render();deepScroll()}});
 /* a needle tap that the deck refuses (no record / power off) keeps the cue; a real start clears it in gramPlayAudio */
 
-function syncTop(){$('#tbSound').textContent=G.sound?'🔊 ON':'🔇 OFF';$('#tbSound').classList.toggle('on',!!G.sound);
+/* back to the game (R3): the Form in the page's language, or ?back=<https address> on Google Forms or our own shelf.
+   A page that a Form opened in a new tab closes itself, so the student lands on the Form exactly where they left it;
+   where the browser refuses that, the link simply opens the Form. */
+const BACK={en:'https://docs.google.com/forms/d/1fDsCS4jNAxnvHU9Ah3yCzRIdqgfYAk8O_k_oN48SYY8/viewform',es:'https://docs.google.com/forms/d/128jTykBUPy3OOFyL__uVWwUh0ghGujZJkyBsnzDUV-s/viewform'};
+function backUrl(){let v=urlParam('back');if(v){try{let u=new URL(v);if(u.protocol==='https:'&&(u.hostname==='docs.google.com'||u.hostname==='forms.gle'||u.hostname==='owencegielski-svg.github.io'))return u.href}catch(e){}}return BACK[G.lang]}
+function backTap(){$('#auMusic').pause();$('#auRadio').pause();try{if(/^https:\/\/([a-z]+\.)?google\.com\//.test(document.referrer))window.close()}catch(e){}}
+function syncTop(){let bk=$('#tbBack');bk.href=backUrl();bk.textContent=G.lang==='en'?'← Back to the game':'← Volver al juego';
+ $('#tbSound').textContent=G.sound?'🔊 ON':'🔇 OFF';$('#tbSound').classList.toggle('on',!!G.sound);
  $('#tbLang').textContent=G.lang==='en'?'Español':'English'}
 function fixImgs(){document.querySelectorAll('img[data-a]').forEach(el=>{el.src=A[el.dataset.a]})}
 /* ================= record player & field radio (game code) ================= */
