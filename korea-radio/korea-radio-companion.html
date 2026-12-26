@@ -71,6 +71,17 @@ main{padding-bottom:130px}             /* last control clears a phone browser's 
 .backBtn{flex:0 0 100%;order:9;display:flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;background:#3a4152;border:1px solid #6b7488;color:#f3ead8;font-size:16px;font-weight:bold;text-decoration:none}
 .backBtn:focus-visible{outline:3px solid #ffce5c;outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.deepHi{animation:none;outline:3px solid #ffce5c;outline-offset:2px}}
+
+/* R4 (Dec 26, Owen-approved): olive dressing — the Form's theme colour #4B5320, so this page reads as the same product as the Form. Gold stays decoration only (the topbar's bottom rule). Every label on an olive ground is the R3 cream #f3ead8, never dark ink: cream on #4B5320 = 6.87:1, on the lighter gradient end #5a652f = 5.27:1. */
+.topbar{background:linear-gradient(#5a652f,#4B5320)}
+.topbar .ttl{color:#f3ead8}
+.backBtn{background:#4B5320;border-color:#77813f}
+.pill.on{background:#4B5320;color:#f3ead8;border-color:#77813f}
+.chip.on{background:#4B5320;color:#f3ead8;border-color:#77813f}
+.btn.sec{background:linear-gradient(#5a652f,#4B5320);border-color:#2e3413;box-shadow:0 3px 0 #2e3413}
+.btn.sec:active{box-shadow:0 1px 0 #2e3413}
+h3{color:#cfd69a}
+.knob{background:radial-gradient(circle at 35% 30%,#8a9274,#454f2a 70%)}
 </style></head><body>
 <div id="app">
  <div class="topbar"><div class="ttl">Pushing the Line: Korea 1950–53</div>
