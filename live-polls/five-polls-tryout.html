@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five new polls: try-out</title>
+<style>
+:root{--navy:#0b1f3a;--navy2:#13294b;--navy3:#1d3a66;--gold:#f2b705;--gold2:#ffd54a;--white:#fff;--muted:#b9c6dc;--red:#ff6b6b;--green:#3ddc84}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--navy);color:var(--white);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button{font-family:inherit;cursor:pointer}
+.center{max-width:760px;margin:40px auto;padding:0 16px;text-align:center}
+.center h1{color:var(--gold)}
+a{color:var(--gold2)}
+/* ---------- TEACHER BUTTON (student page) ---------- */
+.trow{max-width:640px;margin:0 auto;padding:8px 16px 0;text-align:right}
+.tlink{display:inline-block;font-size:14px;font-weight:700;color:var(--white);opacity:.8;text-decoration:none;padding:6px 10px;border:1px solid #355d99;border-radius:8px;background:var(--navy2)}
+.tlink:hover,.tlink:focus{opacity:1}
+.tbar{padding:10px 16px 0;max-width:640px;margin:0 auto}
+.tbar a.tgo{display:block;text-align:center;background:var(--gold);color:var(--navy);font-weight:900;font-size:24px;padding:16px 12px;border-radius:14px;text-decoration:none}
+.tmodal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.tbox{background:var(--navy2);border:2px solid var(--gold);border-radius:14px;padding:18px;width:100%;max-width:340px;color:var(--white)}
+.tbox input{width:100%;font-size:18px;padding:10px;border-radius:8px;border:0;margin:8px 0}
+.tbox button{font-size:16px;font-weight:800;padding:9px 14px;border-radius:8px;border:0;margin-right:8px}
+.tbox .tok{background:var(--gold);color:var(--navy)}
+.tbox .terr{color:var(--red);font-weight:700;min-height:1.2em;margin-top:8px}
+/* ---------- BOARD ---------- */
+.board{height:100vh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.bhead{display:flex;align-items:center;gap:18px;padding:10px 24px;background:var(--navy2);border-bottom:4px solid var(--gold)}
+.brand{font-weight:900;letter-spacing:.08em;color:var(--gold);font-size:clamp(14px,1.5vw,22px);white-space:nowrap}
+.ptitle{flex:1;font-weight:700;font-size:clamp(14px,1.5vw,22px);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnum{font-weight:900;font-size:clamp(16px,1.8vw,28px);white-space:nowrap}
+.bmain{display:grid;grid-template-columns:1fr minmax(220px,24vw);gap:20px;padding:16px 24px;min-height:0}
+.qarea{display:flex;flex-direction:column;min-height:0;min-width:0}
+.fmt{display:inline-block;align-self:flex-start;background:var(--gold);color:var(--navy);font-weight:900;text-transform:uppercase;letter-spacing:.06em;padding:4px 14px;border-radius:999px;font-size:clamp(13px,1.3vw,20px)}
+.qtext{font-size:clamp(26px,3.2vw,54px);line-height:1.12;margin:10px 0 12px;font-weight:900}
+.headline{font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,2.8vw,46px);font-weight:700;background:#fff;color:#111;padding:16px 22px;border-left:12px solid var(--gold);border-radius:6px;margin-bottom:14px;line-height:1.2}
+.answers{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;justify-content:flex-start}
+.ans{position:relative;display:flex;align-items:center;gap:16px;background:var(--navy3);border:3px solid #2c4d80;border-radius:14px;padding:10px 18px;min-height:clamp(56px,9vh,96px);overflow:hidden;transition:opacity .5s,background .5s,border-color .5s}
+.ans .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(242,183,5,.30);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.ans>*:not(.bar){position:relative}
+.letter{flex:none;width:clamp(40px,3.6vw,60px);height:clamp(40px,3.6vw,60px);border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:clamp(22px,2.2vw,36px)}
+.atext{flex:1;font-weight:800;font-size:clamp(20px,2.3vw,40px);line-height:1.15}
+.acount{flex:none;font-weight:900;font-size:clamp(20px,2.3vw,40px);min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums}
+.acount small{font-size:.6em;color:var(--muted);font-weight:700;margin-left:6px}
+.ans.correct{background:var(--gold);border-color:var(--gold2);color:var(--navy);box-shadow:0 0 0 6px rgba(242,183,5,.35)}
+.ans.correct .bar{background:rgba(11,31,58,.18)}
+.ans.correct .letter{background:var(--navy);color:var(--gold)}
+.ans.correct .acount small{color:var(--navy)}
+.ans.dim{opacity:.4}
+.tag{font-size:.55em;background:var(--navy);color:var(--gold);padding:3px 10px;border-radius:8px;margin-left:10px;vertical-align:middle}
+.reveal{margin-top:12px;font-size:clamp(20px,2.1vw,36px);font-weight:800;color:var(--gold2);border-top:3px solid var(--gold);padding-top:10px;animation:pop .5s ease}
+@keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.photoGrid{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;flex:1;min-height:0}
+.photo{position:relative;overflow:hidden;border-radius:14px;border:4px solid var(--gold);background:#000;min-height:200px}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s ease,filter 1.2s ease}
+.photoGrid .answers{gap:10px}
+.photoGrid .ans{min-height:56px}
+.nl{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.nl svg{width:100%;height:auto;max-height:100%}
+.closest{font-size:clamp(20px,2.2vw,38px);font-weight:900;color:var(--gold);text-align:center}
+.side{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
+.qrbox{background:#fff;padding:10px;border-radius:14px;width:100%;max-width:300px}
+.qrbox svg{display:block;width:100%;height:auto}
+.join{font-weight:900;font-size:clamp(16px,1.6vw,26px);text-align:center}
+.join small{display:block;font-size:.6em;color:var(--muted);font-weight:600;word-break:break-all;margin-top:4px}
+.votes{margin-top:auto;text-align:center;background:var(--navy2);border:3px solid var(--gold);border-radius:16px;padding:8px 20px;width:100%}
+.votes b{display:block;font-size:clamp(48px,6vw,104px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.votes span{font-weight:800;font-size:clamp(14px,1.4vw,22px);text-transform:uppercase;letter-spacing:.08em}
+.cd{display:none;text-align:center;border:4px solid var(--gold);border-radius:16px;background:var(--navy2);width:100%;padding:6px 10px}
+.cd.on{display:block}
+.cd b{display:block;font-size:clamp(56px,7.5vw,120px);line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.cd span{font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:clamp(13px,1.3vw,20px)}
+.cd.low{border-color:var(--red);background:#3a0d12}.cd.low b{color:var(--red);animation:pulse 1s infinite}
+.cd.up b{font-size:clamp(40px,5vw,80px);animation:none}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.side.timing .qrbox{max-width:190px}
+.controls select{background:var(--navy3);color:#fff;border:2px solid #355d99;border-radius:10px;padding:6px;font-weight:800;font-size:15px}
+.controls .tk{align-self:center;font-size:14px;color:var(--muted)}
+.scd{float:right;font-weight:900;font-size:24px;color:var(--gold)}.scd.low{color:var(--red)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding:8px 24px;background:#081629;border-top:2px solid var(--navy3)}
+.controls button{background:var(--navy3);color:#fff;border:2px solid #355d99;border-radius:10px;padding:8px 14px;font-weight:800;font-size:15px}
+.controls button.primary{background:var(--gold);color:var(--navy);border-color:var(--gold2)}
+.controls button:disabled{opacity:.35;cursor:default}
+.controls .sp{flex:1}
+.err{color:var(--red);font-weight:700;align-self:center}
+.overlay{position:fixed;inset:0;background:rgba(5,15,30,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;text-align:center;animation:pop .4s ease}
+.overlay h2{color:var(--gold);font-size:clamp(28px,4vw,64px);margin:0 0 20px;letter-spacing:.04em}
+.trophy{font-size:clamp(80px,14vw,220px);line-height:1;animation:bounce 1.2s ease infinite alternate}
+@keyframes bounce{to{transform:translateY(-14px) scale(1.04)}}
+.wname{font-size:clamp(48px,7vw,120px);font-weight:900}
+.podium{display:flex;gap:4vw;align-items:flex-end}
+.podium div{font-size:clamp(28px,4vw,64px);font-weight:900}
+.podium .p1{margin-bottom:48px;color:var(--gold2)}
+.podium .m{font-size:clamp(64px,9vw,150px);display:block}
+.overlay .hint{margin-top:26px;color:var(--muted);font-size:18px}
+/* ---------- STUDENT ---------- */
+.stu{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+.shead{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:3px solid var(--gold);padding-bottom:10px;margin-bottom:14px}
+.shead b{color:var(--gold);letter-spacing:.06em;white-space:nowrap}
+.shead span{color:var(--muted);font-size:14px;text-align:right}
+.scard{background:var(--navy2);border-radius:16px;padding:18px}
+.sq{font-size:22px;font-weight:800;line-height:1.25;margin:10px 0 14px}
+.shl{font-family:Georgia,serif;background:#fff;color:#111;padding:12px 14px;border-left:8px solid var(--gold);border-radius:6px;font-size:20px;font-weight:700;margin-bottom:14px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--navy3);color:#fff;border:3px solid #355d99;border-radius:14px;padding:14px;margin:10px 0;font-size:19px;font-weight:700;min-height:64px}
+.opt .letter{width:42px;height:42px;font-size:22px}
+.opt.sel{background:var(--gold);color:var(--navy);border-color:var(--gold2)}
+.opt.sel .letter{background:var(--navy);color:var(--gold)}
+.opt:disabled{opacity:.6}
+.num{width:100%;font-size:36px;font-weight:900;padding:12px;border-radius:12px;border:3px solid var(--gold);text-align:center;background:#fff;color:var(--navy)}
+.go{width:100%;margin-top:12px;background:var(--gold);color:var(--navy);border:0;border-radius:14px;padding:16px;font-size:22px;font-weight:900;min-height:60px}
+.status{margin-top:14px;text-align:center;font-weight:700;font-size:18px;min-height:1.4em}
+.status.ok{color:var(--green)}.status.bad{color:var(--red)}
+.look{text-align:center;padding:40px 10px}
+.look .big{font-size:84px}
+.look h2{font-size:34px;color:var(--gold);margin:10px 0}
+.namebox input{width:100%;font-size:24px;padding:12px;border-radius:12px;border:3px solid var(--gold)}
+/* ---------- READ-ALOUD ---------- */
+.rd{max-width:900px;margin:0 auto;padding:16px 16px 60px}
+.rd.light{color:var(--navy)}
+body.light{background:#fdfaf0}
+.rbar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;background:inherit;z-index:2}
+body:not(.light) .rbar{background:var(--navy)} body.light .rbar{background:#fdfaf0}
+.rbtn{background:var(--navy3);color:#fff;border:2px solid #355d99;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;min-height:48px}
+.rbtn.big{background:var(--gold);color:var(--navy);border-color:var(--gold2);font-size:22px;padding:12px 22px}
+.rbtn.on{outline:4px solid var(--gold2)}
+.rtitle{font-size:clamp(26px,4vw,40px);font-weight:900;color:var(--gold);margin:10px 0}
+body.light .rtitle{color:var(--navy);border-bottom:4px solid var(--gold)}
+.rtext{font-size:clamp(22px,2.6vw,30px);line-height:1.6}
+.rtext p{margin:0 0 1em}
+.sent{border-radius:6px;padding:1px 2px;transition:background .2s}
+.sent.now{background:var(--gold);color:var(--navy)}
+.note{background:#3a2c00;color:var(--gold2);border-left:6px solid var(--gold);padding:8px 12px;border-radius:6px;font-weight:700;margin:8px 0;font-size:17px}
+body.light .note{background:#fff3c4;color:#5a4300}
+@media (max-width:700px){
+  .bmain{grid-template-columns:1fr}.side{display:none}.photoGrid{grid-template-columns:1fr}
+}
+/* ===== Board text-size fix (Nov 2026): fits text to the screen's height too, and lets long answers wrap instead of getting cut off ===== */
+.qtext{font-size:clamp(22px,min(2.6vw,4.4vh),46px);line-height:1.1}
+.headline{font-size:clamp(20px,min(2.3vw,4vh),38px)}
+.answers{gap:10px;overflow-y:auto}
+.ans{min-height:clamp(46px,7vh,84px);padding:8px 16px;gap:12px}
+.atext{min-width:0;overflow-wrap:anywhere;font-size:clamp(16px,min(1.9vw,3.4vh),32px);line-height:1.15}
+.acount{font-size:clamp(16px,min(1.9vw,3.4vh),32px);min-width:3.6em}
+.letter{width:clamp(34px,min(3vw,5.5vh),54px);height:clamp(34px,min(3vw,5.5vh),54px);font-size:clamp(18px,min(1.9vw,3.4vh),32px)}
+.reveal{font-size:clamp(16px,min(1.7vw,3vh),30px);margin-top:8px;padding-top:8px}
+/* Mystery Photo: half photo, half answers, with smaller answer text so long answers fit */
+.photoGrid{grid-template-columns:1fr 1fr;gap:14px}
+.photoGrid .ans{min-height:0;padding:8px 12px;gap:10px}
+.photoGrid .atext{font-size:clamp(15px,min(1.65vw,3.3vh),30px);line-height:1.12}
+.photoGrid .acount{font-size:clamp(15px,min(1.65vw,3.3vh),30px);min-width:3em}
+.photoGrid .letter{width:clamp(28px,min(2.4vw,4.4vh),44px);height:clamp(28px,min(2.4vw,4.4vh),44px);font-size:clamp(15px,min(1.5vw,2.8vh),26px)}
+</style>
+<style>
+html,body{height:100%;overflow:hidden}
+#t{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.tt{flex:none;background:var(--navy2);border-bottom:3px solid var(--gold);padding:8px 12px}
+.tt p{margin:0 0 6px;font-size:14px;font-weight:700;color:#d5deee}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.chips button,.tabs button{min-height:44px;border-radius:10px;border:2px solid #5b86c6;background:var(--navy3);color:#fff;font-weight:800;font-size:16px;padding:4px}
+.chips button span{display:none}
+.chips button.on,.tabs button.on{background:var(--gold);color:#0b1f3a;border-color:#fff}
+.tabs{display:flex;gap:6px;margin-top:6px}.tabs button{flex:1;font-size:15px}
+#mid{flex:1;min-height:0;display:flex}
+.pane{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden}
+.pane[hidden]{display:none}
+#board{padding:12px 16px 24px}
+#board .f5bd{overflow:visible}
+.stu{padding-bottom:12px}
+.tf{flex:none;background:#081629;border-top:2px solid #5b86c6;padding:8px 12px;display:flex;gap:8px;align-items:stretch}
+#step{flex:1;min-height:54px;border:2px solid #fff;border-radius:12px;background:#fff;color:#0b1f3a;font-size:18px;font-weight:900;line-height:1.15;padding:6px 10px}
+#step small{display:block;font-size:14px;font-weight:700}
+#redo{flex:none;min-width:64px;min-height:54px;border-radius:12px;border:2px solid #5b86c6;background:var(--navy3);color:#fff;font-weight:800;font-size:14px}
+#te{flex:none;background:#081629;color:#ffb3b3;font-weight:800;font-size:16px;text-align:center;padding:8px 12px 0}
+#te:empty{display:none}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#pick{display:none}
+@media (max-width:899.98px){#pick{display:block;width:100%;min-height:44px;border-radius:10px;border:2px solid #5b86c6;background:var(--navy3);color:#fff;font-weight:800;font-size:18px;text-align:left;padding:6px 12px}
+.chips{display:none}#t.pick #pick,#t.pick .tabs,#t.pick #mid,#t.pick .tf,#t.pick #te{display:none}#t.pick .tt{flex:1;min-height:0;overflow-y:auto}#t.pick .chips{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}#t.pick .chips button{min-height:56px;font-size:20px;text-align:left;padding:8px 14px}#t.pick .chips button span{display:inline}}
+@media (min-width:900px){.tt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:6px 12px}.tt p{margin:0}.tabs{margin:0}.chips{grid-column:1/-1;grid-row:2}.chips button span{display:inline}#board{padding:20px 28px}.tf{justify-content:flex-end}#step{flex:0 0 420px}}
+@media (min-width:1400px),(min-width:900px) and (min-height:640px){.tabs .w{display:none}.pane.phone{flex:0 0 420px;border-right:3px solid #355d99}}
+@media (min-width:900px) and (max-width:1399px) and (max-height:639px){#board{padding:8px 24px}#mid .pane.phone{padding-left:max(16px,calc(50% - 300px));padding-right:max(16px,calc(50% - 300px))}}
+</style>
+</head>
+<body>
+<div id="t"><header class="tt"><p id="t1"></p><button id="pick" aria-controls="chips"></button><div class="chips" id="chips"></div><div class="tabs" id="tabs"></div></header>
+<main id="mid"><section class="pane phone" id="phone"></section><section class="pane" id="board"></section><section class="pane phone" id="check"></section></main>
+<div id="te" role="status"></div><footer class="tf"><button id="redo"></button><button id="step"></button></footer></div>
+<style>
+/* ---------- LOOK OF THE FIVE NEW KINDS: everything that a new look may change is in this block. ----------
+   A new look = one more rule  .f5t[data-f5theme="name"]{ only the lines that differ }  and  theme:'name'  in the poll. Unknown or missing name = plain. */
+.f5t{
+--f5-bg:transparent;--f5-pad:0px;--f5-font:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--f5-ink:#fff;--f5-soft:#d5deee;--f5-muted:#b9c6dc;--f5-accent:#f2b705;--f5-accent2:#ffd54a;--f5-onaccent:#0b1f3a;
+--f5-card:#fff;--f5-oncard:#0b1f3a;--f5-cardsoft:#3c4d6b;--f5-panel:#13294b;--f5-btn:#1d3a66;--f5-onbtn:#fff;--f5-line:#5b86c6;--f5-selline:#fff;
+--f5-rule:#355d99;--f5-ansline:#2c4d80;--f5-glow:rgba(242,183,5,.35);--f5-track:#24446f;--f5-ontrack:#fff;--f5-good:#3ddc84;--f5-bad:#ff6b6b;
+--f5-a:#f2b705;--f5-b:#7fb2ff;--f5-c:#7ee2a8;--f5-d:#ff9d8a;--f5-onbar:#0b1f3a;
+--f5-round:14px;--f5-round1:16px;--f5-round2:12px;--f5-round3:8px;--f5-tag:999px;
+--f5-pic-phone:130px;--f5-pic-board:16vh;--f5-pic-fit:contain;--f5-pic-place:0}
+/* ---------- end of the look block ---------- */
+.f5t{--gold:var(--f5-accent);--gold2:var(--f5-accent2);--navy:var(--f5-onaccent);--navy2:var(--f5-panel);--navy3:var(--f5-btn);--white:var(--f5-ink);--muted:var(--f5-muted);--green:var(--f5-good);--red:var(--f5-bad);background:var(--f5-bg);padding:var(--f5-pad);color:var(--f5-ink);font-family:var(--f5-font)}
+.f5t .ans{border-color:var(--f5-ansline);border-radius:var(--f5-round);color:var(--f5-onbtn)}
+.f5t .ans.correct{border-color:var(--f5-accent2);color:var(--f5-onaccent);box-shadow:0 0 0 6px var(--f5-glow)}
+.f5t .scard{border-radius:var(--f5-round1)}.f5t .go{border-radius:var(--f5-round)}.f5t .fmt{border-radius:var(--f5-tag)}
+.f5pic{flex:none;height:var(--f5-pic-phone);margin:0 0 12px;order:var(--f5-pic-place)}
+.f5pic img{display:block;width:100%;height:100%;object-fit:var(--f5-pic-fit);border-radius:var(--f5-round)}
+.f5onboard>.f5pic{height:var(--f5-pic-board)}
+.f5fact .f5src{color:var(--f5-cardsoft)}
+/* ---------- FIVE NEW KINDS (Dec 31, 2026): only .f5 classes, old polls untouched ---------- */
+.f5q{font-size:21px;font-weight:800;line-height:1.28;margin:10px 0 14px}
+.f5card{display:flex;gap:12px;align-items:center;background:var(--f5-card);color:var(--f5-oncard);border-radius:var(--f5-round);padding:12px 14px;margin:0 0 14px;border:4px solid var(--f5-accent)}
+.f5card .ic{font-size:40px;line-height:1}
+.f5card small{display:block;font-size:14px;font-weight:700;color:var(--f5-cardsoft)}
+.f5card b{display:block;font-size:22px;line-height:1.15}
+.f5card span{font-size:17px;font-weight:600}
+.f5two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f5b{background:var(--f5-btn);color:var(--f5-onbtn);border:3px solid var(--f5-line);border-radius:var(--f5-round);padding:12px 14px;font-size:19px;font-weight:800;line-height:1.2;min-height:60px;width:100%;text-align:left;overflow-wrap:anywhere}
+.f5two .f5b{text-align:center}
+.f5b.sel{background:var(--f5-accent);color:var(--f5-onaccent);border-color:var(--f5-selline)}
+.f5list{display:grid;gap:10px;margin:0 0 12px}
+.f5h{font-size:17px;font-weight:800;color:var(--f5-accent2);margin:14px 0 8px}
+.f5note{color:var(--f5-soft);font-size:15px;font-weight:600;line-height:1.35;margin-top:10px}
+.f5fact{background:var(--f5-card);color:var(--f5-oncard);border-left:8px solid var(--f5-accent);border-radius:var(--f5-round3);padding:10px 12px;margin:0 0 10px;font-weight:700;font-size:18px;line-height:1.3}
+.f5fact small{display:block;font-size:14px;font-weight:800;color:var(--f5-cardsoft)}
+.f5m{display:grid;grid-template-columns:1fr 52px 92px 52px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--f5-rule)}
+.f5m .nm{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.f5m .am{font-size:22px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.f5m button{width:52px;height:52px;border-radius:var(--f5-round2);border:3px solid var(--f5-line);background:var(--f5-btn);color:var(--f5-onbtn);font-size:28px;font-weight:900;line-height:1;padding:0;touch-action:manipulation}
+.f5m button:disabled{opacity:.35}
+.f5tot{position:sticky;bottom:0;background:var(--f5-panel);padding:10px 0 4px}
+.f5tot b{display:block;text-align:center;font-size:22px}
+.f5tot b.ok{color:var(--f5-good)}.f5tot b.bad{color:var(--f5-accent2)}
+.f5meter{height:14px;border-radius:var(--f5-round3);background:var(--f5-rule);overflow:hidden;margin:6px 0 10px}
+.f5meter i{display:block;height:100%;background:var(--f5-accent)}
+.go:disabled{opacity:.45}
+.f5ta{width:100%;font-family:inherit;font-size:19px;padding:12px;border-radius:var(--f5-round2);border:3px solid var(--f5-accent);min-height:104px;resize:vertical}
+.f5talk{text-align:center}
+.f5talk .scd{float:none;display:block;font-size:52px;margin:4px 0 12px}
+.f5talk .f5fact{text-align:left}
+/* board */
+.fmt.f5f{font-size:clamp(14px,1.3vw,20px)}.f5onboard .fmt.f5f{font-size:clamp(18px,1.4vw,22px)}
+.f5brd .join small,.f5brd .votes span,.f5brd .cd span{font-size:clamp(18px,1.4vw,22px)}.f5brd .votes span,.f5brd .cd span{letter-spacing:0}
+.f5bd .acount small{font-size:max(18px,.6em)}
+.f5bd{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,18px);min-height:0;overflow-y:auto;flex:1}
+.f5big{font-size:clamp(20px,min(2.4vw,4.2vh),44px);font-weight:900;line-height:1.2}
+.f5sm{font-size:clamp(18px,min(1.8vw,3.2vh),32px);font-weight:700;color:var(--f5-soft);line-height:1.3}
+.f5src{font-size:clamp(18px,min(1.4vw,2.5vh),24px);color:var(--f5-soft)}
+.f5row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 14px;align-items:center;font-size:clamp(18px,min(1.9vw,3.4vh),36px);font-weight:800}
+.f5bar{display:flex;height:clamp(32px,4.6vh,56px);border-radius:var(--f5-round3);overflow:hidden;background:var(--f5-track);color:var(--f5-ontrack);font-size:clamp(18px,min(1.8vw,3.2vh),32px)}
+.f5bar span{display:grid;place-items:center;min-width:0;overflow:hidden;white-space:nowrap;font-weight:900}
+.f5yn{display:flex;align-items:center;gap:4px 10px;min-width:0}.f5yn .f5bar{flex:1 1 0;min-width:0}.f5yn b{font-size:clamp(18px,min(1.8vw,3.2vh),32px);line-height:1.2;font-weight:900;white-space:nowrap}.f5yn b:before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.35em;border-radius:3px;background:var(--f5-a)}.f5yn b.f5no:before{background:var(--f5-b)}.f5under{flex-wrap:wrap}.f5under .f5bar{flex:1 0 100%;order:-1}.f5under .f5no{margin-left:auto}
+.f5y{background:var(--f5-a);color:var(--f5-onbar)}.f5n{background:var(--f5-b);color:var(--f5-onbar)}
+.f5bar .f5pad{place-items:center start;padding-left:10px}
+.f5key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:clamp(18px,min(1.8vw,3.2vh),32px);font-weight:800}
+.f5key i{display:inline-block;width:.9em;height:.9em;border-radius:min(3px,var(--f5-round3));margin-right:6px;vertical-align:-.08em}
+.f5end{border:3px solid var(--f5-accent);border-radius:var(--f5-round2);padding:12px 16px;background:var(--f5-panel)}
+.f5svg{width:100%;height:auto;max-height:44vh;display:block}
+.f5bd .f5h{font-size:clamp(18px,min(1.8vw,3.2vh),32px);margin:0 0 4px}
+.f5bd .f5fact{font-size:clamp(18px,min(1.8vw,3.2vh),32px);margin:0}
+.f5bd .f5fact small{font-size:clamp(18px,min(1.4vw,2.5vh),24px)}
+.f5side{display:grid;gap:inherit;align-content:start;min-width:0}
+@media (min-width:900px){.f5cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;align-items:start}}
+@media (max-width:899px){.f5cols{display:grid;gap:12px}}
+.f5vals{border-collapse:collapse;font-size:clamp(18px,min(1.8vw,3.2vh),32px);font-weight:800;width:100%}
+.f5vals td,.f5vals th{padding:5px 6px;text-align:right;border-bottom:1px solid var(--f5-rule)}
+.f5vals th{white-space:nowrap}
+.f5vals td:first-child,.f5vals th:first-child{text-align:left}
+.f5chk{background:var(--f5-panel);border:3px solid var(--f5-line);border-radius:var(--f5-round);padding:12px 14px;margin:0 0 12px;font-size:18px;font-weight:700;line-height:1.3}
+.f5chk.ok{border-color:var(--f5-good)}
+.f5chk small{display:block;color:var(--f5-soft);font-size:14px;margin-bottom:4px}
+.f5chk p{margin:0 0 10px;overflow-wrap:anywhere}
+@media (max-width:360px){.f5m{grid-template-columns:52px 1fr 52px;gap:4px}.f5m .nm{grid-column:1/-1}.stu{padding-left:10px;padding-right:10px}.scard{padding:14px 12px}}
+.f5moved{position:sticky;bottom:10px;z-index:3;background:var(--navy2);box-shadow:0 0 0 9px var(--navy2),0 0 0 11px var(--red);border-radius:4px}
+.f5lgr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}.stu .f5lgr{justify-content:flex-end;margin:0 0 8px}.f5lgr .fmt{align-self:center}
+.f5lg{min-height:44px;min-width:96px;padding:4px 14px;border-radius:10px;border:2px solid var(--f5-rule);background:#fff;color:#0b1f3a;font-family:inherit;font-weight:800;font-size:18px;line-height:1.1;cursor:pointer}.f5onboard .f5lg{margin:-6px 0}
+/* only when a board would not fit: smaller gaps, letters stay readable from the back */
+@media (min-width:900px){.f5tight .qtext{font-size:clamp(30px,2.4vw,46px);line-height:1.08;margin:4px 0 6px}.f5tight .f5bd{gap:9px}.f5tight .f5big{line-height:1.2;font-size:clamp(22px,min(1.9vw,3.4vh),38px)}.f5tight .f5sm{line-height:1.15}.f5tight .f5end{padding:5px 12px}.f5tight .f5bar{height:clamp(28px,3.7vh,48px)}.f5tight .f5row{gap:4px 14px;line-height:1.1}.f5tight .f5fact{padding:5px 10px;line-height:1.15}.f5tight .f5src{line-height:1.15}.f5tight .f5svg{max-height:32vh}.f5tight .f5vals td,.f5tight .f5vals th{padding:2px 6px;line-height:1.15}.f5tight .f5side{gap:6px!important}.f5tight .ans{padding-top:6px;padding-bottom:6px}.f5tight .f5list{gap:6px}.f5tight>.f5pic{height:min(var(--f5-pic-board),9vh);margin-bottom:6px}
+.f5tight2 .qtext{font-size:26px;margin:2px 0 4px}.f5tight2 .f5bd{gap:5px}.f5tight2 .f5big{font-size:20px;line-height:1.15}.f5tight2 .f5bar{height:26px}.f5tight2 .f5end{padding:3px 10px}.f5tight2 .f5svg{max-height:max(28vh,186px)}.f5tight2 .f5sm,.f5tight2 .f5h,.f5tight2 .f5row,.f5tight2 .f5bar,.f5tight2 .f5yn b,.f5tight2 .f5fact,.f5tight2 .f5vals{font-size:18px!important}.f5tight2 .ans{padding-top:3px;padding-bottom:3px}}
+/* econ13: the same steps go on until nothing is cut. f5duo = answers side by side; sizes grow with a bigger beamer, 18px at 1280x720 */
+.f5pair{display:contents}.f5low{display:none}
+@media (min-width:900px){.f5onboard{--f5-s:max(18px,min(1.41vw,2.5vh))}
+.f5duo .f5pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;align-items:end}
+.f5tight .atext{font-size:max(20px,min(1.75vw,3.1vh));line-height:1.12}
+.f5tight2 .qtext{font-size:calc(var(--f5-s)*1.4)}.f5tight2 .f5big{font-size:calc(var(--f5-s)*1.1)}.f5tight2 .atext{font-size:calc(var(--f5-s)*1.1)}
+.f5tight2 .f5sm,.f5tight2 .f5h,.f5tight2 .f5row,.f5tight2 .f5bar,.f5tight2 .f5yn b,.f5tight2 .f5fact,.f5tight2 .f5vals{font-size:var(--f5-s)!important}.f5tight2 .f5bar{height:calc(var(--f5-s)*1.45)}
+.f5tight2 .ans{min-height:0}
+.f5tight2 .f5lg{margin:-10px 0 -2px}.f5tight3{margin:-6px 0 -10px}.f5tight3 .qtext{font-size:calc(var(--f5-s)*1.06);line-height:1.1}.f5tight3 .f5bd{gap:4px}.f5tight3 .f5list{gap:5px}.f5tight3 .f5big,.f5tight3 .atext{font-size:var(--f5-s);line-height:1.12}
+.f5tight3 .f5fact,.f5tight3 .f5sm,.f5tight3 .f5src{line-height:1.1}.f5tight3 .f5fact{padding:4px 10px}.f5tight3 .f5row{gap:3px 12px;line-height:1.1}.f5tight3 .f5bar{height:calc(var(--f5-s)*1.3)}
+.f5tight3 .ans{padding:2px 12px}.f5tight3 .letter{width:calc(var(--f5-s)*1.6);height:calc(var(--f5-s)*1.6);font-size:var(--f5-s)}.f5tight3 .f5svg{display:none}.f5tight3 .f5low{display:block;max-height:none}.f5tight3 .f5vals td,.f5tight3 .f5vals th{padding:2px 6px;line-height:1.1}.f5tight3 .f5cols{gap:5px 16px}
+.f5tight3 .f5ev{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}.f5tight3 .f5ev .f5side{display:contents}.f5tight3 .f5ev .f5vals{grid-column:1/-1}
+.f5tight3 .f5fact small,.f5tight3 .f5fact .f5src{display:inline;margin-right:.3em}.f5tight3 .f5fact .f5src:before{content:" "}}
+@media (min-width:900px) and (max-width:1279px){.f5onboard.f5tight4{--f5-s:16px}.f5tight4 .f5bd .f5fact small{font-size:16px}}
+@media (min-width:900px){.f5tight4 .f5bd{gap:3px}.f5tight4 .f5end{padding:1px 8px;border-width:2px}.f5tight4 .f5fact{padding:2px 8px}.f5tight4 .ans{padding:1px 10px}.f5tight4 .f5vals td,.f5tight4 .f5vals th{padding:0 6px}.f5tight4 .f5cols{gap:2px 16px}}
+@media (min-width:1280px) and (max-height:660px){.f5tight4 .f5ev{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}.f5tight4 .f5low{max-height:126px}}
+/* fix17: a short window (a laptop browser): smaller head, bar and side, so the question and its chart keep their room */
+@media (min-width:900px) and (max-height:740px){.f5brd .bhead{padding-top:3px;padding-bottom:3px}.f5brd .bmain{padding-top:14px;padding-bottom:8px;grid-template-columns:1fr minmax(220px,21vw)}.f5brd .side{gap:6px}.f5brd .side .qrbox{max-width:min(100%,37vh)}.f5brd .votes{padding:3px 12px}.f5brd .votes b{font-size:8vh}.f5brd .cd{padding:3px 10px;border-width:3px}.f5brd .cd b{font-size:9vh}.f5brd .side.timing .qrbox{max-width:190px}}
+</style>
+<script>
+var FIVE = (function () {
+  var W = {   // every word of the five new kinds on the screens (draft for Gaia)
+    youAre: 'You are', voteAs: 'How would this person vote?', yes: 'Yes', no: 'No', whyYes: 'Why yes? Pick one reason.', whyNo: 'Why no? Pick one reason.',
+    send: 'Send my vote', sending: 'Sending…', saved: '✓ Saved. You can change it until Doc moves on.', card: 'This person is made up. This is not your own vote.',
+    look: 'Look at the board!', youVoted: 'You voted:', time: "Time's up!", talkNow: 'Talk with your partner', talkHow: 'Say what you think. Then listen.',
+    first: 'Your first vote:', lastVote: 'Your last vote:', again: 'Vote again. You can keep your vote or change it.', anon: '🔒 No names. Nobody sees how you voted.',
+    fact: 'New fact', keep: 'Do you still think so? Tap to keep or change.', tapOne: 'Tap your choice.',
+    total: 'Total: $', left: ' left to give', done: 'You gave all $100.00.', minus: 'Take away 10 from', plus: 'Add 10 to', sendSplit: 'Send my plan',
+    side: '1. Pick a side', write: '2. Finish the sentence', sendLine: 'Send my line', readFirst: 'Doc reads every line first. The class never sees your name.', lineSaved: '✓ Sent. Doc reads it now. You can still change it.',
+    best: 'Which reason is the strongest? Tap one.', loading: 'Loading…', letters: ' of ',
+    hidden: 'The result is hidden for now.', votesIn: 'votes so far', voteIn: 'vote so far', noPlan: 'Nobody sent a plan.', noVote: 'Nobody voted.', classVote: 'How the class voted', realVote: 'The real vote', talk: 'Talk about it', nobody: 'no votes',
+    before: 'First vote', after: 'Second vote', changed: ' changed their vote after the talk.', of: ' of ', start: 'Start', f1: 'Fact 1', f2: 'Fact 2',
+    mostF1: 'Fact 1 changed the most minds.', mostF2: 'Fact 2 changed the most minds.', mostSame: 'Both facts changed the same number of minds.', mostNone: 'No one changed their mind.', chg: 'Changed: ', and: 'fact 1: ', and2: ', fact 2: ',
+    yourClass: 'Your class (average)', madeUp: 'These school numbers are made up for practice.', waiting: ' lines are waiting. Doc reads them first.', okLines: ' lines are ready.', oneWaiting: ' line is waiting. Doc reads it first.', oneOk: ' line is ready.', votesWord: ' votes', voteWord: ' vote',
+    checkTitle: "Doc's check page", checkWarn: 'Only for Doc. Do not show this page on the wall.', approve: 'Approve', takeBack: 'Take back', none: 'No lines yet.', approved: '✓ Approved', checkOf: ' approved. You need at least 2. You can approve 4 at most.', ownLine: 'Your own line is on the board too. You cannot vote for it.', checkBtn: '✓ Check student lines', noLines: 'This question has no lines to check.', source: 'Source: ',
+    notSure: 'We do not know yet if your answer is saved. Checking…', notSaved: 'Your last answer is not saved. Please try again.'
+  };
+  var STEP = {   // the teacher button: what the next tap does
+    cast_vote: ['Show the class vote', 'Show the real vote', 'Show the talk question'], vote_talk_vote: ['Start talk time (60 seconds)', 'Open the second vote', 'Show first and second vote'],
+    new_evidence: ['Show fact 1', 'Show fact 2', 'Show what changed'], split_money: ['Show the class average'], best_argument: ['Open the class vote', 'Show the result']
+  };
+  var DONE = { cast_vote: 1, vote_talk_vote: 3, new_evidence: 3, split_money: 1, best_argument: 2 }, COL = ['var(--f5-a)', 'var(--f5-b)', 'var(--f5-c)', 'var(--f5-d)'];
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // ---- Spanish (DRAFT, words_es.py): tool.py puts the list in. A text without Spanish stays English.
+  var ES = {"Try-out · Be the Person": "Prueba · Sean esa persona", "It is November 1993. The U.S. House votes on NAFTA, a trade deal with Mexico and Canada. Vote as the person on your card.": "Es noviembre de 1993. La Cámara de Representantes de EE. UU. vota sobre el NAFTA (TLCAN), un acuerdo comercial con México y Canadá. Voten como la persona de su tarjeta.", "Factory worker": "Trabajador o trabajadora de fábrica", "You make car parts in a U.S. factory.": "Hace piezas de autos en una fábrica de EE. UU.", "My factory could sell more parts in Mexico.": "Mi fábrica podría vender más piezas en México.", "More trade could keep my factory busy.": "Más comercio podría mantener mi fábrica con trabajo.", "My factory could move to Mexico.": "Mi fábrica podría mudarse a México.", "My pay could go down.": "Mi sueldo podría bajar.", "Corn farmer": "Agricultor o agricultora de maíz", "You grow corn on a U.S. farm.": "Cultiva maíz en una granja de EE. UU.", "I could sell more corn in Mexico.": "Podría vender más maíz en México.", "More buyers could mean a better price.": "Más compradores podrían significar un mejor precio.", "Crops from other countries could push my price down.": "Los cultivos de otros países podrían bajar mi precio.", "Big farms could win and small farms could lose.": "Las granjas grandes podrían ganar y las pequeñas podrían perder.", "Store owner": "Dueño o dueña de tienda", "You own a small clothing store.": "Tiene una tienda pequeña de ropa.", "I could buy clothes for less.": "Podría comprar ropa más barata.", "I could sell more kinds of clothes.": "Podría vender más tipos de ropa.", "My shoppers could lose their jobs.": "Mis clientes podrían perder su trabajo.", "Big stores could get better deals than I can.": "Las tiendas grandes podrían conseguir mejores precios que yo.", "Truck driver": "Camionero o camionera", "You drive a truck near the border.": "Maneja un camión cerca de la frontera.", "More trade could mean more loads for me.": "Más comercio podría significar más cargas para mí.", "I could get longer trips and more pay.": "Podría tener viajes más largos y mejor sueldo.", "Other drivers could take my loads.": "Otros camioneros podrían quitarme mis cargas.", "The border roads could get too full.": "Las carreteras de la frontera podrían llenarse demasiado.", "The House said yes to NAFTA.": "La Cámara de Representantes dijo sí al NAFTA (TLCAN).", "Which person had the hardest choice? Tell your partner why.": "¿Quién tuvo la decisión más difícil? Díganle a su pareja por qué.", "Try-out · Vote, Talk, Vote": "Prueba · Voten, hablen, voten", "A payday loan is a small loan until your next payday. In 2018, Colorado voters were asked: Should there be a limit of 36% interest a year? How would you vote?": "Un \"payday loan\" es un préstamo pequeño hasta el próximo día de pago. En 2018 se preguntó a los votantes de Colorado: ¿Debe haber un límite de 36% de interés al año? ¿Cómo votarían ustedes?", "Yes, set the limit": "Sí, poner el límite", "No, do not set the limit": "No, no poner el límite", "A reason for yes: People who borrow would pay less.": "Una razón para el sí: Las personas que piden prestado pagarían menos.", "A reason for no: Some lenders could stop giving small loans.": "Una razón para el no: Algunas empresas podrían dejar de dar préstamos pequeños.", "Colorado voters said yes in 2018. About 77 of every 100 votes were yes.": "Los votantes de Colorado dijeron sí en 2018. Unos 77 de cada 100 votos fueron sí.", "Try-out · New Fact, New Vote?": "Prueba · Dato nuevo, ¿voto nuevo?", "The minimum wage is the lowest pay a boss may give. Who should set it?": "El salario mínimo es el pago más bajo que un jefe puede dar. ¿Quién debe fijarlo?", "The U.S. government": "El gobierno de EE. UU.", "Each state": "Cada estado", "Each city": "Cada ciudad", "The U.S. minimum wage is $7.25 an hour. Colorado's is $15.71 (2027).": "El salario mínimo de EE. UU. es $7.25 por hora. El de Colorado es $15.71 (2027).", "Denver has its own minimum wage: $19.84 an hour (2027).": "Denver tiene su propio salario mínimo: $19.84 por hora (2027).", "Try-out · Split $100": "Prueba · Repartan $100", "Made-up school: Sunny Hill": "Escuela inventada: Sunny Hill", "You run Sunny Hill, a made-up school. You have $100. Where should the money go?": "Ustedes dirigen Sunny Hill, una escuela inventada. Tienen $100. ¿En qué se debe usar el dinero?", "Teachers and staff": "Maestros y personal", "Building and heat": "Edificio y calefacción", "Books and computers": "Libros y computadoras", "School buses": "Autobuses escolares", "Clubs and sports": "Clubes y deportes", "Sunny Hill (made up)": "Sunny Hill (inventada)", "Try-out · Best Reason": "Prueba · La mejor razón", "Which stores are better for a town: small stores or big stores? Pick a side and finish the sentence.": "¿Qué tiendas son mejores para un pueblo: las pequeñas o las grandes? Elijan un lado y terminen la oración.", "Small stores": "Las tiendas pequeñas", "Big stores": "Las tiendas grandes", "are better for a town because": "son mejores para un pueblo porque", "In August 2025, 95% of U.S. adults had a good view of small business. For big business it was 37%.": "En agosto de 2025, el 95% de los adultos de EE. UU. tenía una buena opinión de los negocios pequeños. De las grandes empresas, el 37%.", "Be the Person": "Sean esa persona", "Vote, Talk, Vote": "Voten, hablen, voten", "New Fact, New Vote?": "Dato nuevo, ¿voto nuevo?", "Split $100": "Repartan $100", "Best Reason": "La mejor razón", "Doc moved on. Your last answer was not counted. Look at the new step.": "Doc siguió adelante. Su última respuesta no se contó. Miren el paso nuevo.", "Talk time. The next vote opens soon.": "Hora de hablar. La próxima votación se abre pronto.", "Pick one of the choices.": "Elijan una de las opciones.", "The total must be 100.": "El total debe ser 100.", "Use steps of 10.": "Usen pasos de 10.", "Finish the sentence first.": "Primero terminen la oración.", "Pick a side first.": "Primero elijan un lado.", "Pick one of the lines on the screen.": "Elijan una de las frases de la pantalla.", "You are": "Su persona:", "How would this person vote?": "¿Cómo votaría esta persona?", "Yes": "Sí", "No": "No", "Why yes? Pick one reason.": "¿Por qué sí? Elijan una razón.", "Why no? Pick one reason.": "¿Por qué no? Elijan una razón.", "Send my vote": "Enviar mi voto", "Sending…": "Enviando…", "✓ Saved. You can change it until Doc moves on.": "✓ Guardado. Pueden cambiarlo hasta que Doc siga adelante.", "This person is made up. This is not your own vote.": "Esta persona es inventada. Este no es el voto de ustedes.", "Look at the board!": "¡Miren la pantalla de la clase!", "You voted:": "Votaron:", "Time's up!": "¡Se acabó el tiempo!", "Talk with your partner": "Hablen con su pareja", "Say what you think. Then listen.": "Digan lo que piensan. Después escuchen.", "Your first vote:": "Su primer voto:", "Your last vote:": "Su último voto:", "Vote again. You can keep your vote or change it.": "Voten otra vez. Pueden dejar su voto o cambiarlo.", "🔒 No names. Nobody sees how you voted.": "🔒 Sin nombres. Nadie ve cómo votaron ustedes.", "New fact": "Dato nuevo", "Do you still think so? Tap to keep or change.": "¿Siguen pensando lo mismo? Toquen para dejarlo o cambiarlo.", "Tap your choice.": "Toquen su opción.", "Total: $": "Total: $", "left to give": "por repartir", "You gave all $100.00.": "Repartieron los $100.00.", "Take away 10 from": "Quitar 10 a", "Add 10 to": "Sumar 10 a", "Send my plan": "Enviar mi plan", "1. Pick a side": "1. Elijan un lado", "2. Finish the sentence": "2. Terminen la oración", "Send my line": "Enviar mi frase", "Doc reads every line first. The class never sees your name.": "Doc lee primero cada frase. La clase nunca ve el nombre de ustedes.", "✓ Sent. Doc reads it now. You can still change it.": "✓ Enviado. Doc la está leyendo. Todavía pueden cambiarla.", "Which reason is the strongest? Tap one.": "¿Qué razón es la más fuerte? Toquen una.", "Loading…": "Cargando…", "of": "de", "The result is hidden for now.": "El resultado está oculto por ahora.", "votes so far": "votos hasta ahora", "How the class voted": "Cómo votó la clase", "The real vote": "La votación real", "Talk about it": "Hablen del tema", "no votes": "sin votos", "First vote": "Primer voto", "Second vote": "Segundo voto", "changed their vote after the talk.": "cambiaron su voto después de hablar.", "Start": "Inicio", "Fact 1": "Dato 1", "Fact 2": "Dato 2", "Fact 1 changed the most minds.": "El dato 1 cambió más opiniones.", "Fact 2 changed the most minds.": "El dato 2 cambió más opiniones.", "Both facts changed the same number of minds.": "Los dos datos cambiaron el mismo número de opiniones.", "No one changed their mind.": "Nadie cambió de opinión.", "Changed:": "Cambiaron:", "fact 1:": "dato 1:", ", fact 2:": ", dato 2:", "Your class (average)": "Su clase (promedio)", "These school numbers are made up for practice.": "Estos números de la escuela son inventados para practicar.", "lines are waiting. Doc reads them first.": "frases están esperando. Doc las lee primero.", "lines are ready.": "frases están listas.", "line is waiting. Doc reads it first.": "frase está esperando. Doc la lee primero.", "line is ready.": "frase está lista.", "Source:": "Fuente:", "vote": "voto", "votes": "votos", "This is your own line. Pick a different one.": "Esta es su propia frase. Elijan otra.", "vote so far": "voto hasta ahora", "Nobody sent a plan.": "Nadie envió un plan.", "Nobody voted.": "Nadie votó.", "Your own line is on the board too. You cannot vote for it.": "Su propia frase también está en la pantalla de la clase. No pueden votar por ella.", "seconds left": "segundos restantes", "Time's up · voting closed": "Se acabó el tiempo · votación cerrada", "Scan to vote": "Escaneen para votar", "Hi,": "Hola,", "Not you? Change name": "¿No es su nombre? Cámbienlo", "We do not know yet if your answer is saved. Checking…": "Todavía no sabemos si su respuesta está guardada. Estamos revisando…", "Your last answer is not saved. Please try again.": "Su última respuesta no está guardada. Inténtenlo otra vez.", "You started the sentence — finish the thought after the starter.": "Empezaste la oración: termina la idea después del inicio.", "Arithmetic from Zumper (Nov 17, 2026) and the Colorado Dept. of Labor and Employment 2027 minimum wage": "Cálculo con datos de Zumper (17 nov 2026) y del salario mínimo de 2027 del Colorado Dept. of Labor and Employment", "Zumper, Thornton CO Rent Prices, page updated Nov 17, 2026": "Zumper, Thornton CO Rent Prices, página actualizada el 17 nov 2026", "City of Denver, \"New wage, same rights,\" Dec 30, 2026; Colorado 2027 minimum wage $15.71": "City of Denver, \"New wage, same rights\", 30 dic 2026; salario mínimo de Colorado en 2027: $15.71", "Gallup poll, Aug 1–20, 2025 (1,094 U.S. adults)": "Encuesta de Gallup, 1–20 ago 2025 (1,094 adultos de EE. UU.)", "U.S. Bureau of Labor Statistics, Occupational Outlook Handbook: Registered Nurses, checked Nov 16, 2026": "U.S. Bureau of Labor Statistics, Occupational Outlook Handbook: Registered Nurses, consultado el 16 nov 2026", "Ballotpedia, Colorado Proposition 111 (2018): Yes 77.25%": "Ballotpedia, Colorado Proposition 111 (2018): Sí 77.25%", "Colorado Dept. of Labor and Employment, 2027 minimum wage": "Colorado Dept. of Labor and Employment, salario mínimo de 2027", "City of Denver Auditor's Office, Dec 30, 2026": "City of Denver Auditor's Office, 30 dic 2026", "Gallup, August 2025 (news.gallup.com)": "Gallup, agosto de 2025 (news.gallup.com)"}, EN = {}, lang = 'en', live = {};
+  function tr(s) { var p = /^(\s*)([\s\S]*?)(\s*)$/.exec(String(s === null || s === undefined ? '' : s)); return lang === 'es' && ES.hasOwnProperty(p[2]) ? p[1] + ES[p[2]] + p[3] : p[0]; }
+  function te(s) { return esc(tr(s)); }
+  function LB() { return '<button class="f5lg" type="button" lang="' + (lang === 'es' ? 'en' : 'es') + '">' + (lang === 'es' ? 'English' : 'Español') + '</button>'; }
+  function tap(b) { if (b) b.onclick = function () { setLang(lang === 'es' ? 'en' : 'es'); }; }
+  function setLang(l) {
+    lang = l === 'es' ? 'es' : 'en'; Object.keys(EN).forEach(function (k) { W[k] = tr(EN[k]); });
+    try { localStorage.setItem('mecpoll.lang', lang); } catch (e) {}
+    if (live.phone && document.querySelector('.stu .f5lg')) live.phone(); if (live.board) live.board(); if (F.onLang) F.onLang();
+  }
+  function is(f) { return DONE.hasOwnProperty(f); }
+  function pcts(a) {   // whole percents of a list, always 100 together: the largest leftovers get the missing points
+    var t = a.reduce(function (x, y) { return x + y; }, 0); if (!t) return a.map(function () { return 0; });
+    var o = a.map(function (n) { return Math.floor(n * 100 / t); }), left = 100 - o.reduce(function (x, y) { return x + y; }, 0);
+    a.map(function (n, i) { return [n * 100 % t, i]; }).sort(function (x, y) { return y[0] - x[0] || x[1] - y[1]; }).slice(0, left).forEach(function (x) { o[x[1]]++; });
+    return o;
+  }
+// ---- WRITE5 begin: the one writing check of Best Reason. The same text stands in Five.gs (it decides) and in the page (hint at once).
+var WRITE5 = (function () {
+var counts = (function () {
+var N=2;                                   /* words needed; the same word counts at most twice; NO minimum letter count (Doc, Dec 27, 11:24) */
+function toks(s){s=String(s||'').normalize('NFC').toLowerCase().replace(/['\u2019\u02bc\u2018\u2032\u00b4`]/g,'');return s.match(/[\p{L}\p{M}]+|\d+/gu)||[]}
+function bare(w){return w.normalize('NFD').replace(/\p{M}/gu,'')}
+var FILL=new Set(('idk idc dunno dont know what this nothing none whatever stuff something anything blah bla lol lmao haha jaja jajaja hello hola test testing prueba done listo '+
+ 'bro man next pass let please boring lorem ipsum dolor sit amet verdad poner idc just whatever this answer respuesta nada nose que esto algo cosa cosas yes yeah not sure care por porque because just the and for you maybe quizas talvez').split(' '));
+var ROWS=['qwertyuiop','asdfghjkl','zxcvbnm','abcdefghijklmnopqrstuvwxyz'];ROWS=ROWS.concat(ROWS.map(function(r){return r.split('').reverse().join('')}));
+function mash(w){w=bare(w);if(!/^[a-z]+$/.test(w)||w==='iii')return false;
+ if(w.length<=9&&/asd|sdf|dfg|fgh|ghj|hjk|jkl|zxc/.test(w))return true;
+ if(w.length>=4&&!/[aeiouy]/.test(w))return true;
+ if(/(.)\1\1/.test(w)&&new Set(w).size<=2)return true;
+ if(w.length>=6&&/^(.{1,4})\1+.{0,3}$/.test(w)&&/^(.{1,3})\1\1/.test(w))return true;
+ if(/[bcdfghjklmnpqrstvwxz]{6}/.test(w))return true;
+ for(var i=0;i+4<=w.length;i++){var c=w.substr(i,4);if(w.length<=9&&ROWS.slice(0,3).concat(ROWS.slice(4,7)).some(function(r){return r.indexOf(c)>=0})&&!/^(prop|proper|property|were|wert|tree|poin|power)/.test(w)&&c!=='rewq'&&!/[^qw]erty$/.test(w))return true}
+ return w.length>=3&&ROWS.some(function(r,i){return (i<4||w.length>=4)&&r.indexOf(w)>=0})}
+/* blank out question text pasted back: a run of 4+ copied words that covers 60% of one question sentence, or 8+ words.
+   Words borrowed from the question inside an answer stay the student's (checker5, Dec 27). `min8`: only runs of 8+ (a completed starter). */
+function paste(t,src,min8){var L=t.length;[].concat(src||[]).forEach(function(q){String(q).split(/[.?!\u2026:]+/).forEach(function(z){var n=toks(z).length;if(n)t=cut(t,z,min8?8:Math.max(4,Math.min(8,Math.ceil(n*0.6))),1)})});
+ if(t.length<L)[].concat(src||[]).forEach(function(q){String(q).split(/[.?!\u2026:]+/).forEach(function(z){var n=toks(z).length;if(n)t=cut(t,z,n,1)})});  /* rest of a pasted question */
+ return t}
+/* blank out runs of `min`+ words copied in order from src */
+function cut(t,src,min,strict){var s=toks(src).map(bare),b=t.map(bare),keep=t.map(function(){return true});
+ for(var i=0;i<b.length;i++){var best=0;for(var j=0;j<s.length;j++){var k=0;while(i+k<b.length&&j+k<s.length&&b[i+k]===s[j+k])k++;if(k>best)best=k}
+  if(best>=min||(!strict&&best&&best===s.length)){for(var x=0;x<best;x++)keep[i+x]=false;i+=best-1}}
+ return t.filter(function(_,i){return keep[i]})}
+/* a long block pasted from the page (question + blank frame, story, notice): one copied run of 8+ words and 85% of all words copied; order of the list does not matter */
+function whole(t,src,fr,page){var T=t.map(bare).join(' ');if(!page&&[].concat(src||[]).some(function(q){return [String(q)].concat(String(q).split(/[.?!:\u00bf\u00a1]+/).filter(function(z){return toks(z).length>1})).some(function(z){return toks(z).map(bare).join(' ')===T})}))return true;  /* exactly a label or a question */
+ var b=t.map(bare),hit=b.map(function(){return false}),top=0,any=0;[].concat(src||[],fr||[]).forEach(function(q,qi){var s=toks(q).map(bare),isQ=qi<[].concat(src||[]).length;
+ for(var i=0;i<b.length;i++)for(var j=0;j<s.length;j++){var k=0;while(i+k<b.length&&j+k<s.length&&b[i+k]===s[j+k])k++;if(k>=4||k===s.length)for(var x=0;x<k;x++)hit[i+x]=true;if(isQ&&k>top)top=k;if(k>any)any=k}});var own=hit.filter(function(h){return !h}).length;
+ return (any>=8&&!own)||(top>=8&&own<3&&own<=0.15*b.length)}
+function real(t,min){min=min||1;var f={},n=0;t.forEach(function(w){var L=(w.match(/\p{L}/gu)||[]).length;if(L<min||mash(w)||(L===1&&!/^[aiyoeu]$/.test(bare(w)))||(L===2&&!/[aeiouy]/.test(bare(w))&&!/^(tv|mr|ms|dr|us|uk|un)$/.test(bare(w))))return;var b=bare(w);f[b]=(f[b]||0)+1;if(f[b]<=2)n++});return{n:n,d:Object.keys(f)}}
+/* checker6 (Dec 27): a sentence starter followed only by "I don't know" words is a starter that was NOT completed (EN and ES).
+   The WHOLE text must be made of starters + joining words + not-knowing words; one word of the student's own and this rule is silent. */
+var IDK_COUNTS=false;                      /* THE ONE SWITCH (Doc's answer is open): true = "I don't know" / "no se" as a whole answer counts */
+var DK=/^(i |yo |well |pues |um |honestly |just |really |la verdad )*(dont (really )?know|do not (really )?know|not sure|have no idea|no idea|no (lo )?se|no estoy segur[oa]|no tengo (ni )?idea|ni idea)( (yet|todavia|why))?$/;
+var KNOWN=['I think this because people\u2026','I think this because\u2026','We would\u2026 because the numbers show\u2026','People kept buying because\u2026','A caf\u00e9 owner has to decide\u2026','We cut \u2026 instead of \u2026 because \u2026',
+ 'Creo esto porque la gente\u2026','Pienso esto porque\u2026','Creo esto porque\u2026','Nosotros\u2026 porque los n\u00fameros muestran\u2026','La gente sigui\u00f3 comprando porque\u2026','El due\u00f1o de un caf\u00e9 tiene que decidir\u2026','Recortamos \u2026 en vez de \u2026 porque \u2026'];
+var GLUE='because|porque|cause|cuz|so|and|but|y|pero|well|pues|um|umm|uh|hmm|just|really|honestly|maybe|quizas|tal vez|lol|bro|man|sorry|yet|todavia|la verdad|i think|i guess|i believe|creo|creo que|pienso|pienso que|this|that|esto|eso|yes|yeah|no|si|why|por que|yo|i|a|b'.split('|');
+var CARE='idc|i dont care|who cares|whatever|blah|no me importa|lo que sea|me da igual|da igual'.split('|');   /* not an "I'm stuck": junk */
+var NOTK=('idk|idek|i d k|dunno|donno|duno|i dunno|idunno|ion know|iono|we dont know|we do not know|really dont know|'+'i dont know|i do not know|i dont really know|i really dont know|i dont even know|i honestly dont know|i still dont know|i just dont know|i dont know what to write|i dont know what to say|i dont know what to put|i dont know the answer|i dont know it|'+
+ 'not sure|im not sure|i am not sure|were not sure|we are not sure|no idea|no clue|i have no idea|i have no clue|i got no idea|have no idea|we have no idea|who knows|cant think of one|cant think of anything|i cant think of anything|'+
+ 'no se|no lo se|nose|no c|no ce|nse|no sabo|no sabemos|no lo sabemos|yo no se|yo no lo se|no se que poner|no se que escribir|no se que decir|no se la respuesta|no se nada|ni idea|no tengo idea|no tengo ni idea|quien sabe|yo que se|no estoy seguro|no estoy segura|no estamos seguros|no estamos seguras|no tenemos idea|no tenemos ni idea|no se me ocurre nada|no se me ocurre').split('|');
+var AFTER='dont know|do not know|dont really know'.split('|'),NONE=['nothing','nada'];   /* only at the start or right after because / porque: "we cut nothing" and "people dont know" stay the student's */
+/* the same phrase in other spelling: idkkk, no seee, don-t know, dont kno */
+function plainK(t){return t.map(bare).map(function(w){w=w.replace(/(.)\1\1+/g,'$1');return /^idk+$/.test(w)?'idk':/^se+$/.test(w)?'se':/^nose+$/.test(w)?'nose':w}).join(' ').replace(/\b(don|do n) t\b/g,'dont').replace(/\b(dont|dnt|don|dont really|do not) (know|kno|knw|knoe|now|no)$/,function(m,x){return (/^(dnt|don)$/.test(x)?'dont':x)+' know'}).split(' ')}
+function put1(b,at,i,w,bit){if(i+w.length<=b.length&&w.every(function(x,k){return b[i+k]===x}))for(var m=0;m<8;m++)if(at[i][m])at[i+w.length][m|bit]=true}
+/* bits: 1 = starter, 2 = "I don't know", 4 = "I don't care" / nothing */
+function onlyIdk(t,starters){var b=plainK(t),n=b.length,at=[],i,fr=[];[].concat(starters||[],KNOWN).forEach(function(s){String(s).split(/\u2026|\.\.\.|_{2,}/).forEach(function(f){f=toks(f).map(bare);if(f.length)fr.push(f)})});
+ function put(i,w,bit){put1(b,at,i,w,bit)}
+ for(i=0;i<=n;i++)at.push([false,false,false,false,false,false,false,false]);at[0][0]=true;
+ for(i=0;i<n;i++)if(at[i].some(Boolean)){fr.forEach(function(w){put(i,w,1)});GLUE.forEach(function(w){put(i,w.split(' '),0)});NOTK.forEach(function(w){put(i,w.split(' '),2)});CARE.forEach(function(w){put(i,w.split(' '),4)});if(!i||/^(because|porque|cause|cuz)$/.test(b[i-1])){AFTER.forEach(function(w){put(i,w.split(' '),2)});NONE.forEach(function(w){put(i,[w],4)})}}
+ var e=at[n];return e[3]||e[5]||e[7]?'starter':e[2]||e[6]?'idk':e[4]?'filler':''}
+function saysIdk(t){var u=' '+plainK(t).join(' ')+' ';return NOTK.concat(AFTER).some(function(p){return u.indexOf(' '+p+' ')>=0})}
+/* checker6: an answer button given as {choice:"No — the lake will hit 0"}: the student may restate that call in words; only the label itself, pasted with its long dash, is not writing */
+function flat(s){return String(s||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim()}
+function counts(text,prompt,starters,lang,n,page){n=n||N;   /* page: any other text of the game; only a long pasted block of it is refused */
+ var ch=[].concat(prompt||[]).filter(function(q){return q&&q.choice}).map(function(q){return flat(q.choice)});
+ if(ch.length){prompt=[].concat(prompt).filter(function(q){return !(q&&q.choice)});var lab=ch.map(function(c){return toks(c).join(' ')});page=[].concat(page||[]).filter(function(p){return lab.indexOf(toks(p).join(' '))<0});
+  var raw=flat(text),left=raw;ch.forEach(function(c){left=left.split(c).join(' ')});if(left!==raw)return counts(left,prompt,starters,lang,n,page).ok?{ok:true,reason:''}:{ok:false,reason:'prompt'}}
+ var t=toks(text);if(!t.length)return{ok:false,reason:'empty'};
+ if(!(IDK_COUNTS&&t.length>1&&DK.test(t.map(bare).join(' ')))){var un=onlyIdk(t,starters);if(un)return{ok:false,reason:un}}
+ var sw=[];[].concat(starters||[]).forEach(function(s){sw=sw.concat(toks(s).map(bare))});
+ if([].concat(starters||[]).some(function(s){var a=toks(s).map(bare),j=0;return t.every(function(w){w=bare(w);while(j<a.length&&a[j]!==w)j++;return j++<a.length})}))return{ok:false,reason:'starter'};
+ if(t.length>2&&/^(because|porque)$/.test(t[t.length-1])&&counts(t.slice(0,-1).join(' '),prompt,starters,lang,n,page).reason==='starter')return{ok:false,reason:'starter'};   /* starter + one more "because" */
+ var top={};t.forEach(function(w){top[w]=(top[w]||0)+1});if(t.length>=5&&Math.max.apply(null,Object.values(top))/t.length>0.6)return{ok:false,reason:'repeat'};
+ var letters=t.filter(function(w){return /\p{L}/u.test(w)}),bad=letters.filter(mash).length;
+ if(bad&&bad*2>=letters.length)return{ok:false,reason:'mash'};
+ var u=t.map(bare).join(' ');
+ if(IDK_COUNTS&&t.length>1&&DK.test(u))return{ok:true,reason:''};
+ if(/^(no|yo no|pues no|no lo) se$/.test(u)||/^(because |porque |well |pues |um |honestly |i |we |just |really |have |have got |got |yo |ya |la verdad )*(no idea|no clue|(do not|dont) (really )?(know|care)|not sure|cant think of (one|anything)|can i skip( this)?|who knows|who cares|whatever|ni idea|no tengo (ni )?idea|no (lo )?se|no (me )?importa|quien sabe|quiero terminar|no quiero)( (man|bro|lol|sorry|yet|why|what to (write|say|put|do)|que (escribir|poner|decir)|todavia|about this|this|esto|next one))*$/.test(u))return{ok:false,reason:saysIdk(t)?'idk':'filler'};
+ var frags=[];[].concat(starters||[]).forEach(function(s){String(s).split(/\u2026|\.\.\.|_{2,}/).forEach(function(f){if(toks(f).length)frags.push(f)})});
+ var st=frags.some(function(f){return toks(f).length>1&&cut(t,f,toks(f).length).length<t.length});
+ if(whole(t,prompt,frags)||(page&&whole(t,page,[],1))){var rest=0;[].concat(starters||[]).forEach(function(s){var a=toks(s).map(bare);if(a.length>=8&&t.length>=a.length+2&&a.every(function(w,i){return w===bare(t[i])}))rest=t.slice(a.length).join(' ')});
+  return rest&&counts(rest,prompt,starters,lang,n,page).ok?{ok:true,reason:''}:{ok:false,reason:'prompt'}}   /* a long starter with the student's own end */
+ var own=paste(t,prompt,st);if(!own.length||(own.length<t.length&&(own.length<2||!real(own).n)))return{ok:false,reason:'prompt'};
+ var before=own.length;
+ frags.sort(function(a,b){return b.length-a.length}).forEach(function(f){own=cut(own,f,Math.max(2,toks(f).length))});
+ var used=own.length<before,all=real(paste(t,prompt,st)),mine=real(own),a3=real(paste(t,prompt,st),3),m3=real(own,3);
+ if(used&&!mine.d.length&&!own.some(function(w){return /\d/.test(w)}))return{ok:false,reason:'starter'};
+ if(a3.d.length&&(used?m3.d:a3.d).every(function(w){return FILL.has(w)})&&(used?m3.d.length:1)&&!own.some(function(w){return /\d/.test(w)}))return{ok:false,reason:saysIdk(t)?(used?'starter':'idk'):'filler'};
+ var diff=new Set(all.d.concat(t.filter(function(w){return /\d/.test(w)}))).size;                  /* "we go by sea": short words, but 2+ different ones and one real word ("he won", "es caro") */
+ if(t.length>=2&&all.d.length<2&&diff<2)return{ok:false,reason:all.d.length?'repeat':'short'};
+ return (all.n>=n&&all.d.length>=2)||(n<=2&&all.d.length===1&&diff>=2)?{ok:true,reason:''}:{ok:false,reason:'short'}}
+return counts; })();
+// What the student typed after the starter -> { line: without a doubled beginning, no: '' | 'line' | 'stuck' }. es(x) = the Spanish of x, or x.
+return function (text, q, side, es) {
+  var t = String(text === null || text === undefined ? '' : text).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim(), i, k, was;
+  var low = function (x) { return String(x).toLowerCase().replace(/[\s.\u2026]+$/, ''); };
+  var st = [q.starter || '', es(q.starter || '')].filter(Boolean), sd = side ? [side, es(side)] : [], heads = [];
+  st.forEach(function (s) { sd.forEach(function (d) { heads.push(low(d) + ' ' + low(s)); }); heads.push(low(s)); });
+  for (k = 0; k < 9; k++) {   // the sentence already begins: a beginning typed a second time is taken away
+    was = t;
+    for (i = 0; i < heads.length; i++) if (t.toLowerCase().indexOf(heads[i] + ' ') === 0) { t = t.slice(heads[i].length).trim(); break; }
+    if (/(^|\s)(because|porque)[\s.\u2026]*$/i.test(q.starter || '')) t = t.replace(/^[\s.\u2026]*(because|porque|por qu[e\u00e9])(?![\p{L}\p{M}\d_])[\s,:;.\u2026-]*/iu, '') || t;
+    if (t === was) break;
+  }
+  var say = [q.prompt, es(q.prompt)].concat(q.sides || [], (q.sides || []).map(es)), r = counts(t, say, st, '');
+  var rest = t.replace(/^(whatever|lol|bro|idc|da igual|lo que sea)[\s,.!]+/i, '');   // "whatever, I don't care about this"
+  if (r.ok && rest !== t) { var r2 = counts(rest, say, st, ''); if (!r2.ok && (r2.reason === 'filler' || r2.reason === 'idk')) r = r2; }
+  var bare = [], end = function (x) { return low(x).replace(/[\s.,:;!?\u2026]+$/, '').replace(/\s*(because|porque)$/, ''); };   // only the beginning of the sentence, nothing after it
+  st.forEach(function (s) { bare.push(end(s)); (q.sides || []).forEach(function (d) { bare.push(end(d + ' ' + s), end(es(d) + ' ' + s)); }); });
+  if (r.ok && bare.indexOf(end(t)) >= 0) r = { ok: false, reason: 'starter' };
+  if (r.ok) {   // fix16: nothing but "I don't know" + filler words, "I don't want to write", or only little words
+    var z = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['\u2019\u2018`\u00b4]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])\1\1+/g, '$1').replace(/\b(don|do n) t\b/g, 'dont').trim() + ' ';
+    var F = '(?:(?:because|porque|cause|cuz|well|pues|um+|uh+|hm+|eh|just|like|really|honestly|sorry|perdon|yet|todavia|la verdad|la neta|neta|lol|lmao|lmfao|xd|(?:ha)+h?|(?:ja)+j?|(?:je)+|bro+|bruh|bruv|man|dude|dawg|dog|fam|homie|sis|girl|wey+|guey+|buey|vato|ese|mano|manito|compa|carnal|parce|pana|tio|amigo|amiga|amigos|mija|mijo|profe|profesor|profesora|maestro|maestra|mister|mr|miss|teacher|doc|sir|maam|tbh|fr|ngl|rn|ong|deadass|lowkey|highkey|pls|please|por favor|ok|okay|nomas|ahorita|right now|at all|anymore|nada|sincerely|sinceramente|honestamente) )*';
+    var K = '(?:idk+|idek|dunno|(?:i |we )?(?:(?:just|really|honestly|still) )*(?:dunno|(?:dont|do not|dnt) (?:(?:really|even) )?(?:know|kno|no))|(?:(?:i |we )?(?:have |got |have got )?no (?:idea|clue))|(?:im |i am )?not (?:really )?sure|who knows|(?:yo )?(?:no+|ni) (?:lo )?se|nose|(?:yo )?(?:no tengo )?ni idea|(?:yo )?no tengo idea|quien sabe|no sabo) ';
+    var T = '(?:(?:what to (?:write|say|put|do)|que (?:escribir|poner|decir|hacer)|(?:about )?(?:this|it)|esto|we) )?';
+    var W = '(?:(?:(?:i|we) )?(?:(?:just|really) )*(?:(?:dont|do not) (?:really )?(?:want to|wanna|feel like|like to|like)|wont|will not|refuse to|(?:im |i am )?not (?:gonna|going to)|hate(?: to)?) (?:write|writing|type|typing|answer|answering|(?:do|doing|finish|finishing)(?= (?:this|the (?:work|assignment|question)|my work))) |(?:yo )?no (?:quiero|voy a|pienso|me gusta|tengo ganas de) (?:escribir|contestar|responder|hacer(?= (?:esto|la tarea|el trabajo))) )(?:(?:this|it|that|anything|nothing|more|a|an|the|my|any|sentence|sentences|answer|question|line|work|assignment|today|now|here|esto|eso|nada|mas|hoy|ahora|aqui|una|la|el|oracion|frase|linea|pregunta|respuesta|tarea|trabajo) )*';
+    var L = '(?:(?:a|an|the|and|or|but|so|of|to|in|on|at|for|from|with|by|as|if|than|then|nor|because|el|la|los|las|un|una|unos|unas|lo|de|del|al|y|e|o|u|pero|por|para|con|en|que|si|como|ni|sino|porque) )+';
+    if (new RegExp('^' + F + K + F + T + F + '(?:' + K + F + ')*$').test(z)) r = { ok: false, reason: 'idk' };
+    else if (new RegExp('^(?:' + F + K + ')?' + F + '(?:(?:and|y|so|but|pero) )?' + F + W + F + '$').test(z) || new RegExp('^' + L + '$').test(z)) r = { ok: false, reason: 'filler' };
+  }
+  return { line: t, no: r.ok ? '' : r.reason === 'idk' || r.reason === 'starter' ? 'stuck' : 'line' };
+};
+})();
+// ---- WRITE5 end
+  function num(v) { return String(v).replace(/\B(?=(\d{3})+$)/g, ','); }   // 1865200 -> 1,865,200
+  function usd(v) { return '$' + Number(v).toFixed(2); }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  var F = { W: W, STEP: STEP, is: is, mine: null, step: function (f, ph) { return (STEP[f] || [])[ph] || ''; } };
+  var STUCK = 'You started the sentence — finish the thought after the starter.';
+  var draft = {}, asked = '', retry = 0;
+  function dGet(k) { if (draft[k]) return draft[k]; try { draft[k] = JSON.parse(sessionStorage.getItem('mecpoll.d.' + k) || 'null'); } catch (e) {} return draft[k] || (draft[k] = {}); }
+  function dPut(k) { try { sessionStorage.setItem('mecpoll.d.' + k, JSON.stringify(draft[k])); } catch (e) {} }
+  // the look: theme name and optional picture {src, alt} of the poll
+  function theme(l) { return String(l && l.theme || 'plain').replace(/[^a-z0-9-]/gi, ''); }
+  function pic(l) { var p = l && l.picture; return p && /^(data:image\/|https:\/\/)/.test(p.src || '') ? '<div class="f5pic"><img src="' + esc(p.src) + '" alt="' + esc(p.alt) + '"></div>' : ''; }
+  Object.keys(W).forEach(function (k) { EN[k] = W[k]; }); F.tr = tr;
+  try { if (localStorage.getItem('mecpoll.lang') === 'es') setLang('es'); } catch (e) {}
+  F.forget = function () { draft = {}; wait = {}; lost = note = null; };
+  // ---- after a send the message under the button is brought into view, once per message; not in the first 450 ms: a second tap must not hit another button
+  var tell = 0, told = '', tellT = null;
+  function show() {
+    var s = document.getElementById('ss'), left = tell + 450 - Date.now(); if (!tell || !s) return;
+    clearTimeout(tellT); if (left > 0) { tellT = setTimeout(show, left); return; }
+    if (!s.textContent || !s.getClientRects().length) return;
+    if (s.textContent !== told) { told = s.textContent; s.style.scrollMargin = '14px'; s.scrollIntoView({ block: 'nearest' }); }
+    if (/\b(ok|bad)\b/.test(s.className) && !going && !lost) tell = 0;   // the last word on this send
+  }
+  // a line written on a Spanish screen stands behind the Spanish beginning, for every reader
+  function ln(l) { var e = function (s) { return ES.hasOwnProperty(s) ? ES[s] : s; }; return l.p ? (l.p[0] ? e(l.p[0]) + ' ' : '') + e(l.p[1]) + ' ' + l.p[2] : l.text; }
+  F.fresh = function () { F.mine = null; asked = ''; };
+
+  // ---- sending (Dec 31, round 8). One send at a time. A tap made meanwhile waits, and the LAST tap wins. After 10 seconds without an answer
+  // the send is given up. When no clear answer came, the server is asked what is saved; until it says so, nothing is shown as saved.
+  // Every send has a growing number n; the server keeps the highest one, so an old send that arrives late cannot win.
+  var GIVE_UP = 10000, going = null, wait = {}, lost = null, note = null, cur = null, stamps = {}, lastN = 0;
+  var MAP = { 'That question is closed. Look at the board!': 'Doc moved on. Your last answer was not counted. Look at the new step.', 'Answers are revealed. Look at the board!': 'Doc moved on. Your last answer was not counted. Look at the new step.' };
+  var MOVED = MAP['That question is closed. Look at the board!'], LOST = middle(MOVED);   // LOST = only its middle sentence, for a send after the time ran out
+  if (ES[MOVED]) ES[LOST] = middle(ES[MOVED]);
+  MAP["Time's up! Look at the board."] = LOST;
+  function middle(s) { return /[.!]\s+([^.!]+[.!])/.exec(s)[1]; }
+  function at(x, c) { return !!x && !!c && x.poll === c.poll && x.q === c.st.q; }
+  function same(x, c) { return at(x, c) && x.ph === c.st.phase && x.rev === c.st.rev; }
+  function stamp(p) { stamps[p] = (stamps[p] || 0) + 1; }
+  function stale() { asked = ''; if (F.mine) F.mine.rev = -1; }   // what we know may be old: ask again
+  function again() { if (cur) cur.again(); }
+  F.mark = function (p) { return stamps[p] || 0; };
+  F.take = function (five, k) {   // what the server says is saved; k = F.mark(poll) when it was asked
+    if (!five) { F.mine = null; return; }
+    if (F.mark(five.poll) !== k) return;   // a send started or ended since then: this answer is old
+    F.mine = five;
+    if (lost && lost.poll === five.poll) {
+      if (lost.q === five.q && lost.ph === five.phase && lost.rev === five.rev) { if (five.n >= lost.n) forgetDraft(lost); else note = { poll: lost.poll, q: lost.q, ph: lost.ph, rev: lost.rev, n: lost.n, text: EN.notSaved }; }
+      else if (lost.q === five.q && five.n < lost.n) note = { poll: lost.poll, q: lost.q, ph: five.phase, rev: five.rev, text: MOVED };   // no answer came, and the step is over
+      lost = null;
+    } else if (note && note.n && note.poll === five.poll && five.n >= note.n) note = null;
+  };
+  function forgetDraft(x) {   // only when nothing was changed after that send
+    if (JSON.stringify(dGet(x.dk)) !== x.was) return;
+    delete draft[x.dk]; try { sessionStorage.removeItem('mecpoll.d.' + x.dk); } catch (e) {}
+  }
+  function start(x) {
+    going = x; if (note && note.poll === x.poll) note = null; stamp(x.poll);
+    var open = true, clock = setTimeout(function () { end(false, null); }, GIVE_UP);
+    function end(good, r) {
+      if (!open) { if (!going) { stale(); again(); } return; }   // an answer after we gave up: ask what is saved now
+      open = false; clearTimeout(clock); going = null; stamp(x.poll);
+      var said = good || !r ? '' : String(r.message || r).replace(/^.*Error:\s*/, ''); said = MAP[said] || said;
+      if (good) { if (lost && lost.poll === x.poll) lost = null; if (note && note.poll === x.poll) note = null; forgetDraft(x); 
+        if (r && r.five && cur && r.five.poll === cur.poll) { if (r.five.q === cur.st.q && r.five.phase === cur.st.phase && r.five.rev === cur.st.rev) F.mine = r.five; else stale(); } }   // an answer from an older step never covers the newer one
+      else {
+        if (ES.hasOwnProperty(said)) note = { poll: x.poll, q: x.q, ph: null, rev: x.rev, text: said };   // the server said no, in our own words
+        else lost = x;
+        stale();
+      }
+      next(); again();
+    }
+    var job; try { job = x.ctx.send(x.a, x.q); } catch (e) { job = Promise.reject(e); }
+    job.then(function (r) { end(true, r); }, function (e) { end(false, e || {}); });
+  }
+  function next() {
+    var k = Object.keys(wait)[0]; if (!k || going) return;
+    var x = wait[k]; delete wait[k];
+    if (cur && x.poll === cur.poll && !same(x, cur)) {   // the step is over: the waiting tap does not count, and the phone says so
+      if (at(x, cur) && !note) note = { poll: x.poll, q: x.q, ph: null, rev: cur.st.rev, text: MOVED };
+      return next();
+    }
+    start(x);
+  }
+
+  // ======================= STUDENT PHONE =======================
+  // ctx: poll, st, label, left(), send(answer, question number) -> Promise, refresh() -> Promise, again() draws the page again
+  F.student = function (shell, ctx) {
+    clearTimeout(retry); cur = { poll: ctx.poll, st: ctx.st, again: ctx.again };
+    var bare = shell; live.phone = ctx.again; shell = function (h) { bare('<div class="f5t" lang="' + lang + '" data-f5theme="' + theme(ctx.st.look) + '"><div class="f5lgr">' + LB() + '</div>' + pic(ctx.st.look) + h + '</div>'); tap(document.querySelector('.stu .f5lg')); show(); };
+    var st = ctx.st, q = st.question, f = q.format, ph = st.phase, M = F.mine, fresh = M && M.poll === ctx.poll && M.q === st.q && M.phase === ph && M.rev === st.rev, unsure = at(lost, ctx), busy = at(going, ctx);
+    if (!fresh || unsure) {
+      var tag = [ctx.poll, st.q, ph, st.rev, Math.floor(Date.now() / 4000)].join();
+      if (asked !== tag) { asked = tag; ctx.refresh(); }
+      retry = setTimeout(function ask() {   // no answer came: ask again. With the question on the screen nothing is drawn anew, so nobody is stopped while typing
+        if (!document.querySelector('.f5t')) return; if (!M || M.q !== st.q || M.poll !== ctx.poll) return ctx.again();
+        ctx.refresh(); retry = setTimeout(ask, 4000);
+      }, 4100 - Date.now() % 4000);
+      if (!M || M.q !== st.q || M.poll !== ctx.poll) return shell('<div class="look"><h2>' + W.loading + '</h2></div>');
+    }
+    var mine = M.mine || {}, dk = [ctx.poll, st.q, f === 'vote_talk_vote' || f === 'best_argument' ? ph : ''].join('.'), d = dGet(dk), late = st.deadline && ctx.left() <= 0;
+    if (note && at(note, ctx) && fresh) { if (note.ph === null) { note.ph = ph; note.rev = st.rev; } else if (!same(note, ctx)) note = null; }
+    var moved = fresh && !busy && !unsure && at(note, ctx) && (note.text === MOVED || note.text === LOST);
+    var out = wait[dk] || going; out = out && out.dk === dk && same(out, ctx) ? out.a : null;   // the tap that is on its way
+    function look(big, title, text) { return shell('<div class="look"><div class="big">' + big + '</div><h2>' + title + '</h2>' + (text || '') + '</div>'); }
+    function own() { return (moved ? '<div class="status bad f5moved" id="ss" role="status">' + esc(tr(note.text)) + '</div>' : '') + own1(); }
+    function own1() {
+      if (busy || unsure) return '<p>' + (busy ? W.sending : W.notSure) + '</p>';
+      if (f === 'cast_vote' && mine.vote) return '<p>' + W.youVoted + ' <b>' + (mine.vote === 'yes' ? W.yes : W.no) + '</b><br>' + te(mine.why) + '</p>';
+      if (f === 'vote_talk_vote' && (mine.v2 || mine.v0)) return '<p>' + W.youVoted + ' <b>' + te(mine.v2 || mine.v0) + '</b></p>';
+      if (f === 'new_evidence' && (mine.v2 || mine.v1 || mine.v0)) return '<p>' + W.youVoted + ' <b>' + te(mine.v2 || mine.v1 || mine.v0) + '</b></p>';
+      if (!moved) return '';   // the answer that still counts, next to "not counted"
+      if (f === 'split_money' && mine.split) return '<p>' + W.youVoted + '<br>' + q.choices.map(function (c, i) { return te(c) + ' <b>' + usd(mine.split[i]) + '</b>'; }).join('<br>') + '</p>';
+      if (f === 'best_argument' && ph === 0 && mine.line) return '<p>' + /^[^.!]+[.!]/.exec(W.saved)[0] + ' <b>' + esc(mine.line) + '</b></p>';
+      if (f === 'best_argument' && mine.pick) return (M.lines || []).map(function (l) { return l.id === mine.pick ? '<p>' + W.youVoted + ' <b>' + esc(ln(l)) + '</b></p>' : ''; }).join('');
+      return '';
+    }
+    if (ph >= DONE[f]) return look(q.why ? '💬' : '👀', W.look, (q.why ? '<div class="f5fact">' + te(q.why) + '</div>' : '') + own());
+    if (f === 'vote_talk_vote' && ph === 1) return shell('<div class="scard look f5talk" style="padding:18px"><h2 style="font-size:26px">' + W.talkNow + '</h2><span class="scd" id="scd">⏱ ' + Math.max(0, ctx.left() || 0) + '</span><div class="f5q">' + W.talkHow + '</div>' + (q.talk || []).map(function (t) { return '<div class="f5fact">' + te(t) + '</div>'; }).join('') + own() + '</div>');
+    if (late) return look('⏰', W.time, '<p>' + W.look + '</p>' + own());
+    var h = '<div class="scard"><span class="fmt f5f">' + te(ctx.label) + '</span>' + (st.deadline ? '<span class="scd" id="scd">⏱ ' + Math.max(0, ctx.left()) + '</span>' : ''), foot = '', ok = '';
+    var B = function (kind, i, text, sel) { return '<button class="f5b' + (sel ? ' sel' : '') + '" aria-pressed="' + !!sel + '" data-' + kind + '="' + i + '">' + (sel ? '✓ ' : '') + esc(text) + '</button>'; };
+    if (f === 'cast_vote') {
+      var R = M.role, v = d.vote || mine.vote, list = v === 'yes' ? R.yes : v === 'no' ? R.no : [], pk = d.vote ? d.pick : list.indexOf(mine.why);
+      h += '<div class="f5q">' + te(q.prompt) + '</div><div class="f5card"><div class="ic">' + esc(R.icon) + '</div><div><small>' + W.youAre + '</small><b>' + te(R.name) + '</b><span>' + te(R.who) + '</span></div></div>';
+      h += '<div class="f5h">' + W.voteAs + '</div><div class="f5two">' + B('vote', 'yes', W.yes, v === 'yes') + B('vote', 'no', W.no, v === 'no') + '</div>';
+      if (v) h += '<div class="f5h">' + (v === 'yes' ? W.whyYes : W.whyNo) + '</div><div class="f5list">' + list.map(function (t, i) { return B('why', i, tr(t), pk === i); }).join('') + '</div>';
+      h += '<button class="go" id="go"' + (v && pk >= 0 ? '' : ' disabled') + '>' + W.send + '</button>'; ok = mine.vote && v === mine.vote && list[pk] === mine.why ? W.saved : ''; foot = W.card + ' ' + W.anon;
+    } else if (f === 'vote_talk_vote' || f === 'new_evidence') {
+      var now = mine['v' + ph], old = f === 'vote_talk_vote' ? (ph === 2 ? mine.v0 : '') : ph === 2 ? (mine.v1 || mine.v0) : ph === 1 ? mine.v0 : '';
+      if (f === 'new_evidence' && ph) h += '<div style="height:10px"></div>' + q.facts.map(function (t, i) { return i < ph - 1 ? '' : '<div class="f5fact"><small>' + W.fact + ' ' + (i + 1) + '</small>' + te(t) + '</div>'; }).join('');
+      h += '<div class="f5q">' + te(q.prompt) + '</div>';
+      if (old) h += '<div class="f5h">' + (ph === 2 && f === 'new_evidence' ? W.lastVote : W.first) + ' ' + te(old) + '</div>';
+      h += '<div class="f5h">' + (ph === 0 ? W.tapOne : f === 'vote_talk_vote' ? W.again : W.keep) + '</div><div class="f5list">' + q.options.map(function (o, i) { return B('opt', i, tr(o), out ? out.pick === i : now === o && !unsure); }).join('') + '</div>';
+      ok = now ? W.saved : ''; foot = W.anon;
+    } else if (f === 'split_money') {
+      var A = d.a || mine.split || q.choices.map(function () { return 0; }), T = sum(A);
+      h += '<div class="f5q">' + te(q.prompt) + '</div>' + q.choices.map(function (c, i) {
+        return '<div class="f5m"><span class="nm">' + te(c) + '</span><button data-m="' + i + '" aria-label="' + W.minus + ' ' + te(c) + '"' + (A[i] <= 0 ? ' disabled' : '') + '>−</button><span class="am">' + usd(A[i]) + '</span><button data-p="' + i + '" aria-label="' + W.plus + ' ' + te(c) + '"' + (T >= 100 ? ' disabled' : '') + '>+</button></div>'; }).join('');
+      h += '<div class="f5tot"><b class="' + (T === 100 ? 'ok' : 'bad') + '" id="f5t">' + W.total + T.toFixed(2) + ' · ' + (T === 100 ? W.done : usd(100 - T) + W.left) + '</b><div class="f5meter"><i style="width:' + T + '%"></i></div><button class="go" id="go" style="margin-top:0"' + (T === 100 ? '' : ' disabled') + '>' + W.sendSplit + '</button></div>';
+      ok = mine.split && String(mine.split) === String(A) ? W.saved : ''; foot = W.anon;
+    } else if (ph === 0) {
+      var sd = d.side !== undefined ? d.side : q.sides.indexOf(mine.side), tx = d.line !== undefined ? d.line : (mine.line || '');
+      h += '<div class="f5q">' + te(q.prompt) + '</div>';
+      if (q.sides.length) h += '<div class="f5h">' + W.side + '</div><div class="f5two">' + q.sides.map(function (s, i) { return B('side', i, tr(s), sd === i); }).join('') + '</div>';
+      h += '<div class="f5h">' + W.write + '</div><label class="f5q" for="ta" style="display:block;margin-top:0"><span id="f5s">' + te(sd >= 0 && q.sides.length ? q.sides[sd] : q.sides.length ? '______' : '') + '</span> ' + te(q.starter) + ' …</label><textarea class="f5ta" id="ta" maxlength="' + q.max + '">' + esc(tx) + '</textarea><div class="f5note" id="f5c" style="text-align:right;margin-top:4px">' + tx.length + W.letters + q.max + '</div><button class="go" id="go">' + W.sendLine + '</button>';
+      ok = mine.line && tx === mine.line && (!q.sides.length || q.sides[sd] === mine.side) ? W.lineSaved : ''; foot = W.readFirst;
+    } else {
+      h += '<div class="f5q">' + W.best + '</div><div class="f5list">' + (M.lines || []).map(function (l) { return B('line', l.id, ln(l), out ? out.id === l.id : mine.pick === l.id && !unsure); }).join('') + '</div>' + (M.own ? '<div class="f5note">' + W.ownLine + '</div>' : '');
+      ok = mine.pick ? W.saved : ''; foot = W.anon;
+    }
+    var say = busy ? W.sending : unsure ? W.notSure : at(note, ctx) ? tr(note.text) : '';
+    h += '<div class="status ' + (busy ? '' : say ? 'bad' : ok ? 'ok' : '') + (moved ? ' f5moved' : '') + '" id="ss" role="status">' + esc(say || ok) + '</div><div class="f5note">' + foot + '</div></div>';
+    shell(h);
+    function each(sel, fn) { [].forEach.call(document.querySelectorAll(sel), function (b) { b.onclick = function () { fn(b.getAttribute(sel.slice(1, -1))); }; }); }
+    function put() { dPut(dk); ctx.again(); }
+    function send(a) {
+      tell = Date.now(); told = '';
+      a.ph = ph; lastN = a.n = Math.max(Date.now(), lastN + 1, (M.n || 0) + 1);
+      var x = { a: a, ctx: ctx, poll: ctx.poll, q: st.q, ph: ph, rev: st.rev, n: a.n, dk: dk, was: JSON.stringify(dGet(dk)), what: JSON.stringify([a.pick, a.vote, a.split, a.line, a.id]) };
+      if (!going) start(x);
+      else if (same(going, ctx) && going.what === x.what) delete wait[dk];   // a double tap, or back to the answer that is on its way
+      else wait[dk] = x;
+      var s = document.getElementById('ss'); if (s) { s.className = 'status'; s.textContent = W.sending; show(); }
+    }
+    each('[data-vote]', function (x) { d.vote = x; d.pick = mine.vote === x ? (x === 'yes' ? M.role.yes : M.role.no).indexOf(mine.why) : -1; put(); });
+    each('[data-why]', function (x) { d.vote = v; d.pick = Number(x); put(); });
+    each('[data-opt]', function (x) { send({ pick: Number(x) }); ctx.again(); });
+    each('[data-line]', function (x) { send({ id: x }); ctx.again(); });
+    each('[data-m]', function (x) { d.a = A.slice(); d.a[x] = Math.max(0, d.a[x] - 10); put(); });
+    each('[data-p]', function (x) { d.a = A.slice(); if (sum(d.a) < 100) d.a[x] += 10; put(); });
+    each('[data-side]', function (x) { d.side = Number(x); d.line = document.getElementById('ta').value; put(); });
+    var ta = document.getElementById('ta'), go = document.getElementById('go');
+    if (ta) ta.oninput = function () { d.line = ta.value; dPut(dk); if (ok && ta.value !== mine.line) { var s = document.getElementById('ss'); if (s && s.textContent === W.lineSaved) s.textContent = ''; } document.getElementById('f5c').textContent = ta.value.length + W.letters + q.max; };
+    if (go) go.onclick = function () {
+      if (f === 'cast_vote') send({ vote: v, pick: pk });
+      else if (f === 'split_money') send({ split: A });
+      else {
+        // the same check as on the server; a beginning typed twice is taken away
+        var sided = q.sides.length, w5 = WRITE5(ta.value, q, sided ? q.sides[sd] || '' : '', function (s) { return ES.hasOwnProperty(s) ? ES[s] : s; });
+        if (w5.line !== ta.value) { ta.value = w5.line; ta.oninput(); }
+        if (w5.no && (!sided || sd >= 0)) { d.line = ta.value; dPut(dk); note = { poll: ctx.poll, q: st.q, ph: ph, rev: st.rev, text: w5.no === 'stuck' ? STUCK : 'Finish the sentence first.' }; tell = Date.now(); told = ''; return ctx.again(); }
+        send({ pick: sd, line: ta.value, es: lang === 'es' });
+      }
+    };
+  };
+
+  // ======================= BOARD =======================
+  function inn(n) { return n + ' ' + (n === 1 ? W.voteIn : W.votesIn); }
+  var STEPS = ['', 'f5tight', 'f5tight f5duo', 'f5tight f5tight2', 'f5tight f5tight2 f5duo', 'f5tight f5tight2 f5duo f5tight3', 'f5tight f5tight2 f5duo f5tight3 f5tight4'];
+  function fitYN(el) {   // fix16: the number of a Yes/No bar is always whole: inside its part, else beside the bar, else under it
+    [].forEach.call(el.querySelectorAll('.f5yn'), function (y) {
+      var bar = y.querySelector('.f5bar'), out = function () {
+        [].forEach.call(bar.querySelectorAll('.f5y,.f5n'), function (s) { if (!s.textContent || s.scrollWidth <= s.clientWidth) return;
+          var b = document.createElement('b'); b.className = s.className + 'o'; b.textContent = s.textContent; s._t = s.textContent; s.textContent = ''; y.insertBefore(b, s.className === 'f5y' ? bar : null); }); };
+      y.classList.remove('f5under'); [].forEach.call(y.querySelectorAll('b'), function (b) { b.remove(); }); [].forEach.call(bar.children, function (s) { if (s._t) { s.textContent = s._t; s._t = ''; } });
+      out(); if (!y.querySelector('b')) return; out();
+      if (bar.clientWidth < y.clientWidth * .45) y.classList.add('f5under');
+    });
+  }
+  function fitB(el) {   // the first step at which nothing is cut
+    for (var i = 0; i < STEPS.length; i++) {
+      el.classList.remove('f5tight', 'f5duo', 'f5tight2', 'f5tight3', 'f5tight4'); STEPS[i].split(' ').forEach(function (c) { if (c) el.classList.add(c); }); fitYN(el);
+      if (![el.querySelector('.f5bd'), el, el.parentNode].some(function (x) { return x && x.scrollHeight > x.clientHeight + (x === el.parentNode ? 1 : 0); })) return;
+    }
+  }
+  F.board = function (el, q, S, label) {
+    if (S.five && S.five.ok >= 2) ['err', 'te'].forEach(function (id) { var e = document.getElementById(id); if (e && e.textContent === 'Approve at least 2 lines first.') e.textContent = ''; });
+    var X = S.five, sig = JSON.stringify([lang, q.prompt, S.total, X]); live.board = function () { F.board(el, q, S, label); }; if (!X || (el._f5 === sig && el.firstChild)) return; el._f5 = sig;
+    var f = X.format, ph = X.phase, h = pic(X.look) + '<div class="f5lgr"><span class="fmt f5f">' + te(label) + '</span>' + LB() + '</div><h1 class="qtext">' + te(q.prompt) + '</h1><div class="f5bd">';
+    var src = function (s) { return s ? '<div class="f5src">' + W.source + te(s) + '</div>' : ''; };
+    var end = function (e) { return e ? '<div class="f5end"><div class="f5big">' + te(e.text) + '</div>' + src(e.source) + '</div>' : ''; };
+    var wait = function () { return '<div class="f5big">' + inn(S.total) + '</div><div class="f5sm">' + W.hidden + '</div>'; };
+    var yn = function (y, n) { var t = y + n; return '<div class="f5yn"><div class="f5bar">' + (t ? (y ? '<span class="f5y" style="width:' + y / t * 100 + '%">' + W.yes + ' ' + num(y) + '</span>' : '') + (n ? '<span class="f5n" style="width:' + n / t * 100 + '%">' + W.no + ' ' + num(n) + '</span>' : '') : '<span style="padding:0 10px">' + W.nobody + '</span>') + '</div></div>'; };
+    var opts = function () { return '<div class="f5list" style="margin:0">' + q.options.map(function (o) { return '<div class="ans"><span class="atext">' + te(o) + '</span></div>'; }).join('') + '</div>'; };
+    var bar = function (w, cls, text) { var inn = w >= 45; return '<div class="f5bar"><span class="' + cls + ' f5pad" style="width:' + Math.max(w, 0) + '%' + (inn ? '' : ';padding:0') + '">' + (inn ? text : '') + '</span>' + (inn ? '' : '<span class="f5pad">' + text + '</span>') + '</div>'; };
+    if (f === 'cast_vote') {
+      if (ph === 0) h += '<div class="f5list" style="margin:0">' + q.roles.map(function (r) { return '<div class="ans"><span class="f5big">' + esc(r.icon) + '</span><span class="atext">' + te(r.name) + '</span></div>'; }).join('') + '</div>' + wait();
+      else {
+        if (ph === 3) h += '<div class="f5end"><div class="f5sm">' + W.talk + '</div><div class="f5big">' + te(X.why) + '</div></div>';
+        if (ph >= 2) h += '<div><div class="f5h">' + W.realVote + '</div><div class="f5big">' + te(X.real.text) + '</div>' + yn(X.real.yes, X.real.no) + src(X.real.source) + '</div>';
+        h += '<div class="f5h" style="margin:0">' + W.classVote + '</div>' + X.roles.map(function (r) { return '<div class="f5row"><span>' + esc(r.icon + ' ' + tr(r.name)) + '</span>' + yn(r.yes, r.no) + '</div>'; }).join('');
+      }
+    } else if (f === 'vote_talk_vote') {
+      if (ph === 1) h += '<div class="f5big">💬 ' + W.talkNow + '</div>' + X.talk.map(function (t) { return '<div class="f5fact">' + te(t) + '</div>'; }).join('') + wait();
+      else if (ph < 3) h += opts() + '<div class="f5sm">' + (ph ? W.after : W.before) + '</div>' + wait();
+      else {
+        var tb = sum(X.before), ta = sum(X.after), pB = pcts(X.before), pA = pcts(X.after);
+        var pb = function (n, t, c) { return t ? bar(n, c, n + '%') : bar(0, c, W.nobody); };
+        if (!tb && !ta) h += '<div class="f5big">' + W.noVote + '</div>' + opts() + end(X.end);
+        else h += (X.both ? '<div class="f5big">' + X.changed + W.of + X.both + W.changed + '</div>' : '') + '<div class="f5pair">' + q.options.map(function (o, i) {
+          return '<div><div class="f5big">' + te(o) + '</div><div class="f5row" style="grid-template-columns:7em minmax(0,1fr)"><span>' + W.before + '</span>' + pb(pB[i], tb, 'f5n') + '<span>' + W.after + '</span>' + pb(pA[i], ta, 'f5y') + '</div></div>'; }).join('') + '</div>' + end(X.end);
+      }
+    } else if (f === 'new_evidence') {
+      if (ph === 3) h += '<div class="f5cols">';
+      X.facts.forEach(function (x, i) { if (i === ph - 1 || ph === 3) h += '<div class="f5fact"><small>' + W.fact + ' ' + (i + 1) + '</small>' + te(x.text) + src(x.source) + '</div>'; });
+      if (ph === 3) h += '</div>';
+      if (ph === 0) h += opts();
+      else if (!X.rounds.some(sum)) h += opts() + (ph === 3 ? '<div class="f5big">' + W.noVote + '</div>' : '');
+      else {
+        var top3 = ''; if (ph === 3) { var a = X.moves[0], b = X.moves[1]; top3 = '<div class="f5end"><div class="f5big">' + (a + b === 0 ? W.mostNone : a > b ? W.mostF1 : b > a ? W.mostF2 : W.mostSame) + '</div><div class="f5sm">' + W.chg + W.and + a + W.and2 + b + '</div></div>'; }
+        var P = X.rounds.map(function (r) { var t = sum(r); return t ? pcts(r) : r.map(function () { return null; }); }), hd = [W.start, W.f1, W.f2], gx = function (k) { return 100 + k * 140; };
+        var draw = function (low) { var base = low ? 100 : 180, gy = function (v) { return base - v * (low ? .8 : 1.6); };   // low = the flat chart of the last step, same numbers
+        var s = '<svg class="f5svg' + (low ? ' f5low' : '') + '" viewBox="-28 0 468 ' + (base + 42) + '" role="img" aria-label="' + W.classVote + '">';
+        [0, 50, 100].forEach(function (v) { s += '<line x1="40" x2="440" y1="' + gy(v) + '" y2="' + gy(v) + '" style="stroke:var(--f5-rule)"/><text x="34" y="' + (gy(v) + 7) + '" style="fill:var(--f5-soft)" font-size="22" text-anchor="end">' + v + '%</text>'; });
+        hd.forEach(function (t, k) { s += '<text x="' + gx(k) + '" y="' + (base + 35) + '" style="fill:var(--f5-ink)" font-size="22" font-weight="800" text-anchor="middle">' + t + '</text>'; });
+        q.options.forEach(function (o, i) {
+          var dx = (i - (q.options.length - 1) / 2) * 30, pt = P.map(function (r, k) { return r[i] === null ? '' : (gx(k) + dx) + ',' + gy(r[i]); }).filter(String);
+          s += '<polyline points="' + pt.join(' ') + '" fill="none" style="stroke:' + COL[i] + '" stroke-width="5" stroke-linejoin="round"/>';
+          P.forEach(function (r, k) { if (r[i] !== null) s += '<circle cx="' + (gx(k) + dx) + '" cy="' + gy(r[i]) + '" r="14" style="fill:' + COL[i] + ';stroke:var(--f5-onbar)" stroke-width="2"/><text x="' + (gx(k) + dx) + '" y="' + (gy(r[i]) + 8) + '" font-size="22" font-weight="900" text-anchor="middle" style="fill:var(--f5-onbar)">' + 'ABCD'[i] + '</text>'; });
+        });
+        return s + '</svg>'; };
+        h += '<div class="f5cols f5ev">' + draw(0) + draw(1) + '<div class="f5side" style="gap:12px">' + top3 + '<table class="f5vals"><tr><th></th>' + P.map(function (r, k) { return '<th>' + hd[k] + '</th>'; }).join('') + '</tr>' + q.options.map(function (o, i) { return '<tr><td><span style="color:' + COL[i] + '">' + 'ABCD'[i] + '</span> ' + te(o) + '</td>' + P.map(function (r) { return '<td>' + (r[i] === null ? '–' : r[i] + '%') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div></div>';
+      }
+      if (ph < 3) h += '<div class="f5big">' + inn(S.total) + '</div>';
+    } else if (f === 'split_money') {
+      if (ph === 0) h += '<div class="f5list" style="margin:0">' + q.choices.map(function (o) { return '<div class="ans"><span class="atext">' + te(o) + '</span></div>'; }).join('') + '</div>' + wait();
+      else {
+        var top = Math.max.apply(null, X.avg.concat(X.real.amounts, [1])), no = S.total === 0;
+        h += (no ? '<div class="f5big">' + W.noPlan + '</div>' : '') + '<div class="f5key">' + (no ? '' : '<span><i class="f5y"></i>' + W.yourClass + '</span>') + '<span><i class="f5n"></i>' + te(X.real.label) + '</span></div>' + q.choices.map(function (o, i) {
+          return '<div class="f5row"><span>' + te(o) + '</span><div style="display:grid;gap:4px">' + (no ? '' : bar(X.avg[i] / top * 100, 'f5y', usd(X.avg[i]))) + bar(X.real.amounts[i] / top * 100, 'f5n', usd(X.real.amounts[i])) + '</div></div>'; }).join('') + (X.real.madeUp ? '<div class="f5sm">' + W.madeUp + '</div>' : src(X.real.source));
+      }
+    } else {
+      if (ph === 0) h += '<div class="f5fact">' + (q.sides || []).map(te).join(' / ') + ' ' + te(q.starter) + ' …</div><div class="f5big">' + X.waiting + (X.waiting === 1 ? W.oneWaiting : W.waiting) + '</div><div class="f5big">' + X.ok + (X.ok === 1 ? W.oneOk : W.okLines) + '</div>';
+      else {
+        var mx = Math.max.apply(null, X.lines.map(function (l) { return l.n || 0; }).concat([1])), nv = ph === 2 && !sum(X.lines.map(function (l) { return l.n || 0; }));
+        h += (nv ? '<div class="f5big">' + W.noVote + '</div>' : '') + '<div class="f5list" style="margin:0">' + X.lines.map(function (l, i) { return '<div class="ans' + (ph === 2 && l.n === mx ? ' correct' : '') + '"><span class="letter">' + 'ABCD'[i] + '</span><span class="atext">' + esc(ln(l)) + '</span>' + (ph === 2 && !nv ? '<span class="acount">' + l.n + '<small>' + (l.n === 1 ? W.voteWord : W.votesWord) + '</small></span>' : '') + '</div>'; }).join('') + '</div>' + (ph === 1 ? wait() : end(X.end));
+      }
+    }
+    el.classList.add('f5t', 'f5onboard'); el.setAttribute('data-f5theme', theme(X.look)); el.setAttribute('lang', lang); el.innerHTML = h + '</div>'; tap(el.querySelector('.f5lg'));
+    fitB(el);
+    if (window.ResizeObserver) { if (!el._ro) el._ro = new ResizeObserver(function () { fitB(el); }); el._ro.unobserve(el); el._ro.observe(el); }   // fix17: observed anew at each drawing, so a board drawn while hidden is always fitted when shown   // full screen on or off: fit again
+  };
+
+  // ======================= DOC'S CHECK PAGE (phone, never on the wall) =======================
+  // io: get() -> Promise(lines), act(action, arg) -> Promise
+  F.check = function (el, io) {
+    var sig = '', err = '', errAt = '';   // errAt: the line whose button was tapped; the sentence stands there
+    function draw(d) {
+      var s = JSON.stringify([d, err]); if (s === sig) return; sig = s;
+      var n = d.lines.filter(function (l) { return l.ok; }).length, say = err ? '<div class="status bad" role="status" style="margin:0 0 10px">' + esc(err) + '</div>' : '';
+      el.innerHTML = '<div class="stu"><div class="f5t"><h2 style="color:var(--gold);margin:0 0 6px">' + W.checkTitle + '</h2><div class="f5note" style="margin:0 0 12px">🔒 ' + W.checkWarn + '</div>' + (d.none ? '<p>' + W.noLines + '</p>' : '<div class="f5h">' + n + W.checkOf + '</div>' + (d.lines.some(function (l) { return l.id === errAt; }) ? '' : say) +
+        (d.lines.length ? '' : '<p>' + W.none + '</p>') + d.lines.map(function (l, i) { return '<div class="f5chk' + (l.ok ? ' ok' : '') + '"><small>' + esc(l.name) + (l.ok ? ' · ' + W.approved : '') + '</small><p>' + esc(ln(l)) + '</p>' + (l.id === errAt ? say : '') + '<button class="f5b' + (l.ok ? '' : ' sel') + '" style="text-align:center"' + (d.phase > 0 && !l.ok ? ' disabled' : '') + ' data-k="' + i + '">' + (l.ok ? W.takeBack : W.approve) + '</button></div>'; }).join('')) + '</div></div>';
+      [].forEach.call(el.querySelectorAll('[data-k]'), function (b) { b.onclick = function () {
+        var l = d.lines[Number(b.getAttribute('data-k'))]; b.disabled = true; err = ''; errAt = l.id;
+        io.act(l.ok ? 'takeBack' : 'approve', { id: l.id, text: l.text }).catch(function (e) { err = String(e && e.message || e).replace(/^.*Error:\s*/, ''); }).then(function () { sig = ''; load(); }); }; });
+    }
+    function load() { return io.get().then(draw).catch(function (e) { err = String(e && e.message || e); }); }
+    load(); return load;
+  };
+  return F;
+})();
+</script>
+
+<script>
+/*T0*/ var T = { top: 'Try-out. The 11 classmates are a pretend class.', phone: 'My phone', board: 'Class board', check: "Doc's check", step: 'Teacher: next step', next: 'Go to poll ', first: 'Go back to poll 1', redo: 'Start again', you: 'You' };
+var LINES = [[0, 'the owner knows the people who shop there.'], [1, 'they have low prices.'], [0, 'the money stays in the town.'], [1, 'they give jobs to many people.'], [0, 'they sell things you can not find in other places.'], [1, 'you can buy everything in one place.'], [0, 'idk lol'], [1, 'they are open late at night.'], [0, 'you can talk to the boss.'], [1, 'they have more sizes and colors.'], [0, 'my friend Sam is cool.']];
+/*T1*/
+/* ----- a small copy of the Google parts, only inside this page ----- */
+var DB = { p: {}, s: {}, cur: 'try-a', view: 'phone' };
+try { DB = JSON.parse(sessionStorage.getItem('tryout5') || 'null') || DB; } catch (e) {}
+function keep() { try { sessionStorage.setItem('tryout5', JSON.stringify(DB)); } catch (e) {} }
+var PropertiesService = { getScriptProperties: function () { return { getProperty: function (k) { return DB.p.hasOwnProperty(k) ? DB.p[k] : null; }, setProperty: function (k, v) { DB.p[k] = v; keep(); } }; } };
+var CacheService = { getScriptCache: function () { return { get: function () { return null; }, put: function () {}, remove: function () {} }; } };
+var LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
+var Utilities = { DigestAlgorithm: { SHA_256: 1 }, getUuid: function () { return String(Math.random()); }, computeDigest: function (a, s) { var o = [], k, i, h; for (k = 0; k < 8; k++) { h = 2166136261 ^ (k * 16777619); for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); o.push((h >>> 13) & 255); } return o; } };
+function getTab_(name, head) {
+  var t = DB.s[name] || (DB.s[name] = [head]);
+  return { getLastRow: function () { return t.length; }, getDataRange: function () { return { getValues: function () { return t.map(function (r) { return r.slice(); }); } }; }, appendRow: function (r) { t.push(JSON.parse(JSON.stringify(r))); keep(); },
+    getRange: function (r, c) { return { setValues: function (v) { v.forEach(function (row, i) { row.forEach(function (x, j) { t[r - 1 + i][c - 1 + j] = JSON.parse(JSON.stringify(x)); }); }); keep(); }, setValue: function (x) { t[r - 1][c - 1] = x; keep(); } }; },
+    deleteRows: function (r, n) { t.splice(r - 1, n); keep(); } };
+}
+function rosterTab_() { return getTab_('Roster', ['Device', 'Name', 'First']); }
+function requireKey_() {}   // the try-out has no key
+var FORMAT_LABELS = {}, QUIZ_FORMATS = {};
+var POLLS = {"try-a": {"title": "Try-out · Be the Person", "questions": [{"format": "cast_vote", "prompt": "It is November 1993. The U.S. House votes on NAFTA, a trade deal with Mexico and Canada. Vote as the person on your card.", "roles": [{"name": "Factory worker", "icon": "🏭", "who": "You make car parts in a U.S. factory.", "yes": ["My factory could sell more parts in Mexico.", "More trade could keep my factory busy."], "no": ["My factory could move to Mexico.", "My pay could go down."]}, {"name": "Corn farmer", "icon": "🌽", "who": "You grow corn on a U.S. farm.", "yes": ["I could sell more corn in Mexico.", "More buyers could mean a better price."], "no": ["Crops from other countries could push my price down.", "Big farms could win and small farms could lose."]}, {"name": "Store owner", "icon": "🛒", "who": "You own a small clothing store.", "yes": ["I could buy clothes for less.", "I could sell more kinds of clothes."], "no": ["My shoppers could lose their jobs.", "Big stores could get better deals than I can."]}, {"name": "Truck driver", "icon": "🚚", "who": "You drive a truck near the border.", "yes": ["More trade could mean more loads for me.", "I could get longer trips and more pay."], "no": ["Other drivers could take my loads.", "The border roads could get too full."]}], "real": {"text": "The House said yes to NAFTA.", "yes": 234, "no": 200, "source": "Clerk of the U.S. House, Roll Call 575, H.R. 3450 (Nov. 17, 1993)"}, "why": "Which person had the hardest choice? Tell your partner why."}]}, "try-b": {"title": "Try-out · Vote, Talk, Vote", "questions": [{"format": "vote_talk_vote", "prompt": "A payday loan is a small loan until your next payday. In 2018, Colorado voters were asked: Should there be a limit of 36% interest a year? How would you vote?", "options": ["Yes, set the limit", "No, do not set the limit"], "talk": ["A reason for yes: People who borrow would pay less.", "A reason for no: Some lenders could stop giving small loans."], "end": {"text": "Colorado voters said yes in 2018. About 77 of every 100 votes were yes.", "source": "Ballotpedia, Colorado Proposition 111 (2018): Yes 77.25%"}}]}, "try-c": {"title": "Try-out · New Fact, New Vote?", "questions": [{"format": "new_evidence", "prompt": "The minimum wage is the lowest pay a boss may give. Who should set it?", "options": ["The U.S. government", "Each state", "Each city"], "facts": [{"text": "The U.S. minimum wage is $7.25 an hour. Colorado's is $15.71 (2027).", "source": "Colorado Dept. of Labor and Employment, 2027 minimum wage"}, {"text": "Denver has its own minimum wage: $19.84 an hour (2027).", "source": "City of Denver Auditor's Office, Dec 30, 2026"}]}]}, "try-d": {"title": "Try-out · Split $100", "questions": [{"format": "split_money", "place": "Made-up school: Sunny Hill", "prompt": "You run Sunny Hill, a made-up school. You have $100. Where should the money go?", "choices": ["Teachers and staff", "Building and heat", "Books and computers", "School buses", "Clubs and sports"], "real": {"label": "Sunny Hill (made up)", "amounts": [60, 15, 10, 10, 5], "madeUp": true, "source": ""}}]}, "try-e": {"title": "Try-out · Best Reason", "questions": [{"format": "best_argument", "prompt": "Which stores are better for a town: small stores or big stores? Pick a side and finish the sentence.", "sides": ["Small stores", "Big stores"], "starter": "are better for a town because", "end": {"text": "In August 2025, 95% of U.S. adults had a good view of small business. For big business it was 37%.", "source": "Gallup, August 2025 (news.gallup.com)"}}]}};
+function getStudentState(pollId) {
+  var poll = POLLS[pollId]; if (!poll) throw new Error('Unknown poll');
+  var st = getState_(pollId);
+  var q = normQ_(poll.questions[st.q]);
+  if (isFive_(q.format)) return student5_(poll, st, q);
+  return {
+    q: st.q, total: poll.questions.length, revealed: !!st.revealed, showWinner: !!st.showWinner, deadline: st.deadline || null, now: Date.now(),
+    question: { format: q.format, prompt: q.prompt, headline: q.headline || '', options: q.options, min: q.min, max: q.max, unit: q.unit || '' }
+  };
+}
+function whoAmI(token, pollId) {
+  token = checkToken_(token);
+  var st = getStudentState(pollId);
+  var roster = rosterMap_();
+  return more5_(token, pollId, { name: roster.hasOwnProperty(token) ? roster[token] : null, st: st, myVote: myVote_(pollId, token, st.q) });
+}
+function submitVote(token, pollId, qIndex, answer) {
+  token = checkToken_(token);
+  var poll = POLLS[pollId]; if (!poll) throw new Error('Unknown poll');
+  var roster = rosterMap_();
+  if (!roster.hasOwnProperty(token)) throw new Error('Type your name first.');
+  var st = getState_(pollId);
+  if (Number(qIndex) !== st.q) throw new Error('That question is closed. Look at the board!');
+  if (st.revealed) throw new Error('Answers are revealed. Look at the board!');
+  if (st.deadline && Date.now() > st.deadline) throw new Error("Time's up! Look at the board.");   // timer lock (server clock)
+  var q = normQ_(poll.questions[st.q]);
+  if (isFive_(q.format)) return submit5_(token, pollId, qIndex, answer, roster[token]);
+  var shown, correct = '';
+  if (q.format === 'closest_guess') {
+    var n = Number(String(answer).replace(/[, ]/g, ''));
+    if (!isFinite(n)) throw new Error('Please type a number.');
+    shown = n; correct = 'off by ' + Math.abs(n - q.answer);
+  } else {
+    var i = Number(answer);
+    if (!(i >= 0 && i < q.options.length)) throw new Error('Pick one of the choices.');
+    shown = q.options[i];
+    if (q.answer !== null && q.answer !== undefined) correct = (i === q.answer);
+  }
+  var anon = q.format === 'what_would_you_do';
+  var key = anon ? 'anon-' + hash_(token) : token;
+  var name = anon ? '' : (roster[token] || 'Student');   // anonymous formats store no name
+  var secs = Math.round((Date.now() - st.openedAt) / 100) / 10;
+  var row = [new Date(), key, name, st.q + 1, shown, correct, secs];
+  withLock_(function () {
+    var sh = pollTab_(pollId);
+    var vals = sh.getDataRange().getValues();
+    for (var r = 1; r < vals.length; r++) {
+      if (String(vals[r][1]) === key && Number(vals[r][3]) === st.q + 1) { sh.getRange(r + 1, 1, 1, 7).setValues([row]); return; }
+    }
+    sh.appendRow(row);
+  });
+  return { ok: true, answer: shown };
+}
+function getBoardState(key, pollId) {
+  requireKey_(key);
+  var poll = POLLS[pollId]; if (!poll) throw new Error('Unknown poll');
+  var st = getState_(pollId);
+  var q = normQ_(poll.questions[st.q]);
+  var rows = readRows_(pollId);
+  if (isFive_(q.format)) return board5_(pollId, poll, st, q, rows);
+  var cur = rows.filter(function (r) { return r.q === st.q; });
+  var out = { state: st, now: Date.now(), total: cur.length, counts: [], guesses: [], closest: null, winners: null };
+  if (q.format === 'closest_guess') {
+    out.guesses = cur.map(function (r) { return Number(r.answer); }).filter(isFinite);
+    if (st.revealed) { var roster = rosterMap_(), w = closestRow_(eligible_(cur, roster), q.answer); if (w) out.closest = { name: displayName_(roster[w.dev]), guess: Number(w.answer) }; }
+  } else {
+    out.counts = q.options.map(function (opt) { return cur.filter(function (r) { return String(r.answer) === String(opt); }).length; });
+  }
+  if (st.showWinner) out.winners = computeWinners_(pollId, poll, st, rows);
+  return out;
+}
+function teacherAction(key, pollId, action, arg) {
+  requireKey_(key);
+  var poll = POLLS[pollId]; if (!poll) throw new Error('Unknown poll');
+  withLock_(function () {
+    var st = getState_(pollId), n = poll.questions.length;
+    var fresh = function (qi) { st.q = qi; st.revealed = false; st.zoom = 0; st.showWinner = false; st.openedAt = Date.now(); st.deadline = null; };
+    if (action === 'next' && st.q < n - 1) fresh(st.q + 1);
+    else if (action === 'prev' && st.q > 0) fresh(st.q - 1);
+    else if (action === 'reveal') { st.revealed = true; st.zoom = 3; if (st.revealedUpTo < st.q) st.revealedUpTo = st.q; }
+    else if (action === 'zoom') st.zoom = Math.min(3, (st.zoom || 0) + 1);
+    else if (action === 'winner') st.showWinner = true;
+    else if (action === 'hideWinner') st.showWinner = false;
+    else if (action === 'restart') fresh(0);
+    else if (action === 'timer' && !st.revealed) { var secs = [20, 30, 60].indexOf(Number(arg)) >= 0 ? Number(arg) : 30; st.deadline = Date.now() + secs * 1000; }   // votes lock at the deadline
+    else if (action === 'resetTimer') st.deadline = null;
+    else if (action === 'nextClass') {   // keep this class's answers (Archive tab), then start fresh for the next class
+      var src = pollTab_(pollId), last = src.getLastRow();
+      if (last > 1) {
+        var label = String(arg || '').replace(/[^\p{L}\p{N} .#'\-]/gu, '').trim().slice(0, 30) || 'Class';
+        var stamp = new Date(), data = src.getDataRange().getValues().slice(1);
+        var out = data.map(function (r) { return [stamp, pollId, label].concat(r.slice(0, 7)); });
+        var ar = archiveTab_();
+        ar.getRange(ar.getLastRow() + 1, 1, out.length, 10).setValues(out);
+        src.deleteRows(2, last - 1);
+      }
+      fresh(0); st.revealedUpTo = -1;
+    }
+    else if (action === 'reset') {
+      var sh = pollTab_(pollId);
+      if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+      fresh(0); st.revealedUpTo = -1;
+    }
+    after5_(pollId, poll, st, action, arg);
+    putState_(pollId, st);
+  });
+  return getBoardState(key, pollId);
+}
+function normQ_(raw) {
+  var q = {}; for (var k in raw) q[k] = raw[k];
+  q.format = String(q.format || '').toLowerCase();
+  q.prompt = q.prompt || q.question || '';
+  if (q.format === 'real_or_fake') q.options = ['Real', 'Fake'];
+  if (q.format === 'two_truths' && !q.options && q.statements) q.options = q.statements;
+  q.options = q.options || [];
+  if (q.format === 'closest_guess') {
+    q.answer = Number(q.answer);
+    if (q.min === undefined) q.min = 0;
+    if (q.max === undefined) q.max = Math.max(10, q.answer * 2);
+  } else if (q.format === 'what_would_you_do') {
+    q.answer = null;
+  } else {
+    q.answer = answerIndex_(q.answer, q.options);
+  }
+  q.reveal = q.reveal || '';
+  return q;
+}
+function answerIndex_(a, options) {
+  if (typeof a === 'number') return a;
+  var s = String(a === undefined ? '' : a).trim();
+  for (var i = 0; i < options.length; i++) if (String(options[i]).trim().toLowerCase() === s.toLowerCase()) return i;
+  if (/^[A-Fa-f]$/.test(s)) return s.toUpperCase().charCodeAt(0) - 65;
+  if (/^\d+$/.test(s)) return Number(s);
+  return null;
+}
+function readRows_(pollId) {
+  var vals = pollTab_(pollId).getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < vals.length; i++) {
+    var v = vals[i]; if (!v[1]) continue;
+    out.push({ time: new Date(v[0]).getTime(), dev: String(v[1]), name: String(v[2]), q: Number(v[3]) - 1, answer: v[4], correct: v[5], secs: v[6] });
+  }
+  return out;
+}
+function myVote_(pollId, token, qi) {
+  try {
+    var rows = readRows_(pollId), q = normQ_(POLLS[pollId].questions[qi]);
+    var key = q.format === 'what_would_you_do' ? 'anon-' + hash_(token) : token;
+    for (var i = 0; i < rows.length; i++) if (rows[i].dev === key && rows[i].q === qi) return String(rows[i].answer);
+  } catch (e) {}
+  return null;
+}
+function getState_(pollId) {
+  var raw = PropertiesService.getScriptProperties().getProperty('STATE_' + pollId);
+  var st = raw ? JSON.parse(raw) : null;
+  if (!st) { st = { q: 0, revealed: false, zoom: 0, showWinner: false, openedAt: Date.now(), revealedUpTo: -1 }; putState_(pollId, st); }
+  var n = POLLS[pollId].questions.length;
+  if (st.q >= n) st.q = n - 1;
+  return st;
+}
+function putState_(pollId, st) { PropertiesService.getScriptProperties().setProperty('STATE_' + pollId, JSON.stringify(st)); }
+function pollTab_(pollId) { return getTab_(pollId, ['Timestamp', 'Device', 'Name', 'Question #', 'Answer', 'Correct', 'Seconds']); }
+function rosterMap_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('ROSTER');
+  if (hit) return JSON.parse(hit);
+  var map = {}, vals = rosterTab_().getDataRange().getValues();
+  for (var i = 1; i < vals.length; i++) if (vals[i][0]) map[String(vals[i][0])] = String(vals[i][1] || '').trim();
+  var json = JSON.stringify(map); if (json.length < 90000) cache.put('ROSTER', json, 30);
+  return map;
+}
+function checkToken_(t) { t = String(t || ''); if (!/^[a-z0-9]{12,40}$/i.test(t)) throw new Error('Please reload the page.'); return t; }
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function hash_(s) {
+  var props = PropertiesService.getScriptProperties(), salt = props.getProperty('SALT');
+  if (!salt) { salt = Utilities.getUuid(); props.setProperty('SALT', salt); }
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + s);
+  return d.slice(0, 6).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function displayName_(n) {
+  n = String(n || '').replace(/\s+/g, ' ').trim();
+  if (!n) return '';
+  var w = n.split(' ');
+  if (w.length === 1) return w[0];
+  return w[0] + ' ' + w[w.length - 1].charAt(0).toUpperCase() + '.';
+}
+function closestRow_(rows, answer) {
+  var best = null;
+  rows.forEach(function (r) {
+    var g = Number(r.answer); if (!isFinite(g)) return;
+    var d = Math.abs(g - answer);
+    if (!best || d < best.d || (d === best.d && r.time < best.r.time)) best = { d: d, r: r };
+  });
+  return best ? best.r : null;
+}
+function eligible_(rows, roster) { return rows.filter(function (r) { return roster[r.dev]; }); }
+function computeWinners_(pollId, poll, st, rows) {
+  var qs = poll.questions.map(normQ_), roster = rosterMap_();
+  var quizIdx = []; qs.forEach(function (q, i) { if (QUIZ_FORMATS[q.format]) quizIdx.push(i); });
+  var scores = {};
+  var add = function (r) {
+    var s = scores[r.dev] || (scores[r.dev] = { name: roster[r.dev], pts: 0, secs: 0 });
+    s.pts++; s.secs += Number(r.secs) || 0;
+  };
+  var upTo = Math.max(st.revealed ? st.q : st.q - 1, st.revealedUpTo === undefined ? -1 : st.revealedUpTo);
+  quizIdx.forEach(function (qi) {
+    if (qi > upTo) return;
+    var these = eligible_(rows.filter(function (r) { return r.q === qi; }), roster);
+    if (qs[qi].format === 'closest_guess') { var w = closestRow_(these, qs[qi].answer); if (w) add(w); }
+    else these.forEach(function (r) { if (r.correct === true || String(r.correct).toUpperCase() === 'TRUE') add(r); });
+  });
+  var list = Object.keys(scores).map(function (k) { return scores[k]; });
+  list.sort(function (a, b) { return b.pts - a.pts || a.secs - b.secs; });
+  var top = quizIdx.length >= 5 ? 3 : 1;
+  return list.slice(0, top).map(function (s) { return { name: displayName_(s.name), pts: s.pts }; });
+}
+// ============================ FIVE NEW KINDS OF POLL (Dec 31, 2026) ============================
+// Put this in its own script file next to Code.gs. Old polls never enter this code.
+// cast_vote | vote_talk_vote | new_evidence | split_money | best_argument
+// Each question has steps (st.phase). One row per student and question in the same Sheet tab; Answer = JSON.
+var FIVE_LAST = { cast_vote: 3, vote_talk_vote: 3, new_evidence: 3, split_money: 1, best_argument: 2 };   // last step
+var FIVE_DONE = { cast_vote: 1, vote_talk_vote: 3, new_evidence: 3, split_money: 1, best_argument: 2 };   // from this step on voting is closed
+var FIVE_LABELS = { cast_vote: 'Be the Person', vote_talk_vote: 'Vote, Talk, Vote', new_evidence: 'New Fact, New Vote?', split_money: 'Split $100', best_argument: 'Best Reason' };
+var FIVE_MSG = {
+  moved: 'Doc moved on. Your last answer was not counted. Look at the new step.', talk: 'Talk time. The next vote opens soon.', pick: 'Pick one of the choices.',
+  hundred: 'The total must be 100.', steps: 'Use steps of 10.',
+  line: 'Finish the sentence first.', stuck: 'You started the sentence — finish the thought after the starter.', side: 'Pick a side first.', gone: 'Pick one of the lines on the screen.', own: 'This is your own line. Pick a different one.',
+  two: 'Approve at least 2 lines first.', four: 'You have 4 lines already. Take one back first.', changed: 'The student changed this line. Read it again.'
+};
+// The Spanish of every written question (same words as in the page), so that a pasted Spanish question is known here too.
+var LINE_ES = {"Which stores are better for a town: small stores or big stores? Pick a side and finish the sentence.": "¿Qué tiendas son mejores para un pueblo: las pequeñas o las grandes? Elijan un lado y terminen la oración.", "are better for a town because": "son mejores para un pueblo porque", "Small stores": "Las tiendas pequeñas", "Big stores": "Las tiendas grandes"};
+// ---- WRITE5 begin: the one writing check of Best Reason. The same text stands in Five.gs (it decides) and in the page (hint at once).
+var WRITE5 = (function () {
+var counts = (function () {
+var N=2;                                   /* words needed; the same word counts at most twice; NO minimum letter count (Doc, Dec 27, 11:24) */
+function toks(s){s=String(s||'').normalize('NFC').toLowerCase().replace(/['\u2019\u02bc\u2018\u2032\u00b4`]/g,'');return s.match(/[\p{L}\p{M}]+|\d+/gu)||[]}
+function bare(w){return w.normalize('NFD').replace(/\p{M}/gu,'')}
+var FILL=new Set(('idk idc dunno dont know what this nothing none whatever stuff something anything blah bla lol lmao haha jaja jajaja hello hola test testing prueba done listo '+
+ 'bro man next pass let please boring lorem ipsum dolor sit amet verdad poner idc just whatever this answer respuesta nada nose que esto algo cosa cosas yes yeah not sure care por porque because just the and for you maybe quizas talvez').split(' '));
+var ROWS=['qwertyuiop','asdfghjkl','zxcvbnm','abcdefghijklmnopqrstuvwxyz'];ROWS=ROWS.concat(ROWS.map(function(r){return r.split('').reverse().join('')}));
+function mash(w){w=bare(w);if(!/^[a-z]+$/.test(w)||w==='iii')return false;
+ if(w.length<=9&&/asd|sdf|dfg|fgh|ghj|hjk|jkl|zxc/.test(w))return true;
+ if(w.length>=4&&!/[aeiouy]/.test(w))return true;
+ if(/(.)\1\1/.test(w)&&new Set(w).size<=2)return true;
+ if(w.length>=6&&/^(.{1,4})\1+.{0,3}$/.test(w)&&/^(.{1,3})\1\1/.test(w))return true;
+ if(/[bcdfghjklmnpqrstvwxz]{6}/.test(w))return true;
+ for(var i=0;i+4<=w.length;i++){var c=w.substr(i,4);if(w.length<=9&&ROWS.slice(0,3).concat(ROWS.slice(4,7)).some(function(r){return r.indexOf(c)>=0})&&!/^(prop|proper|property|were|wert|tree|poin|power)/.test(w)&&c!=='rewq'&&!/[^qw]erty$/.test(w))return true}
+ return w.length>=3&&ROWS.some(function(r,i){return (i<4||w.length>=4)&&r.indexOf(w)>=0})}
+/* blank out question text pasted back: a run of 4+ copied words that covers 60% of one question sentence, or 8+ words.
+   Words borrowed from the question inside an answer stay the student's (checker5, Dec 27). `min8`: only runs of 8+ (a completed starter). */
+function paste(t,src,min8){var L=t.length;[].concat(src||[]).forEach(function(q){String(q).split(/[.?!\u2026:]+/).forEach(function(z){var n=toks(z).length;if(n)t=cut(t,z,min8?8:Math.max(4,Math.min(8,Math.ceil(n*0.6))),1)})});
+ if(t.length<L)[].concat(src||[]).forEach(function(q){String(q).split(/[.?!\u2026:]+/).forEach(function(z){var n=toks(z).length;if(n)t=cut(t,z,n,1)})});  /* rest of a pasted question */
+ return t}
+/* blank out runs of `min`+ words copied in order from src */
+function cut(t,src,min,strict){var s=toks(src).map(bare),b=t.map(bare),keep=t.map(function(){return true});
+ for(var i=0;i<b.length;i++){var best=0;for(var j=0;j<s.length;j++){var k=0;while(i+k<b.length&&j+k<s.length&&b[i+k]===s[j+k])k++;if(k>best)best=k}
+  if(best>=min||(!strict&&best&&best===s.length)){for(var x=0;x<best;x++)keep[i+x]=false;i+=best-1}}
+ return t.filter(function(_,i){return keep[i]})}
+/* a long block pasted from the page (question + blank frame, story, notice): one copied run of 8+ words and 85% of all words copied; order of the list does not matter */
+function whole(t,src,fr,page){var T=t.map(bare).join(' ');if(!page&&[].concat(src||[]).some(function(q){return [String(q)].concat(String(q).split(/[.?!:\u00bf\u00a1]+/).filter(function(z){return toks(z).length>1})).some(function(z){return toks(z).map(bare).join(' ')===T})}))return true;  /* exactly a label or a question */
+ var b=t.map(bare),hit=b.map(function(){return false}),top=0,any=0;[].concat(src||[],fr||[]).forEach(function(q,qi){var s=toks(q).map(bare),isQ=qi<[].concat(src||[]).length;
+ for(var i=0;i<b.length;i++)for(var j=0;j<s.length;j++){var k=0;while(i+k<b.length&&j+k<s.length&&b[i+k]===s[j+k])k++;if(k>=4||k===s.length)for(var x=0;x<k;x++)hit[i+x]=true;if(isQ&&k>top)top=k;if(k>any)any=k}});var own=hit.filter(function(h){return !h}).length;
+ return (any>=8&&!own)||(top>=8&&own<3&&own<=0.15*b.length)}
+function real(t,min){min=min||1;var f={},n=0;t.forEach(function(w){var L=(w.match(/\p{L}/gu)||[]).length;if(L<min||mash(w)||(L===1&&!/^[aiyoeu]$/.test(bare(w)))||(L===2&&!/[aeiouy]/.test(bare(w))&&!/^(tv|mr|ms|dr|us|uk|un)$/.test(bare(w))))return;var b=bare(w);f[b]=(f[b]||0)+1;if(f[b]<=2)n++});return{n:n,d:Object.keys(f)}}
+/* checker6 (Dec 27): a sentence starter followed only by "I don't know" words is a starter that was NOT completed (EN and ES).
+   The WHOLE text must be made of starters + joining words + not-knowing words; one word of the student's own and this rule is silent. */
+var IDK_COUNTS=false;                      /* THE ONE SWITCH (Doc's answer is open): true = "I don't know" / "no se" as a whole answer counts */
+var DK=/^(i |yo |well |pues |um |honestly |just |really |la verdad )*(dont (really )?know|do not (really )?know|not sure|have no idea|no idea|no (lo )?se|no estoy segur[oa]|no tengo (ni )?idea|ni idea)( (yet|todavia|why))?$/;
+var KNOWN=['I think this because people\u2026','I think this because\u2026','We would\u2026 because the numbers show\u2026','People kept buying because\u2026','A caf\u00e9 owner has to decide\u2026','We cut \u2026 instead of \u2026 because \u2026',
+ 'Creo esto porque la gente\u2026','Pienso esto porque\u2026','Creo esto porque\u2026','Nosotros\u2026 porque los n\u00fameros muestran\u2026','La gente sigui\u00f3 comprando porque\u2026','El due\u00f1o de un caf\u00e9 tiene que decidir\u2026','Recortamos \u2026 en vez de \u2026 porque \u2026'];
+var GLUE='because|porque|cause|cuz|so|and|but|y|pero|well|pues|um|umm|uh|hmm|just|really|honestly|maybe|quizas|tal vez|lol|bro|man|sorry|yet|todavia|la verdad|i think|i guess|i believe|creo|creo que|pienso|pienso que|this|that|esto|eso|yes|yeah|no|si|why|por que|yo|i|a|b'.split('|');
+var CARE='idc|i dont care|who cares|whatever|blah|no me importa|lo que sea|me da igual|da igual'.split('|');   /* not an "I'm stuck": junk */
+var NOTK=('idk|idek|i d k|dunno|donno|duno|i dunno|idunno|ion know|iono|we dont know|we do not know|really dont know|'+'i dont know|i do not know|i dont really know|i really dont know|i dont even know|i honestly dont know|i still dont know|i just dont know|i dont know what to write|i dont know what to say|i dont know what to put|i dont know the answer|i dont know it|'+
+ 'not sure|im not sure|i am not sure|were not sure|we are not sure|no idea|no clue|i have no idea|i have no clue|i got no idea|have no idea|we have no idea|who knows|cant think of one|cant think of anything|i cant think of anything|'+
+ 'no se|no lo se|nose|no c|no ce|nse|no sabo|no sabemos|no lo sabemos|yo no se|yo no lo se|no se que poner|no se que escribir|no se que decir|no se la respuesta|no se nada|ni idea|no tengo idea|no tengo ni idea|quien sabe|yo que se|no estoy seguro|no estoy segura|no estamos seguros|no estamos seguras|no tenemos idea|no tenemos ni idea|no se me ocurre nada|no se me ocurre').split('|');
+var AFTER='dont know|do not know|dont really know'.split('|'),NONE=['nothing','nada'];   /* only at the start or right after because / porque: "we cut nothing" and "people dont know" stay the student's */
+/* the same phrase in other spelling: idkkk, no seee, don-t know, dont kno */
+function plainK(t){return t.map(bare).map(function(w){w=w.replace(/(.)\1\1+/g,'$1');return /^idk+$/.test(w)?'idk':/^se+$/.test(w)?'se':/^nose+$/.test(w)?'nose':w}).join(' ').replace(/\b(don|do n) t\b/g,'dont').replace(/\b(dont|dnt|don|dont really|do not) (know|kno|knw|knoe|now|no)$/,function(m,x){return (/^(dnt|don)$/.test(x)?'dont':x)+' know'}).split(' ')}
+function put1(b,at,i,w,bit){if(i+w.length<=b.length&&w.every(function(x,k){return b[i+k]===x}))for(var m=0;m<8;m++)if(at[i][m])at[i+w.length][m|bit]=true}
+/* bits: 1 = starter, 2 = "I don't know", 4 = "I don't care" / nothing */
+function onlyIdk(t,starters){var b=plainK(t),n=b.length,at=[],i,fr=[];[].concat(starters||[],KNOWN).forEach(function(s){String(s).split(/\u2026|\.\.\.|_{2,}/).forEach(function(f){f=toks(f).map(bare);if(f.length)fr.push(f)})});
+ function put(i,w,bit){put1(b,at,i,w,bit)}
+ for(i=0;i<=n;i++)at.push([false,false,false,false,false,false,false,false]);at[0][0]=true;
+ for(i=0;i<n;i++)if(at[i].some(Boolean)){fr.forEach(function(w){put(i,w,1)});GLUE.forEach(function(w){put(i,w.split(' '),0)});NOTK.forEach(function(w){put(i,w.split(' '),2)});CARE.forEach(function(w){put(i,w.split(' '),4)});if(!i||/^(because|porque|cause|cuz)$/.test(b[i-1])){AFTER.forEach(function(w){put(i,w.split(' '),2)});NONE.forEach(function(w){put(i,[w],4)})}}
+ var e=at[n];return e[3]||e[5]||e[7]?'starter':e[2]||e[6]?'idk':e[4]?'filler':''}
+function saysIdk(t){var u=' '+plainK(t).join(' ')+' ';return NOTK.concat(AFTER).some(function(p){return u.indexOf(' '+p+' ')>=0})}
+/* checker6: an answer button given as {choice:"No — the lake will hit 0"}: the student may restate that call in words; only the label itself, pasted with its long dash, is not writing */
+function flat(s){return String(s||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim()}
+function counts(text,prompt,starters,lang,n,page){n=n||N;   /* page: any other text of the game; only a long pasted block of it is refused */
+ var ch=[].concat(prompt||[]).filter(function(q){return q&&q.choice}).map(function(q){return flat(q.choice)});
+ if(ch.length){prompt=[].concat(prompt).filter(function(q){return !(q&&q.choice)});var lab=ch.map(function(c){return toks(c).join(' ')});page=[].concat(page||[]).filter(function(p){return lab.indexOf(toks(p).join(' '))<0});
+  var raw=flat(text),left=raw;ch.forEach(function(c){left=left.split(c).join(' ')});if(left!==raw)return counts(left,prompt,starters,lang,n,page).ok?{ok:true,reason:''}:{ok:false,reason:'prompt'}}
+ var t=toks(text);if(!t.length)return{ok:false,reason:'empty'};
+ if(!(IDK_COUNTS&&t.length>1&&DK.test(t.map(bare).join(' ')))){var un=onlyIdk(t,starters);if(un)return{ok:false,reason:un}}
+ var sw=[];[].concat(starters||[]).forEach(function(s){sw=sw.concat(toks(s).map(bare))});
+ if([].concat(starters||[]).some(function(s){var a=toks(s).map(bare),j=0;return t.every(function(w){w=bare(w);while(j<a.length&&a[j]!==w)j++;return j++<a.length})}))return{ok:false,reason:'starter'};
+ if(t.length>2&&/^(because|porque)$/.test(t[t.length-1])&&counts(t.slice(0,-1).join(' '),prompt,starters,lang,n,page).reason==='starter')return{ok:false,reason:'starter'};   /* starter + one more "because" */
+ var top={};t.forEach(function(w){top[w]=(top[w]||0)+1});if(t.length>=5&&Math.max.apply(null,Object.values(top))/t.length>0.6)return{ok:false,reason:'repeat'};
+ var letters=t.filter(function(w){return /\p{L}/u.test(w)}),bad=letters.filter(mash).length;
+ if(bad&&bad*2>=letters.length)return{ok:false,reason:'mash'};
+ var u=t.map(bare).join(' ');
+ if(IDK_COUNTS&&t.length>1&&DK.test(u))return{ok:true,reason:''};
+ if(/^(no|yo no|pues no|no lo) se$/.test(u)||/^(because |porque |well |pues |um |honestly |i |we |just |really |have |have got |got |yo |ya |la verdad )*(no idea|no clue|(do not|dont) (really )?(know|care)|not sure|cant think of (one|anything)|can i skip( this)?|who knows|who cares|whatever|ni idea|no tengo (ni )?idea|no (lo )?se|no (me )?importa|quien sabe|quiero terminar|no quiero)( (man|bro|lol|sorry|yet|why|what to (write|say|put|do)|que (escribir|poner|decir)|todavia|about this|this|esto|next one))*$/.test(u))return{ok:false,reason:saysIdk(t)?'idk':'filler'};
+ var frags=[];[].concat(starters||[]).forEach(function(s){String(s).split(/\u2026|\.\.\.|_{2,}/).forEach(function(f){if(toks(f).length)frags.push(f)})});
+ var st=frags.some(function(f){return toks(f).length>1&&cut(t,f,toks(f).length).length<t.length});
+ if(whole(t,prompt,frags)||(page&&whole(t,page,[],1))){var rest=0;[].concat(starters||[]).forEach(function(s){var a=toks(s).map(bare);if(a.length>=8&&t.length>=a.length+2&&a.every(function(w,i){return w===bare(t[i])}))rest=t.slice(a.length).join(' ')});
+  return rest&&counts(rest,prompt,starters,lang,n,page).ok?{ok:true,reason:''}:{ok:false,reason:'prompt'}}   /* a long starter with the student's own end */
+ var own=paste(t,prompt,st);if(!own.length||(own.length<t.length&&(own.length<2||!real(own).n)))return{ok:false,reason:'prompt'};
+ var before=own.length;
+ frags.sort(function(a,b){return b.length-a.length}).forEach(function(f){own=cut(own,f,Math.max(2,toks(f).length))});
+ var used=own.length<before,all=real(paste(t,prompt,st)),mine=real(own),a3=real(paste(t,prompt,st),3),m3=real(own,3);
+ if(used&&!mine.d.length&&!own.some(function(w){return /\d/.test(w)}))return{ok:false,reason:'starter'};
+ if(a3.d.length&&(used?m3.d:a3.d).every(function(w){return FILL.has(w)})&&(used?m3.d.length:1)&&!own.some(function(w){return /\d/.test(w)}))return{ok:false,reason:saysIdk(t)?(used?'starter':'idk'):'filler'};
+ var diff=new Set(all.d.concat(t.filter(function(w){return /\d/.test(w)}))).size;                  /* "we go by sea": short words, but 2+ different ones and one real word ("he won", "es caro") */
+ if(t.length>=2&&all.d.length<2&&diff<2)return{ok:false,reason:all.d.length?'repeat':'short'};
+ return (all.n>=n&&all.d.length>=2)||(n<=2&&all.d.length===1&&diff>=2)?{ok:true,reason:''}:{ok:false,reason:'short'}}
+return counts; })();
+// What the student typed after the starter -> { line: without a doubled beginning, no: '' | 'line' | 'stuck' }. es(x) = the Spanish of x, or x.
+return function (text, q, side, es) {
+  var t = String(text === null || text === undefined ? '' : text).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim(), i, k, was;
+  var low = function (x) { return String(x).toLowerCase().replace(/[\s.\u2026]+$/, ''); };
+  var st = [q.starter || '', es(q.starter || '')].filter(Boolean), sd = side ? [side, es(side)] : [], heads = [];
+  st.forEach(function (s) { sd.forEach(function (d) { heads.push(low(d) + ' ' + low(s)); }); heads.push(low(s)); });
+  for (k = 0; k < 9; k++) {   // the sentence already begins: a beginning typed a second time is taken away
+    was = t;
+    for (i = 0; i < heads.length; i++) if (t.toLowerCase().indexOf(heads[i] + ' ') === 0) { t = t.slice(heads[i].length).trim(); break; }
+    if (/(^|\s)(because|porque)[\s.\u2026]*$/i.test(q.starter || '')) t = t.replace(/^[\s.\u2026]*(because|porque|por qu[e\u00e9])(?![\p{L}\p{M}\d_])[\s,:;.\u2026-]*/iu, '') || t;
+    if (t === was) break;
+  }
+  var say = [q.prompt, es(q.prompt)].concat(q.sides || [], (q.sides || []).map(es)), r = counts(t, say, st, '');
+  var rest = t.replace(/^(whatever|lol|bro|idc|da igual|lo que sea)[\s,.!]+/i, '');   // "whatever, I don't care about this"
+  if (r.ok && rest !== t) { var r2 = counts(rest, say, st, ''); if (!r2.ok && (r2.reason === 'filler' || r2.reason === 'idk')) r = r2; }
+  var bare = [], end = function (x) { return low(x).replace(/[\s.,:;!?\u2026]+$/, '').replace(/\s*(because|porque)$/, ''); };   // only the beginning of the sentence, nothing after it
+  st.forEach(function (s) { bare.push(end(s)); (q.sides || []).forEach(function (d) { bare.push(end(d + ' ' + s), end(es(d) + ' ' + s)); }); });
+  if (r.ok && bare.indexOf(end(t)) >= 0) r = { ok: false, reason: 'starter' };
+  if (r.ok) {   // fix16: nothing but "I don't know" + filler words, "I don't want to write", or only little words
+    var z = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['\u2019\u2018`\u00b4]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/([a-z])\1\1+/g, '$1').replace(/\b(don|do n) t\b/g, 'dont').trim() + ' ';
+    var F = '(?:(?:because|porque|cause|cuz|well|pues|um+|uh+|hm+|eh|just|like|really|honestly|sorry|perdon|yet|todavia|la verdad|la neta|neta|lol|lmao|lmfao|xd|(?:ha)+h?|(?:ja)+j?|(?:je)+|bro+|bruh|bruv|man|dude|dawg|dog|fam|homie|sis|girl|wey+|guey+|buey|vato|ese|mano|manito|compa|carnal|parce|pana|tio|amigo|amiga|amigos|mija|mijo|profe|profesor|profesora|maestro|maestra|mister|mr|miss|teacher|doc|sir|maam|tbh|fr|ngl|rn|ong|deadass|lowkey|highkey|pls|please|por favor|ok|okay|nomas|ahorita|right now|at all|anymore|nada|sincerely|sinceramente|honestamente) )*';
+    var K = '(?:idk+|idek|dunno|(?:i |we )?(?:(?:just|really|honestly|still) )*(?:dunno|(?:dont|do not|dnt) (?:(?:really|even) )?(?:know|kno|no))|(?:(?:i |we )?(?:have |got |have got )?no (?:idea|clue))|(?:im |i am )?not (?:really )?sure|who knows|(?:yo )?(?:no+|ni) (?:lo )?se|nose|(?:yo )?(?:no tengo )?ni idea|(?:yo )?no tengo idea|quien sabe|no sabo) ';
+    var T = '(?:(?:what to (?:write|say|put|do)|que (?:escribir|poner|decir|hacer)|(?:about )?(?:this|it)|esto|we) )?';
+    var W = '(?:(?:(?:i|we) )?(?:(?:just|really) )*(?:(?:dont|do not) (?:really )?(?:want to|wanna|feel like|like to|like)|wont|will not|refuse to|(?:im |i am )?not (?:gonna|going to)|hate(?: to)?) (?:write|writing|type|typing|answer|answering|(?:do|doing|finish|finishing)(?= (?:this|the (?:work|assignment|question)|my work))) |(?:yo )?no (?:quiero|voy a|pienso|me gusta|tengo ganas de) (?:escribir|contestar|responder|hacer(?= (?:esto|la tarea|el trabajo))) )(?:(?:this|it|that|anything|nothing|more|a|an|the|my|any|sentence|sentences|answer|question|line|work|assignment|today|now|here|esto|eso|nada|mas|hoy|ahora|aqui|una|la|el|oracion|frase|linea|pregunta|respuesta|tarea|trabajo) )*';
+    var L = '(?:(?:a|an|the|and|or|but|so|of|to|in|on|at|for|from|with|by|as|if|than|then|nor|because|el|la|los|las|un|una|unos|unas|lo|de|del|al|y|e|o|u|pero|por|para|con|en|que|si|como|ni|sino|porque) )+';
+    if (new RegExp('^' + F + K + F + T + F + '(?:' + K + F + ')*$').test(z)) r = { ok: false, reason: 'idk' };
+    else if (new RegExp('^(?:' + F + K + ')?' + F + '(?:(?:and|y|so|but|pero) )?' + F + W + F + '$').test(z) || new RegExp('^' + L + '$').test(z)) r = { ok: false, reason: 'filler' };
+  }
+  return { line: t, no: r.ok ? '' : r.reason === 'idk' || r.reason === 'starter' ? 'stuck' : 'line' };
+};
+})();
+// ---- WRITE5 end
+var FIVE_TALK_SECONDS = 60, FIVE_MAX_LINES = 4, FIVE_MAX_CHARS = 120;
+
+function isFive_(f) { return Object.prototype.hasOwnProperty.call(FIVE_LAST, f); }
+function fiveHas_(poll, f) { return poll.questions.some(function (q) { var k = String(q.format || '').toLowerCase(); return f ? k === f : isFive_(k); }); }
+function labels5_() { var o = {}, k; for (k in FORMAT_LABELS) o[k] = FORMAT_LABELS[k]; for (k in FIVE_LABELS) o[k] = FIVE_LABELS[k]; return o; }
+function phase5_(st) { return st.fq === st.q ? Number(st.phase) || 0 : 0; }
+function key5_(token, q, ph) { return q.format === 'best_argument' && !ph ? token : 'anon-' + hash_(token); }   // only a written line keeps the name (for Doc). Every vote is stored without a name.
+function rec5_(r) { try { var o = JSON.parse(String(r.answer)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+
+// ---------- what every phone may see. Never the coming facts, the real vote or unapproved lines. ----------
+/** Optional look of a poll: theme:'name' and picture:{src, alt}. Missing = plain, no picture. */
+function look5_(poll) { return { theme: poll.theme || '', picture: poll.picture || null }; }
+function student5_(poll, st, q) {
+  var ph = phase5_(st), f = q.format, o = { format: f, prompt: q.prompt, headline: '', options: [], unit: '' };
+  if (f === 'cast_vote') { if (ph >= 3) o.why = q.why; }
+  if (f === 'vote_talk_vote') { o.options = q.options; if (ph === 1) o.talk = q.talk || []; }
+  if (f === 'new_evidence') { o.options = q.options; o.facts = q.facts.slice(0, Math.min(ph, 2)).map(function (x) { return x.text; }); }
+  if (f === 'split_money') { o.choices = q.choices; o.place = q.place || ''; }
+  if (f === 'best_argument') { o.starter = q.starter; o.sides = q.sides || []; o.max = FIVE_MAX_CHARS; }
+  return { q: st.q, total: poll.questions.length, revealed: ph >= FIVE_DONE[f], showWinner: !!st.showWinner, deadline: st.deadline || null, now: Date.now(),
+    phase: ph, rev: st.rev || 0, last: FIVE_LAST[f], question: o, look: look5_(poll) };
+}
+
+// ---------- what one student may see: own card, own answer, approved lines ----------
+function mine5_(token, pollId, st, q) {
+  var key = key5_(token, q), out = { poll: pollId, q: st.q, phase: phase5_(st), rev: st.rev || 0, n: 0, mine: {} };   // n = number of the newest saved send
+  var rows = readRows_(pollId).filter(function (r) { return r.q === st.q; });
+  rows.forEach(function (r) { if (r.dev === key) { out.mine = rec5_(r); out.n = Math.max(out.n, Number(out.mine.n) || 0); delete out.mine.n; } });
+  if (q.format === 'best_argument') rows.forEach(function (r) { if (r.dev === key5_(token, q, 1)) { var o = rec5_(r); out.mine.pick = o.pick; out.n = Math.max(out.n, Number(o.n) || 0); } });
+  if (q.format === 'cast_vote') { var R = q.roles[role5_(token, pollId, st.q, q.roles.length)]; out.role = { name: R.name, icon: R.icon || '', who: R.who, yes: R.yes, no: R.no }; }
+  if (q.format === 'best_argument' && out.phase >= 1) out.own = lines5_(rows, st.q, q).some(function (l) { return l.ok && l.dev === token; });
+  if (q.format === 'best_argument' && out.phase >= 1) out.lines = lines5_(rows, st.q, q).filter(function (l) { return l.ok && l.dev !== token; }).map(function (l) { return { id: l.id, text: l.text, p: l.p || null }; });
+  return out;
+}
+function more5_(token, pollId, out) {   // called at the end of whoAmI
+  var st = getState_(pollId), q = normQ_(POLLS[pollId].questions[st.q]);
+  if (!isFive_(q.format)) return out;
+  out.myVote = null;
+  if (out.name !== null) out.five = mine5_(token, pollId, st, q);
+  return out;
+}
+
+/** Role cards: the next student gets the role with the fewest students, so the class is spread evenly. */
+function role5_(token, pollId, qi, n) {
+  var P = PropertiesService.getScriptProperties(), name = 'ROLES_' + pollId, dev = hash_(token);
+  var read = function () { var a = JSON.parse(P.getProperty(name) || '{}'); a[qi] = a[qi] || {}; return a; };
+  var all = read(); if (all[qi][dev] !== undefined) return all[qi][dev] % n;
+  return withLock_(function () {
+    all = read(); if (all[qi][dev] !== undefined) return all[qi][dev] % n;
+    var c = [], i, k, best = 0; for (i = 0; i < n; i++) c.push(0);
+    for (k in all[qi]) c[all[qi][k] % n]++;
+    for (i = 1; i < n; i++) if (c[i] < c[best]) best = i;
+    all[qi][dev] = best;
+    var s = JSON.stringify(all); if (s.length > 8500) return parseInt(dev.slice(0, 6), 16) % n;   // about 400 cards without "Next class"
+    P.setProperty(name, s);
+    return best;
+  });
+}
+
+// ---------- one answer ----------
+function submit5_(token, pollId, qIndex, a, name) {
+  a = a && typeof a === 'object' ? a : {};
+  var no = function (m) { throw new Error(FIVE_MSG[m]); };
+  var roleNo = -1, q0 = normQ_(POLLS[pollId].questions[Number(qIndex)]);
+  if (q0.format === 'cast_vote') roleNo = role5_(token, pollId, Number(qIndex), q0.roles.length);
+  withLock_(function () {
+    var st = getState_(pollId), q = normQ_(POLLS[pollId].questions[st.q]), f = q.format, ph = phase5_(st);
+    if (st.q !== Number(qIndex) || Number(a.ph) !== ph || ph >= FIVE_DONE[f]) no('moved');
+    if (f === 'vote_talk_vote' && ph === 1) no('talk');
+    var key = key5_(token, q, ph), sh = pollTab_(pollId), vals = sh.getDataRange().getValues(), at = 0, rec = {}, r;
+    for (r = 1; r < vals.length; r++) if (String(vals[r][1]) === key && Number(vals[r][3]) === st.q + 1) { at = r + 1; rec = rec5_({ answer: vals[r][4] }); break; }
+    var n = typeof a.n === 'number' && a.n > 0 && a.n < 1e15 ? a.n : 0;
+    if (n && rec.n > n) return;   // an older send that arrives late: the newer answer stays
+    var i = typeof a.pick === 'number' && a.pick % 1 === 0 ? a.pick : -1;
+    if (f === 'cast_vote') {
+      var R = q.roles[roleNo], side = a.vote === 'yes' ? R.yes : a.vote === 'no' ? R.no : null;
+      if (!side || !(i >= 0 && i < side.length)) no('pick');
+      rec = { as: R.name, vote: a.vote, why: side[i] };
+    } else if (f === 'vote_talk_vote' || f === 'new_evidence') {
+      if (!(i >= 0 && i < q.options.length)) no('pick');
+      rec['v' + ph] = q.options[i];
+    } else if (f === 'split_money') {
+      var s = a.split, sum = 0;
+      if (!Array.isArray(s) || s.length !== q.choices.length) no('hundred');
+      s.forEach(function (x) { if (typeof x !== 'number' || !(x >= 0) || x % 10 !== 0) no('steps'); sum += x; });
+      if (sum !== 100) no('hundred');
+      rec = { split: s };
+    } else if (ph === 0) {   // best_argument: write a line
+      var sided = q.sides && q.sides.length;
+      if (sided && !(i >= 0 && i < q.sides.length)) no('side');
+      var sd = sided ? q.sides[i] : '', w5 = WRITE5(String(a.line || '').slice(0, 4 * FIVE_MAX_CHARS), q, sd, function (x) { return LINE_ES.hasOwnProperty(x) ? LINE_ES[x] : x; });
+      if (w5.no) no(w5.no);   // only real writing is stored
+      var t = w5.line.slice(0, FIVE_MAX_CHARS);
+      var es = a.es === true;   // written on a Spanish screen
+      if (rec.line !== t || rec.side !== sd || (rec.es === true) !== es) rec = { side: sd, line: t, ok: false };   // a changed line must be approved again
+      if (es) rec.es = true;
+    } else {                 // best_argument: vote on an approved line
+      var L = lines5_(rowsOf5_(vals), st.q, q);
+      if (L.some(function (l) { return l.dev === token && l.id === String(a.id); })) no('own');   // nobody votes for the own line
+      if (!L.some(function (l) { return l.ok && l.id === String(a.id); })) no('gone');
+      rec.pick = String(a.id);
+    }
+    if (n) rec.n = n;
+    var row = [new Date(), key, key === token ? (name || 'Student') : '', st.q + 1, JSON.stringify(rec), '', Math.round((Date.now() - st.openedAt) / 100) / 10];
+    if (at) sh.getRange(at, 1, 1, 7).setValues([row]); else sh.appendRow(row);
+  });
+  var st2 = getState_(pollId), q2 = normQ_(POLLS[pollId].questions[st2.q]);
+  return { ok: true, answer: '', five: isFive_(q2.format) ? mine5_(token, pollId, st2, q2) : null };
+}
+function rowsOf5_(vals) { return vals.slice(1).map(function (v) { return { dev: String(v[1]), name: String(v[2]), q: Number(v[3]) - 1, answer: v[4] }; }); }
+
+/** True class averages, to the cent. Equal sums always give equal averages. */
+function avg5_(sums, n) {
+  return sums.map(function (s) { return n ? Math.round(s * 100 / n) / 100 : 0; });
+}
+
+/** All lines of this question, approved or not. Only for the server and Doc's check page. */
+function lines5_(rows, qi, q) {
+  return rows.filter(function (r) { return r.q === qi && rec5_(r).line; }).map(function (r) {
+    var o = rec5_(r), l = { id: hash_('L' + r.dev + ':' + qi).slice(0, 8), dev: r.dev, name: r.name, ok: o.ok === true, text: (o.side ? o.side + ' ' : '') + q.starter + ' ' + o.line };
+    if (o.es === true) l.p = [o.side || '', q.starter, o.line];   // the page puts the Spanish beginning in front
+    return l;
+  });
+}
+
+// ---------- the board (on the wall): only the number of votes while a vote is hidden ----------
+function board5_(pollId, poll, st, q, rows) {
+  var ph = phase5_(st), f = q.format, five = { phase: ph, last: FIVE_LAST[f], format: f, look: look5_(poll) }, total = 0;
+  var cur = rows.filter(function (r) { return r.q === st.q; }), R = cur.map(rec5_);
+  var tally = function (vals) { return q.options.map(function (o) { return vals.filter(function (v) { return v === String(o); }).length; }); };
+  var has = function (x) { return x !== undefined && x !== null; };
+  if (f === 'cast_vote') {
+    total = R.filter(function (r) { return r.vote; }).length;
+    if (ph >= 1) five.roles = q.roles.map(function (role) {
+      var m = R.filter(function (r) { return r.as === role.name; }), c = function (v) { return m.filter(function (r) { return r.vote === v; }).length; };
+      return { name: role.name, icon: role.icon || '', yes: c('yes'), no: c('no') };
+    });
+    if (ph >= 2) five.real = q.real;
+    if (ph >= 3) five.why = q.why;
+  } else if (f === 'vote_talk_vote') {
+    var one = R.filter(function (r) { return has(r.v0); }), two = R.filter(function (r) { return has(r.v2); });
+    total = ph >= 2 ? two.length : one.length;
+    if (ph === 1) five.talk = q.talk || [];
+    if (ph === 3) {
+      var both = one.filter(function (r) { return has(r.v2); });
+      five.before = tally(one.map(function (r) { return r.v0; })); five.after = tally(two.map(function (r) { return r.v2; }));
+      five.both = both.length; five.changed = both.filter(function (r) { return r.v0 !== r.v2; }).length; five.end = q.end || null;
+    }
+  } else if (f === 'new_evidence') {
+    total = ph > 2 ? R.length : R.filter(function (r) { return has(r['v' + ph]); }).length;
+    five.facts = q.facts.slice(0, Math.min(ph, 2));
+    var at = function (r, k) { while (k >= 0 && !has(r['v' + k])) k--; return k >= 0 ? r['v' + k] : undefined; };   // no new tap = the old answer stays
+    five.rounds = []; five.moves = [];
+    for (var k = 0; k < Math.min(ph, 3); k++) {
+      five.rounds.push(tally(R.map(function (r) { return at(r, k); }).filter(has)));
+      if (k) five.moves.push(R.filter(function (r) { return has(at(r, k - 1)) && at(r, k - 1) !== at(r, k); }).length);
+    }
+  } else if (f === 'split_money') {
+    var S = R.map(function (r) { return r.split; }).filter(Array.isArray); total = S.length;
+    if (ph >= 1) { five.avg = avg5_(q.choices.map(function (c, i) { return S.reduce(function (t, s) { return t + Number(s[i] || 0); }, 0); }), S.length); five.real = q.real; }
+  } else {
+    var L = lines5_(cur, st.q, q), good = L.filter(function (l) { return l.ok; });
+    five.waiting = L.length - good.length; five.ok = good.length;
+    var picks = R.map(function (r) { return r.pick; });
+    total = ph === 0 ? L.length : picks.filter(function (p) { return good.some(function (l) { return l.id === p; }); }).length;
+    if (ph >= 1) five.lines = good.map(function (l) { var o = { id: l.id, text: l.text, p: l.p || null }; if (ph >= 2) o.n = picks.filter(function (p) { return p === l.id; }).length; return o; });
+    if (ph >= 2) five.end = q.end || null;
+  }
+  return { state: st, now: Date.now(), total: total, counts: [], guesses: [], closest: null, winners: st.showWinner ? computeWinners_(pollId, poll, st, rows) : null, five: five };
+}
+
+/** Doc's check page: every line with the name. Teacher key needed. Never on the wall. */
+function getLines5(key, pollId) {
+  requireKey_(key);
+  var st = getState_(pollId), q = normQ_(POLLS[pollId].questions[st.q]);
+  if (q.format !== 'best_argument') return { phase: 0, lines: [], none: true };
+  return { phase: phase5_(st), prompt: q.prompt, lines: lines5_(readRows_(pollId), st.q, q).map(function (l) { return { id: l.id, name: displayName_(l.name), text: l.text, p: l.p || null, ok: l.ok }; }) };
+}
+
+// ---------- teacher steps: called inside teacherAction, before the state is saved ----------
+function after5_(pollId, poll, st, action, arg) {
+  if (!fiveHas_(poll)) return;                                     // old polls: the state stays exactly as before
+  if (action === 'reset' || action === 'nextClass') PropertiesService.getScriptProperties().setProperty('ROLES_' + pollId, '{}');
+  if (st.fq !== st.q || action === 'restart' || action === 'reset' || action === 'nextClass') { st.fq = st.q; st.phase = 0; st.rev = 0; }
+  var q = normQ_(poll.questions[st.q]), f = q.format; if (!isFive_(f)) return;
+  var ph = st.phase;
+  if (action === 'step' || action === 'reveal') {
+    st.revealed = ph >= FIVE_DONE[f];                                                            // "reveal" = one step here
+    if (action === 'step' && arg !== undefined && arg !== null && Number(arg) !== ph) return;   // second tap of a double tap
+    if (ph >= FIVE_LAST[f]) return;
+    if (f === 'best_argument' && ph === 0 && lines5_(readRows_(pollId), st.q, q).filter(function (l) { return l.ok; }).length < 2) throw new Error(FIVE_MSG.two);
+    st.phase = ph + 1; st.openedAt = Date.now();
+    st.deadline = f === 'vote_talk_vote' && st.phase === 1 ? Date.now() + FIVE_TALK_SECONDS * 1000 : null;
+    st.revealed = st.phase >= FIVE_DONE[f];
+  } else if ((action === 'approve' || action === 'takeBack') && f === 'best_argument') {
+    if (action === 'approve' && ph !== 0) throw new Error(FIVE_MSG.moved);
+    var L = lines5_(readRows_(pollId), st.q, q), hit = L.filter(function (l) { return l.id === String(arg && arg.id); })[0];
+    if (!hit || (action === 'approve' && hit.text !== arg.text)) throw new Error(FIVE_MSG.changed);
+    if (action === 'approve' && !hit.ok && L.filter(function (l) { return l.ok; }).length >= FIVE_MAX_LINES) throw new Error(FIVE_MSG.four);
+    var sh = pollTab_(pollId), vals = sh.getDataRange().getValues();
+    for (var r = 1; r < vals.length; r++) if (String(vals[r][1]) === hit.dev && Number(vals[r][3]) === st.q + 1) {
+      var rec = rec5_({ answer: vals[r][4] }); rec.ok = action === 'approve'; sh.getRange(r + 1, 5).setValue(JSON.stringify(rec)); st.rev = (st.rev || 0) + 1; break;
+    }
+  }
+}
+
+(function () {
+  var IDS = Object.keys(POLLS), ME = 'you000000000000', $ = function (id) { return document.getElementById(id); }, st, drawn = '', timer = null;
+  function bot(i) { return 'pretend00000' + (10 + i); }
+  if (rosterTab_().getLastRow() < 2) { rosterTab_().appendRow([ME, T.you, 0]); for (var b = 0; b < 11; b++) rosterTab_().appendRow([bot(b), 'Classmate ' + 'ABCDEFGHIJK'[b], 0]); }
+  function call(fn) { return new Promise(function (ok, no) { setTimeout(function () { try { ok(fn()); } catch (e) { no(e); } }, 60); }); }
+  function wide() { return window.innerWidth >= 900 && !(window.innerWidth < 1400 && window.innerHeight < 640); }   // fix16, fix17: 1400: a small low window: one view at a time
+  function q() { return normQ_(POLLS[DB.cur].questions[0]); }
+
+  /* what the pretend class answers: fixed, so that every try looks the same */
+  function answer(i, ph, f) {
+    if (f === 'cast_vote') return { ph: ph, vote: [1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1][i] ? 'yes' : 'no', pick: i % 2 };
+    if (f === 'vote_talk_vote') return ph === 0 ? { ph: 0, pick: [0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0][i] } : ph === 2 ? { ph: 2, pick: [0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0][i] } : null;
+    if (f === 'new_evidence') return { ph: ph, pick: [[0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2], [0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2], [0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2]][ph][i] };
+    if (f === 'split_money') return { ph: 0, split: [[50, 10, 20, 10, 10], [40, 20, 20, 10, 10], [30, 20, 20, 10, 20], [60, 10, 10, 10, 10], [40, 10, 30, 10, 10], [50, 20, 10, 10, 10], [20, 20, 30, 10, 20], [40, 10, 20, 20, 10], [50, 10, 10, 10, 20], [30, 10, 40, 10, 10], [40, 20, 10, 20, 10]][i] };
+    if (ph === 0) return { ph: 0, pick: LINES[i][0], line: LINES[i][1] };
+    var L = mine5_(bot(i), DB.cur, getState_(DB.cur), q()).lines; return L.length ? { ph: 1, id: L[[0, 1, 1, 0, 2, 3, 1, 0, 2, 1, 3][i] % L.length].id } : null;
+  }
+  function classVotes() {   // one classmate after the other, only those who did not answer this step yet
+    clearTimeout(timer); var i = 0, id = DB.cur, f = q().format, ph = st.phase; if (st.revealed) return;
+    (function one() {
+      if (id !== DB.cur || i >= 11) return;
+      var m = mine5_(bot(i), id, getState_(id), q()).mine, had = f === 'cast_vote' ? m.vote : f === 'split_money' ? m.split : f === 'best_argument' ? (ph ? m.pick : m.line) : m['v' + ph], a = had ? null : answer(i, ph, f);
+      if (a) { try { submitVote(bot(i), id, 0, a); } catch (e) { i++; one(); return; }   /* fix18: a refused line (idk lol) does not stop the rest of the class */ drawBoard(); if (f === 'best_argument') again && again(); }
+      i++; if (a) timer = setTimeout(one, 140); else one();
+    })();
+  }
+  var again = null;
+  function left() { return st.deadline ? Math.ceil((st.deadline - Date.now()) / 1000) : null; }
+  function shell(inner) { var top = $('phone').scrollTop; $('phone').innerHTML = '<div class="stu"><div class="shead"><b>MEC LIVE POLL</b><span>' + FIVE.tr(POLLS[DB.cur].title) + '</span></div>' + inner + '</div>'; $('phone').scrollTop = top; }
+  function drawPhone() {
+    var id = DB.cur;
+    FIVE.student(shell, { poll: id, st: st, label: FIVE_LABELS[q().format], left: left, again: drawPhone,
+      send: function (a) { return call(function () { var r = submitVote(ME, id, 0, a); setTimeout(function () { drawBoard(); if (again) again(); }, 0); return r; }); },
+      refresh: function () { return Promise.resolve().then(function () { if (id !== DB.cur) return; var r = whoAmI(ME, id); st = r.st; FIVE.take(r.five, FIVE.mark(id)); drawPhone(); }); } });
+  }
+  function drawBoard() { FIVE.board($('board'), q(), getBoardState('', DB.cur), FIVE_LABELS[q().format]); drawBar(); }
+  function drawBar() {
+    var f = q().format, n = FIVE.step(f, st.phase), i = IDS.indexOf(DB.cur), five = getBoardState('', DB.cur).five;
+    $('t1').textContent = T.top; $('redo').textContent = T.redo;
+    $('step').innerHTML = n ? T.step + '<small>' + n + '</small>' : i < 4 ? T.next + (i + 2) + ' ▶' : T.first;
+    var isBest = f === 'best_argument'; if (!isBest && DB.view === 'check') DB.view = 'phone';
+    var h = [['phone', T.phone], ['board', T.board]].concat(isBest ? [['check', T.check + (st.phase === 0 && five.waiting ? ' (' + five.waiting + ')' : '')]] : []);
+    var html = h.map(function (x) { return '<button class="' + (DB.view === x[0] ? 'on' : '') + (x[0] !== 'check' && !isBest ? ' w' : '') + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+    if ($('tabs')._h !== html) { $('tabs')._h = html; $('tabs').innerHTML = html; [].forEach.call(document.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { view(b.getAttribute('data-v')); }; }); }
+    $('phone').hidden = wide() ? DB.view === 'check' : DB.view !== 'phone'; $('board').hidden = wide() ? false : DB.view !== 'board'; $('check').hidden = DB.view !== 'check';
+  }
+  function view(v) { DB.view = v; $('te').textContent = ''; keep(); drawBar(); if (v === 'check' && again) again(); }
+  function all() { st = getStudentState(DB.cur); drawPhone(); drawBoard(); classVotes(); }
+  function pick(on) { $('t').classList.toggle('pick', !!on); $('pick').setAttribute('aria-expanded', String(!!on)); }   // phone size: the list with the five names
+  function open(id, v) {
+    DB.cur = id; DB.view = v || 'phone'; $('te').textContent = ''; keep();
+    $('chips').innerHTML = IDS.map(function (k, i) { var n = FIVE_LABELS[POLLS[k].questions[0].format]; return '<button data-c="' + k + '" class="' + (k === id ? 'on' : '') + '" aria-label="Poll ' + (i + 1) + ': ' + n + '">' + (i + 1) + '<span> · ' + n + '</span></button>'; }).join('');
+    [].forEach.call(document.querySelectorAll('[data-c]'), function (b) { b.onclick = function () { DB.chosen = 1; pick(false); open(b.getAttribute('data-c')); }; });
+    $('pick').textContent = '☰ ' + (IDS.indexOf(id) + 1) + ' · ' + FIVE_LABELS[q().format];
+    again = null; $('check').innerHTML = ''; $('phone').scrollTop = 0; $('board').scrollTop = 0; FIVE.fresh(); all();
+    if (q().format === 'best_argument') again = FIVE.check($('check'), { get: function () { return call(function () { return getLines5('', DB.cur); }); }, act: function (a, l) { return call(function () { teacherAction('', DB.cur, a, l); st = getStudentState(DB.cur); drawPhone(); drawBoard(); }); } });
+  }
+  var lock = 0;
+  $('step').onclick = function () {
+    if (Date.now() - lock < 400) return; lock = Date.now();   // double tap
+    var f = q().format, i = IDS.indexOf(DB.cur);
+    if (!FIVE.step(f, st.phase)) return open(IDS[(i + 1) % 5]);
+    try { teacherAction('', DB.cur, 'step', st.phase); } catch (e) { view('check'); $('te').textContent = e.message; return; }
+    st = getStudentState(DB.cur); var closed = st.revealed; $('board').scrollTop = 0; $('phone').scrollTop = 0;
+    DB.view = closed ? 'board' : 'phone'; $('te').textContent = ''; keep(); all(); if (again) again();
+  };
+  $('redo').onclick = function () { teacherAction('', DB.cur, 'reset'); FIVE.forget(); try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('mecpoll.d.' + DB.cur) === 0) sessionStorage.removeItem(k); }); } catch (e) {} open(DB.cur); };
+  $('pick').onclick = function () { pick(true); };
+  window.addEventListener('resize', drawBar);
+  setInterval(function () { var el = $('scd'); if (!st.deadline) return; if (el) el.textContent = '⏱ ' + Math.max(0, left()); }, 250);
+  pick(!DB.chosen); open(IDS.indexOf(DB.cur) >= 0 ? DB.cur : 'try-a', DB.view);
+})();
+</script>
+</body>
+</html>
